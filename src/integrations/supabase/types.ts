@@ -160,8 +160,12 @@ export type Database = {
           created_at: string
           date: string
           early_leave_minutes: number
+          edit_reason: string | null
+          edited_at: string | null
+          edited_by: string | null
           id: string
           late_minutes: number
+          original_status: string | null
           overtime_minutes: number
           source: string
           status: string
@@ -178,8 +182,12 @@ export type Database = {
           created_at?: string
           date: string
           early_leave_minutes?: number
+          edit_reason?: string | null
+          edited_at?: string | null
+          edited_by?: string | null
           id?: string
           late_minutes?: number
+          original_status?: string | null
           overtime_minutes?: number
           source?: string
           status?: string
@@ -196,8 +204,12 @@ export type Database = {
           created_at?: string
           date?: string
           early_leave_minutes?: number
+          edit_reason?: string | null
+          edited_at?: string | null
+          edited_by?: string | null
           id?: string
           late_minutes?: number
+          original_status?: string | null
           overtime_minutes?: number
           source?: string
           status?: string
@@ -205,6 +217,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "hr_attendance_edited_by_fkey"
+            columns: ["edited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hr_attendance_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -217,6 +236,135 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          row_id: string | null
+          table_name: string
+          tenant_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string | null
+          table_name: string
+          tenant_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          row_id?: string | null
+          table_name?: string
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
+      hr_clearance_requests: {
+        Row: {
+          created_at: string
+          id: string
+          last_working_day: string
+          reason: string | null
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_working_day: string
+          reason?: string | null
+          status?: string
+          tenant_id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_working_day?: string
+          reason?: string | null
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_clearance_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_clearance_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_clearance_steps: {
+        Row: {
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          notes: string | null
+          request_id: string
+          status: string
+          step_key: string
+          step_order: number
+        }
+        Insert: {
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          notes?: string | null
+          request_id: string
+          status?: string
+          step_key: string
+          step_order: number
+        }
+        Update: {
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          notes?: string | null
+          request_id?: string
+          status?: string
+          step_key?: string
+          step_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_clearance_steps_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_clearance_steps_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "hr_clearance_requests"
             referencedColumns: ["id"]
           },
         ]
@@ -326,6 +474,140 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_leave_requests: {
+        Row: {
+          created_at: string
+          days: number
+          decided_at: string | null
+          decided_by: string | null
+          end_date: string
+          id: string
+          leave_type: string
+          paid_days: number
+          reason: string | null
+          start_date: string
+          status: string
+          tenant_id: string
+          unpaid_days: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          end_date: string
+          id?: string
+          leave_type: string
+          paid_days?: number
+          reason?: string | null
+          start_date: string
+          status?: string
+          tenant_id?: string
+          unpaid_days?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          end_date?: string
+          id?: string
+          leave_type?: string
+          paid_days?: number
+          reason?: string | null
+          start_date?: string
+          status?: string
+          tenant_id?: string
+          unpaid_days?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_leave_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_leave_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_leave_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_notifications: {
+        Row: {
+          audience: string
+          body: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          kind: string
+          recipient_id: string | null
+          ref_user_id: string | null
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          audience?: string
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          kind: string
+          recipient_id?: string | null
+          ref_user_id?: string | null
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          audience?: string
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          kind?: string
+          recipient_id?: string | null
+          ref_user_id?: string | null
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_notifications_ref_user_id_fkey"
+            columns: ["ref_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_notifications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -444,6 +726,70 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          kind: string
+          minutes: number
+          reason: string | null
+          request_date: string
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          kind: string
+          minutes: number
+          reason?: string | null
+          request_date: string
+          status?: string
+          tenant_id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          kind?: string
+          minutes?: number
+          reason?: string | null
+          request_date?: string
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -908,6 +1254,10 @@ export type Database = {
         Returns: boolean
       }
       is_hr: { Args: { _user_id: string }; Returns: boolean }
+      is_manager_of: {
+        Args: { _employee: string; _manager: string }
+        Returns: boolean
+      }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
       payroll_run_tenant: { Args: { _run: string }; Returns: string }
       user_in_payroll_run: {
