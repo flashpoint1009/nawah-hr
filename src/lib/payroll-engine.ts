@@ -1,0 +1,93 @@
+/** Monthly payroll entry computation for one employee. Pure. */
+import { calculateMonthlyIncomeTax, calculateSocialInsurance, EGYPT_2026_STATUTORY } from "./egypt-statutory";
+
+export type PlanToggles = {
+  overtime_rate: number;
+  absence_deduction_multiplier: number;
+  late_deduction_enabled: boolean;
+  late_deduction_multiplier: number;
+  monthly_late_grace_minutes: number;
+  attendance_exempt: boolean;
+  social_insurance_enabled: boolean;
+  income_tax_enabled: boolean;
+};
+
+export const DEFAULT_PLAN: PlanToggles = {
+  overtime_rate: 1.35,
+  absence_deduction_multiplier: 1,
+  late_deduction_enabled: true,
+  late_deduction_multiplier: 1,
+  monthly_late_grace_minutes: 60,
+  attendance_exempt: false,
+  social_insurance_enabled: true,
+  income_tax_enabled: true,
+};
+
+export type PayrollInput = {
+  baseSalary: number;
+  nonTaxableSalary: number;
+  insuranceWage: number;
+  absentDays: number;
+  unpaidLeaveDays: number;
+  penaltyDays: number;
+  lateMinutes: number;
+  overtimeMinutes: number;
+  advanceDue: number;
+  plan?: Partial<PlanToggles> | null;
+};
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Egyptian practice: day = gross / 30, hour = day / 8. */
+export const DAYS_PER_MONTH = 30;
+export const HOURS_PER_DAY = 8;
+
+export function computePayrollEntry(i: PayrollInput) {
+  const p = { ...DEFAULT_PLAN, ...(i.plan ?? {}) };
+  const gross = r2(i.baseSalary + i.nonTaxableSalary);
+  const dayRate = gross / DAYS_PER_MONTH;
+  const minuteRate = dayRate / HOURS_PER_DAY / 60;
+
+  const exempt = p.attendance_exempt;
+  const absence = exempt ? 0 : r2((i.absentDays + i.penaltyDays) * dayRate * p.absence_deduction_multiplier + i.unpaidLeaveDays * dayRate);
+  const chargeableLate = Math.max(0, i.lateMinutes - p.monthly_late_grace_minutes);
+  const late = exempt || !p.late_deduction_enabled ? 0 : r2(chargeableLate * minuteRate * p.late_deduction_multiplier);
+  const overtime = exempt ? 0 : r2(i.overtimeMinutes * minuteRate * p.overtime_rate);
+
+  const ins = p.social_insurance_enabled && i.insuranceWage > 0 ? calculateSocialInsurance(i.insuranceWage) : null;
+  const insEmp = ins?.employeeShare ?? 0;
+  const insComp = ins?.employerShare ?? 0;
+
+  const taxableMonthly = Math.max(0, i.baseSalary + overtime - absence - late);
+  const tax = p.income_tax_enabled ? calculateMonthlyIncomeTax(taxableMonthly * 12, insEmp * 12) : 0;
+  const martyrs = r2(gross * EGYPT_2026_STATUTORY.martyrsFundRate);
+  const emergency = r2(i.baseSalary * EGYPT_2026_STATUTORY.emergencyFundRate);
+  const advance = r2(i.advanceDue);
+
+  const net = r2(gross + overtime - absence - late - insEmp - tax - martyrs - emergency - advance);
+  return {
+    base_salary: r2(i.baseSalary),
+    non_taxable_salary: r2(i.nonTaxableSalary),
+    gross_salary: gross,
+    overtime_earnings: overtime,
+    absence_deductions: absence,
+    late_deductions: late,
+    advance_deduction: advance,
+    social_insurance_emp: insEmp,
+    social_insurance_comp: insComp,
+    income_tax: tax,
+    martyrs_fund: martyrs,
+    emergency_fund: emergency,
+    net_salary: net,
+  };
+}
+
+/** Equal installments; the last one absorbs rounding. */
+export function buildInstallments(total: number, count: number, firstMonth: string) {
+  const each = Math.floor((total / count) * 100) / 100;
+  const [y, m] = firstMonth.split("-").map(Number) as [number, number];
+  return Array.from({ length: count }, (_, k) => ({
+    installment_no: k + 1,
+    due_month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 10),
+    amount: k === count - 1 ? r2(total - each * (count - 1)) : each,
+  }));
+}

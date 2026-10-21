@@ -12,11 +12,24 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAdvancesRouteImport } from './routes/_authenticated/advances'
+import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
+import { Route as AuthenticatedDevicesRouteImport } from './routes/_authenticated/devices'
 import { Route as AuthenticatedEmployeesRouteImport } from './routes/_authenticated/employees'
+import { Route as AuthenticatedEndOfServiceRouteImport } from './routes/_authenticated/end-of-service'
+import { Route as AuthenticatedHolidaysRouteImport } from './routes/_authenticated/holidays'
+import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
+import { Route as AuthenticatedOrgChartRouteImport } from './routes/_authenticated/org-chart'
+import { Route as AuthenticatedPayPlansRouteImport } from './routes/_authenticated/pay-plans'
+import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
+import { Route as AuthenticatedReportingLinesRouteImport } from './routes/_authenticated/reporting-lines'
 import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated/shifts'
 import { Route as AuthenticatedSitesRouteImport } from './routes/_authenticated/sites'
+import { Route as AuthenticatedStatutoryRouteImport } from './routes/_authenticated/statutory'
+import { Route as AuthenticatedEmployeesIdRouteImport } from './routes/_authenticated/employees_.$id'
+import { Route as AuthenticatedPayslipIdRouteImport } from './routes/_authenticated/payslip.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -32,6 +45,16 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdvancesRoute = AuthenticatedAdvancesRouteImport.update({
+  id: '/advances',
+  path: '/advances',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -43,11 +66,53 @@ const AuthenticatedDepartmentsRoute =
     path: '/departments',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDevicesRoute = AuthenticatedDevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedEmployeesRoute = AuthenticatedEmployeesRouteImport.update({
   id: '/employees',
   path: '/employees',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEndOfServiceRoute =
+  AuthenticatedEndOfServiceRouteImport.update({
+    id: '/end-of-service',
+    path: '/end-of-service',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedHolidaysRoute = AuthenticatedHolidaysRouteImport.update({
+  id: '/holidays',
+  path: '/holidays',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedOrgChartRoute = AuthenticatedOrgChartRouteImport.update({
+  id: '/org-chart',
+  path: '/org-chart',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPayPlansRoute = AuthenticatedPayPlansRouteImport.update({
+  id: '/pay-plans',
+  path: '/pay-plans',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPayrollRoute = AuthenticatedPayrollRouteImport.update({
+  id: '/payroll',
+  path: '/payroll',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedReportingLinesRoute =
+  AuthenticatedReportingLinesRouteImport.update({
+    id: '/reporting-lines',
+    path: '/reporting-lines',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedShiftsRoute = AuthenticatedShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
@@ -58,65 +123,159 @@ const AuthenticatedSitesRoute = AuthenticatedSitesRouteImport.update({
   path: '/sites',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStatutoryRoute = AuthenticatedStatutoryRouteImport.update({
+  id: '/statutory',
+  path: '/statutory',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEmployeesIdRoute =
+  AuthenticatedEmployeesIdRouteImport.update({
+    id: '/employees_/$id',
+    path: '/employees/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPayslipIdRoute = AuthenticatedPayslipIdRouteImport.update({
+  id: '/payslip/$id',
+  path: '/payslip/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/advances': typeof AuthenticatedAdvancesRoute
+  '/attendance': typeof AuthenticatedAttendanceRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
+  '/devices': typeof AuthenticatedDevicesRoute
   '/employees': typeof AuthenticatedEmployeesRoute
+  '/end-of-service': typeof AuthenticatedEndOfServiceRoute
+  '/holidays': typeof AuthenticatedHolidaysRoute
+  '/inbox': typeof AuthenticatedInboxRoute
+  '/org-chart': typeof AuthenticatedOrgChartRoute
+  '/pay-plans': typeof AuthenticatedPayPlansRoute
+  '/payroll': typeof AuthenticatedPayrollRoute
+  '/reporting-lines': typeof AuthenticatedReportingLinesRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
+  '/statutory': typeof AuthenticatedStatutoryRoute
+  '/employees/$id': typeof AuthenticatedEmployeesIdRoute
+  '/payslip/$id': typeof AuthenticatedPayslipIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/advances': typeof AuthenticatedAdvancesRoute
+  '/attendance': typeof AuthenticatedAttendanceRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
+  '/devices': typeof AuthenticatedDevicesRoute
   '/employees': typeof AuthenticatedEmployeesRoute
+  '/end-of-service': typeof AuthenticatedEndOfServiceRoute
+  '/holidays': typeof AuthenticatedHolidaysRoute
+  '/inbox': typeof AuthenticatedInboxRoute
+  '/org-chart': typeof AuthenticatedOrgChartRoute
+  '/pay-plans': typeof AuthenticatedPayPlansRoute
+  '/payroll': typeof AuthenticatedPayrollRoute
+  '/reporting-lines': typeof AuthenticatedReportingLinesRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
+  '/statutory': typeof AuthenticatedStatutoryRoute
+  '/employees/$id': typeof AuthenticatedEmployeesIdRoute
+  '/payslip/$id': typeof AuthenticatedPayslipIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/advances': typeof AuthenticatedAdvancesRoute
+  '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
+  '/_authenticated/devices': typeof AuthenticatedDevicesRoute
   '/_authenticated/employees': typeof AuthenticatedEmployeesRoute
+  '/_authenticated/end-of-service': typeof AuthenticatedEndOfServiceRoute
+  '/_authenticated/holidays': typeof AuthenticatedHolidaysRoute
+  '/_authenticated/inbox': typeof AuthenticatedInboxRoute
+  '/_authenticated/org-chart': typeof AuthenticatedOrgChartRoute
+  '/_authenticated/pay-plans': typeof AuthenticatedPayPlansRoute
+  '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
+  '/_authenticated/reporting-lines': typeof AuthenticatedReportingLinesRoute
   '/_authenticated/shifts': typeof AuthenticatedShiftsRoute
   '/_authenticated/sites': typeof AuthenticatedSitesRoute
+  '/_authenticated/statutory': typeof AuthenticatedStatutoryRoute
+  '/_authenticated/employees_/$id': typeof AuthenticatedEmployeesIdRoute
+  '/_authenticated/payslip/$id': typeof AuthenticatedPayslipIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/advances'
+    | '/attendance'
     | '/dashboard'
     | '/departments'
+    | '/devices'
     | '/employees'
+    | '/end-of-service'
+    | '/holidays'
+    | '/inbox'
+    | '/org-chart'
+    | '/pay-plans'
+    | '/payroll'
+    | '/reporting-lines'
     | '/shifts'
     | '/sites'
+    | '/statutory'
+    | '/employees/$id'
+    | '/payslip/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/advances'
+    | '/attendance'
     | '/dashboard'
     | '/departments'
+    | '/devices'
     | '/employees'
+    | '/end-of-service'
+    | '/holidays'
+    | '/inbox'
+    | '/org-chart'
+    | '/pay-plans'
+    | '/payroll'
+    | '/reporting-lines'
     | '/shifts'
     | '/sites'
+    | '/statutory'
+    | '/employees/$id'
+    | '/payslip/$id'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/advances'
+    | '/_authenticated/attendance'
     | '/_authenticated/dashboard'
     | '/_authenticated/departments'
+    | '/_authenticated/devices'
     | '/_authenticated/employees'
+    | '/_authenticated/end-of-service'
+    | '/_authenticated/holidays'
+    | '/_authenticated/inbox'
+    | '/_authenticated/org-chart'
+    | '/_authenticated/pay-plans'
+    | '/_authenticated/payroll'
+    | '/_authenticated/reporting-lines'
     | '/_authenticated/shifts'
     | '/_authenticated/sites'
+    | '/_authenticated/statutory'
+    | '/_authenticated/employees_/$id'
+    | '/_authenticated/payslip/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -148,6 +307,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/advances': {
+      id: '/_authenticated/advances'
+      path: '/advances'
+      fullPath: '/advances'
+      preLoaderRoute: typeof AuthenticatedAdvancesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/attendance': {
+      id: '/_authenticated/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -162,11 +335,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDepartmentsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/devices': {
+      id: '/_authenticated/devices'
+      path: '/devices'
+      fullPath: '/devices'
+      preLoaderRoute: typeof AuthenticatedDevicesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/employees': {
       id: '/_authenticated/employees'
       path: '/employees'
       fullPath: '/employees'
       preLoaderRoute: typeof AuthenticatedEmployeesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/end-of-service': {
+      id: '/_authenticated/end-of-service'
+      path: '/end-of-service'
+      fullPath: '/end-of-service'
+      preLoaderRoute: typeof AuthenticatedEndOfServiceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/holidays': {
+      id: '/_authenticated/holidays'
+      path: '/holidays'
+      fullPath: '/holidays'
+      preLoaderRoute: typeof AuthenticatedHolidaysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/inbox': {
+      id: '/_authenticated/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AuthenticatedInboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/org-chart': {
+      id: '/_authenticated/org-chart'
+      path: '/org-chart'
+      fullPath: '/org-chart'
+      preLoaderRoute: typeof AuthenticatedOrgChartRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pay-plans': {
+      id: '/_authenticated/pay-plans'
+      path: '/pay-plans'
+      fullPath: '/pay-plans'
+      preLoaderRoute: typeof AuthenticatedPayPlansRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payroll': {
+      id: '/_authenticated/payroll'
+      path: '/payroll'
+      fullPath: '/payroll'
+      preLoaderRoute: typeof AuthenticatedPayrollRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/reporting-lines': {
+      id: '/_authenticated/reporting-lines'
+      path: '/reporting-lines'
+      fullPath: '/reporting-lines'
+      preLoaderRoute: typeof AuthenticatedReportingLinesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/shifts': {
@@ -183,23 +412,70 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSitesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/statutory': {
+      id: '/_authenticated/statutory'
+      path: '/statutory'
+      fullPath: '/statutory'
+      preLoaderRoute: typeof AuthenticatedStatutoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/employees_/$id': {
+      id: '/_authenticated/employees_/$id'
+      path: '/employees/$id'
+      fullPath: '/employees/$id'
+      preLoaderRoute: typeof AuthenticatedEmployeesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payslip/$id': {
+      id: '/_authenticated/payslip/$id'
+      path: '/payslip/$id'
+      fullPath: '/payslip/$id'
+      preLoaderRoute: typeof AuthenticatedPayslipIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdvancesRoute: typeof AuthenticatedAdvancesRoute
+  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
+  AuthenticatedDevicesRoute: typeof AuthenticatedDevicesRoute
   AuthenticatedEmployeesRoute: typeof AuthenticatedEmployeesRoute
+  AuthenticatedEndOfServiceRoute: typeof AuthenticatedEndOfServiceRoute
+  AuthenticatedHolidaysRoute: typeof AuthenticatedHolidaysRoute
+  AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
+  AuthenticatedOrgChartRoute: typeof AuthenticatedOrgChartRoute
+  AuthenticatedPayPlansRoute: typeof AuthenticatedPayPlansRoute
+  AuthenticatedPayrollRoute: typeof AuthenticatedPayrollRoute
+  AuthenticatedReportingLinesRoute: typeof AuthenticatedReportingLinesRoute
   AuthenticatedShiftsRoute: typeof AuthenticatedShiftsRoute
   AuthenticatedSitesRoute: typeof AuthenticatedSitesRoute
+  AuthenticatedStatutoryRoute: typeof AuthenticatedStatutoryRoute
+  AuthenticatedEmployeesIdRoute: typeof AuthenticatedEmployeesIdRoute
+  AuthenticatedPayslipIdRoute: typeof AuthenticatedPayslipIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdvancesRoute: AuthenticatedAdvancesRoute,
+  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
+  AuthenticatedDevicesRoute: AuthenticatedDevicesRoute,
   AuthenticatedEmployeesRoute: AuthenticatedEmployeesRoute,
+  AuthenticatedEndOfServiceRoute: AuthenticatedEndOfServiceRoute,
+  AuthenticatedHolidaysRoute: AuthenticatedHolidaysRoute,
+  AuthenticatedInboxRoute: AuthenticatedInboxRoute,
+  AuthenticatedOrgChartRoute: AuthenticatedOrgChartRoute,
+  AuthenticatedPayPlansRoute: AuthenticatedPayPlansRoute,
+  AuthenticatedPayrollRoute: AuthenticatedPayrollRoute,
+  AuthenticatedReportingLinesRoute: AuthenticatedReportingLinesRoute,
   AuthenticatedShiftsRoute: AuthenticatedShiftsRoute,
   AuthenticatedSitesRoute: AuthenticatedSitesRoute,
+  AuthenticatedStatutoryRoute: AuthenticatedStatutoryRoute,
+  AuthenticatedEmployeesIdRoute: AuthenticatedEmployeesIdRoute,
+  AuthenticatedPayslipIdRoute: AuthenticatedPayslipIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
