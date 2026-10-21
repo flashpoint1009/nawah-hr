@@ -27,7 +27,7 @@ function Departments() {
           label: "القسم الأب",
           type: "select",
           options: (depts ?? []).map((d) => ({ value: d.id, label: d.name })),
-          render: (r) => nameOf(r.parent_id),
+          render: (r) => nameOf(r["parent_id"]),
         },
       ]}
     />

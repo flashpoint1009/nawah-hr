@@ -133,7 +133,7 @@ export function EntityTable({ table, title, subtitle, fields }: { table: Table; 
           </thead>
           <tbody className="divide-y">
             {rows.data?.map((r) => (
-              <tr key={r.id as string} className="hover:bg-muted/50">
+              <tr key={r["id"] as string} className="hover:bg-muted/50">
                 {cols.map((c) => (
                   <td key={c.key} className="num px-4 py-3">
                     {c.render ? c.render(r) : c.type === "checkbox" ? (r[c.key] ? "نعم" : "لا") : String(r[c.key] ?? "—")}
@@ -141,7 +141,7 @@ export function EntityTable({ table, title, subtitle, fields }: { table: Table; 
                 ))}
                 {me?.isHr && (
                   <td className="px-2">
-                    <Button variant="ghost" size="icon" aria-label="حذف" onClick={() => remove.mutate(r.id as string)}>
+                    <Button variant="ghost" size="icon" aria-label="حذف" onClick={() => remove.mutate(r["id"] as string)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </td>
