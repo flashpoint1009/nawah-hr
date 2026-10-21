@@ -20,7 +20,7 @@ export type Field = {
   hideInTable?: boolean;
 };
 
-type Table = "hr_sites" | "hr_departments" | "hr_shifts";
+type Table = "hr_sites" | "hr_departments" | "hr_shifts" | "hr_pay_plans";
 
 export function EntityTable({ table, title, subtitle, fields }: { table: Table; title: string; subtitle?: string; fields: Field[] }) {
   const { data: me } = useMe();
