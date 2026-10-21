@@ -1,0 +1,257 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Check, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, PageHeader, StatusBadge } from "@/components/hr/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMe } from "@/hooks/use-me";
+import { useNameOf } from "@/hooks/use-hr-data";
+import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
+
+export const Route = createFileRoute("/_authenticated/inbox")({
+  head: () => ({ meta: [{ title: "صندوق الطلبات | نيلكو" }] }),
+  component: InboxPage,
+});
+
+const LEAVE: Record<string, string> = { annual: "اعتيادية", casual: "عارضة", sick: "مرضية", unpaid: "بدون أجر", mission: "مأمورية" };
+const REQ: Record<string, string> = { overtime: "عمل إضافي", permission: "إذن" };
+
+type Item = {
+  key: string;
+  table: "hr_leave_requests" | "hr_requests" | "hr_advances";
+  id: string;
+  user_id: string;
+  title: string;
+  detail: string;
+  status: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+};
+
+function useInbox() {
+  return useQuery({
+    queryKey: ["inbox"],
+    queryFn: async () => {
+      const [lv, rq, adv, clr, steps] = await Promise.all([
+        supabase.from("hr_leave_requests").select("*").order("created_at", { ascending: false }),
+        supabase.from("hr_requests").select("*").order("created_at", { ascending: false }),
+        supabase.from("hr_advances").select("*").order("created_at", { ascending: false }),
+        supabase.from("hr_clearance_requests").select("*").order("created_at", { ascending: false }),
+        supabase.from("hr_clearance_steps").select("*").order("step_order"),
+      ]);
+      const items: Item[] = [
+        ...(lv.data ?? []).map((l) => ({
+          key: "l" + l.id, table: "hr_leave_requests" as const, id: l.id, user_id: l.user_id,
+          title: `إجازة ${LEAVE[l.leave_type] ?? l.leave_type}`,
+          detail: `${l.start_date} ← ${l.end_date} · ${l.days} يوم (مدفوع ${l.paid_days} / بدون أجر ${l.unpaid_days})`,
+          status: l.status, decided_by: l.decided_by, decided_at: l.decided_at, created_at: l.created_at,
+        })),
+        ...(rq.data ?? []).map((r) => ({
+          key: "r" + r.id, table: "hr_requests" as const, id: r.id, user_id: r.user_id,
+          title: REQ[r.kind] ?? r.kind, detail: `${r.request_date} · ${r.minutes} دقيقة${r.reason ? " · " + r.reason : ""}`,
+          status: r.status, decided_by: r.decided_by, decided_at: r.decided_at, created_at: r.created_at,
+        })),
+        ...(adv.data ?? []).map((a) => ({
+          key: "a" + a.id, table: "hr_advances" as const, id: a.id, user_id: a.user_id,
+          title: "سلفة", detail: `${a.total_amount} ج.م على ${a.installments_count} أقساط`,
+          status: a.status, decided_by: null, decided_at: null, created_at: a.created_at,
+        })),
+      ].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return { items, clearances: clr.data ?? [], steps: steps.data ?? [] };
+    },
+  });
+}
+
+function InboxPage() {
+  const { data: me } = useMe();
+  const nameOf = useNameOf();
+  const qc = useQueryClient();
+  const { data } = useInbox();
+  const uid = me?.user.id;
+
+  const decide = useMutation({
+    mutationFn: async ({ item, status }: { item: Item; status: "approved" | "rejected" }) => {
+      const patch = item.table === "hr_advances" ? { status } : { status, decided_by: uid, decided_at: new Date().toISOString() };
+      const { error } = await supabase.from(item.table).update(patch as never).eq("id", item.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("تم"); qc.invalidateQueries({ queryKey: ["inbox"] }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const decideStep = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "approved" | "rejected" }) => {
+      const { error } = await supabase.from("hr_clearance_steps").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("تم"); qc.invalidateQueries({ queryKey: ["inbox"] }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const mine = data?.items.filter((i) => i.user_id === uid) ?? [];
+  const toDecide = data?.items.filter((i) => i.user_id !== uid) ?? [];
+  const clearances = data?.clearances ?? [];
+
+  const row = (i: Item, canDecide: boolean) => (
+    <Card key={i.key} className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <div>
+        <div className="flex items-center gap-2">
+          <span className="font-semibold">{i.title}</span>
+          <StatusBadge status={i.status} />
+        </div>
+        <div className="mt-1 text-sm text-muted-foreground">{canDecide && <b className="text-foreground">{nameOf(i.user_id)} · </b>}{i.detail}</div>
+        {i.decided_at && <div className="mt-1 text-xs text-muted-foreground">قرار: {nameOf(i.decided_by)} · <span dir="ltr">{i.decided_at.slice(0, 16).replace("T", " ")}</span></div>}
+      </div>
+      {canDecide && i.status === "pending" && (
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => decide.mutate({ item: i, status: "approved" })}><Check className="h-4 w-4" /> اعتماد</Button>
+          <Button size="sm" variant="outline" onClick={() => decide.mutate({ item: i, status: "rejected" })}><X className="h-4 w-4" /> رفض</Button>
+        </div>
+      )}
+    </Card>
+  );
+
+  return (
+    <>
+      <PageHeader title="الطلبات والموافقات" subtitle="الإجازات، الإضافي، الأذونات، السلف، وإخلاء الطرف" />
+      <Tabs defaultValue="decide" dir="rtl">
+        <TabsList>
+          <TabsTrigger value="decide">بانتظار قراري</TabsTrigger>
+          <TabsTrigger value="mine">طلباتي</TabsTrigger>
+          <TabsTrigger value="clearance">إخلاء الطرف</TabsTrigger>
+          <TabsTrigger value="new">طلب جديد</TabsTrigger>
+        </TabsList>
+        <TabsContent value="decide" className="mt-4 space-y-3">
+          {toDecide.map((i) => row(i, true))}
+          {toDecide.length === 0 && <p className="text-sm text-muted-foreground">لا توجد طلبات.</p>}
+        </TabsContent>
+        <TabsContent value="mine" className="mt-4 space-y-3">
+          {mine.map((i) => row(i, false))}
+          {mine.length === 0 && <p className="text-sm text-muted-foreground">لم تقدم أي طلب بعد.</p>}
+        </TabsContent>
+        <TabsContent value="clearance" className="mt-4 space-y-3">
+          {clearances.map((c) => {
+            const steps = (data?.steps ?? []).filter((s) => s.request_id === c.id);
+            const next = nextClearanceStep(steps);
+            return (
+              <Card key={c.id} className="p-4">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">إخلاء طرف — {nameOf(c.user_id)}</span>
+                  <StatusBadge status={c.status} />
+                  <span className="text-xs text-muted-foreground">آخر يوم عمل: <span dir="ltr">{c.last_working_day}</span></span>
+                </div>
+                <ol className="mt-4 grid gap-2 sm:grid-cols-5">
+                  {steps.map((s) => {
+                    const label = CLEARANCE_STEPS.find((x) => x.key === s.step_key)?.label ?? s.step_key;
+                    const active = s.step_order === next && c.user_id !== uid;
+                    return (
+                      <li key={s.id} className={`rounded-md border p-3 text-sm ${active ? "border-gold bg-gold-soft" : ""}`}>
+                        <div className="text-xs text-muted-foreground">{s.step_order}. {label}</div>
+                        <div className="mt-1"><StatusBadge status={s.status} /></div>
+                        {s.decided_by && <div className="mt-1 text-xs text-muted-foreground">{nameOf(s.decided_by)}</div>}
+                        {active && (
+                          <div className="mt-2 flex gap-1">
+                            <Button size="sm" className="h-7 px-2" onClick={() => decideStep.mutate({ id: s.id, status: "approved" })}><Check className="h-3 w-3" /></Button>
+                            <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => decideStep.mutate({ id: s.id, status: "rejected" })}><X className="h-3 w-3" /></Button>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </Card>
+            );
+          })}
+          {clearances.length === 0 && <p className="text-sm text-muted-foreground">لا توجد طلبات إخلاء طرف.</p>}
+        </TabsContent>
+        <TabsContent value="new" className="mt-4">
+          <NewRequest />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+}
+
+function NewRequest() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const [kind, setKind] = useState("annual");
+  const [f, setF] = useState<Record<string, string>>({});
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      const uid = me!.user.id;
+      const tenant_id = me!.profile!.tenant_id;
+      let res;
+      if (["annual", "casual", "sick", "unpaid", "mission"].includes(kind)) {
+        res = await supabase.from("hr_leave_requests").insert({ user_id: uid, tenant_id, leave_type: kind, start_date: f["start"]!, end_date: f["end"] || f["start"]!, reason: f["reason"] ?? null });
+      } else if (kind === "overtime" || kind === "permission") {
+        res = await supabase.from("hr_requests").insert({ user_id: uid, tenant_id, kind, request_date: f["start"]!, minutes: Number(f["minutes"]), reason: f["reason"] ?? null });
+      } else if (kind === "advance") {
+        res = await supabase.from("hr_advances").insert({ user_id: uid, tenant_id, total_amount: Number(f["amount"]), installments_count: Number(f["count"] || 1) });
+      } else {
+        res = await supabase.from("hr_clearance_requests").insert({ user_id: uid, tenant_id, last_working_day: f["start"]!, reason: f["reason"] ?? null });
+      }
+      if (res.error) throw res.error;
+    },
+    onSuccess: () => { toast.success(kind === "casual" ? "تم تسجيل الإجازة العارضة واعتمادها" : "تم إرسال الطلب"); setF({}); qc.invalidateQueries({ queryKey: ["inbox"] }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const isLeave = ["annual", "casual", "sick", "unpaid", "mission"].includes(kind);
+  const days = isLeave && f["start"] && (f["end"] || f["start"]) ? daysInclusive(f["start"], f["end"] || f["start"]) : 0;
+
+  return (
+    <Card className="max-w-xl p-5">
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label>نوع الطلب</Label>
+          <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={kind} onChange={(e) => setKind(e.target.value)}>
+            {Object.entries(LEAVE).map(([k, v]) => <option key={k} value={k}>إجازة {v}</option>)}
+            <option value="overtime">عمل إضافي</option>
+            <option value="permission">إذن</option>
+            <option value="advance">سلفة</option>
+            <option value="clearance">إخلاء طرف</option>
+          </select>
+        </div>
+        {kind !== "advance" && (
+          <div className="space-y-1.5">
+            <Label>{kind === "clearance" ? "آخر يوم عمل" : isLeave ? "من" : "التاريخ"}</Label>
+            <Input type="date" required value={f["start"] ?? ""} onChange={set("start")} />
+          </div>
+        )}
+        {isLeave && (
+          <div className="space-y-1.5">
+            <Label>إلى</Label>
+            <Input type="date" value={f["end"] ?? ""} onChange={set("end")} />
+          </div>
+        )}
+        {(kind === "overtime" || kind === "permission") && (
+          <div className="space-y-1.5"><Label>المدة (دقيقة)</Label><Input type="number" min={1} required value={f["minutes"] ?? ""} onChange={set("minutes")} /></div>
+        )}
+        {kind === "advance" && (
+          <>
+            <div className="space-y-1.5"><Label>المبلغ</Label><Input type="number" min={1} required value={f["amount"] ?? ""} onChange={set("amount")} /></div>
+            <div className="space-y-1.5"><Label>عدد الأقساط</Label><Input type="number" min={1} max={24} required value={f["count"] ?? ""} onChange={set("count")} /></div>
+          </>
+        )}
+        {kind !== "advance" && (
+          <div className="space-y-1.5 sm:col-span-2"><Label>السبب</Label><Input value={f["reason"] ?? ""} onChange={set("reason")} /></div>
+        )}
+        {days > 0 && (
+          <p className="text-sm text-muted-foreground sm:col-span-2">
+            {days} يوم. {kind === "casual" ? "العارضة: يومان متتاليان كحد أقصى و6 أيام سنوياً، وتُعتمد تلقائياً." : kind === "annual" ? "ما يزيد عن رصيدك يُسجل بدون أجر تلقائياً." : ""}
+          </p>
+        )}
+        <Button type="submit" className="sm:col-span-2" disabled={submit.isPending}>إرسال</Button>
+      </form>
+    </Card>
+  );
+}
