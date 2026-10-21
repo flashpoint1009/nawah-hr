@@ -8,6 +8,13 @@
       "when": 1792619982636,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792620514943,
+      "tag": "0001_phase2_attendance_payroll",
+      "breakpoints": true
     }
   ]
 }
