@@ -19,7 +19,7 @@ describe("HR department/job structure", () => {
     const deps = [{ id: "child", name: "فرع", parent_department_id: "sales" }, ...departments];
     const ordered = orderDepartmentHierarchy(buildHrStructure(deps, jobs, []));
     expect(ordered.map((x) => x.group.id)).toEqual(["sales", "child", "finance"]);
-    expect(ordered[1].ancestors).toEqual(["sales"]);
+    expect(ordered[1]!.ancestors).toEqual(["sales"]);
   });
   it("rejects assigning a department to itself", () => {
     expect(canParentDepartment(departments, "sales", "sales")).toBe(false);
@@ -31,14 +31,14 @@ describe("HR department/job structure", () => {
   });
   it("places employees under their department and job", () => {
     const groups = buildHrStructure(departments, jobs, [{ id: "1", full_name: "موظف", employee_code: "312", department: "المبيعات", job_title: "مندوب" }]);
-    expect(groups[0].jobs[0].employees.map((e) => e.id)).toEqual(["1"]);
-    expect(groups[0].employeeCount).toBe(1);
-    expect(groups[1].jobs[0].employees).toEqual([]);
+    expect(groups[0]!.jobs[0]!.employees.map((e) => e.id)).toEqual(["1"]);
+    expect(groups[0]!.employeeCount).toBe(1);
+    expect(groups[1]!.jobs[0]!.employees).toEqual([]);
   });
   it("preserves an employee's actual department even if the job belongs elsewhere", () => {
     const groups = buildHrStructure(departments, jobs, [{ id: "2", full_name: "موظف", employee_code: null, department: "الحسابات", job_title: "مندوب" }]);
-    expect(groups[0].employeeCount).toBe(0);
-    expect(groups[1].jobs.find((j) => j.name === "مندوب")?.employees.map((e) => e.id)).toEqual(["2"]);
+    expect(groups[0]!.employeeCount).toBe(0);
+    expect(groups[1]!.jobs.find((j) => j.name === "مندوب")?.employees.map((e) => e.id)).toEqual(["2"]);
   });
   it("keeps unassigned and unregistered employees visible exactly once", () => {
     const employees = [
@@ -47,6 +47,6 @@ describe("HR department/job structure", () => {
     ];
     const groups = buildHrStructure(departments, jobs, employees);
     expect(groups.flatMap((d) => d.jobs.flatMap((j) => j.employees.map((e) => e.id)))).toEqual(["3", "4"]);
-    expect(groups.find((d) => d.name === "بدون إدارة")?.jobs[0].name).toBe("بدون مسمى وظيفي");
+    expect(groups.find((d) => d.name === "بدون إدارة")?.jobs[0]!.name).toBe("بدون مسمى وظيفي");
   });
 });

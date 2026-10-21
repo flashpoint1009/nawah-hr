@@ -14,7 +14,7 @@ export type StructureGroup = {
 /** Profile department is authoritative; a job's department must never move a person. */
 export function buildHrStructure(departments: StructureDepartment[], jobs: StructureJob[], employees: StructureEmployee[]): StructureGroup[] {
   const groups: StructureGroup[] = departments.map((d) => ({
-    id: d.id, name: d.name, registered: true, employeeCount: 0, parent_department_id: d.parent_department_id,
+    id: d.id, name: d.name, registered: true, employeeCount: 0, parent_department_id: d.parent_department_id ?? null,
     jobs: jobs.filter((j) => j.department_id === d.id).map((j) => ({
       id: j.id, name: j.name, registered: true, employees: [],
     })),
