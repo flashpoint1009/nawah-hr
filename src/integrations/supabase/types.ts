@@ -14,16 +14,327 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      hr_departments: {
+        Row: {
+          code: string | null
+          created_at: string
+          head_user_id: string | null
+          id: string
+          name: string
+          parent_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          head_user_id?: string | null
+          id?: string
+          name: string
+          parent_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          head_user_id?: string | null
+          id?: string
+          name?: string
+          parent_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_departments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "hr_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_departments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_shifts: {
+        Row: {
+          created_at: string
+          end_time: string
+          grace_minutes: number
+          id: string
+          is_overnight: boolean
+          name: string
+          overtime_cap_time: string | null
+          ramadan_end_time: string | null
+          ramadan_start_time: string | null
+          start_time: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          grace_minutes?: number
+          id?: string
+          is_overnight?: boolean
+          name: string
+          overtime_cap_time?: string | null
+          ramadan_end_time?: string | null
+          ramadan_start_time?: string | null
+          start_time: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          grace_minutes?: number
+          id?: string
+          is_overnight?: boolean
+          name?: string
+          overtime_cap_time?: string | null
+          ramadan_end_time?: string | null
+          ramadan_start_time?: string | null
+          start_time?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_shifts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_sites: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          latitude: number | null
+          longitude: number | null
+          name: string
+          radius_meters: number
+          tenant_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          radius_meters?: number
+          tenant_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          radius_meters?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          base_salary: number
+          created_at: string
+          department_id: string | null
+          department_name: string | null
+          education: string | null
+          employee_code: string
+          full_name: string
+          hire_date: string
+          hr_file_pending: boolean
+          hr_hidden: boolean
+          id: string
+          insurance_number: string | null
+          insurance_wage: number
+          is_active: boolean
+          job_title: string
+          manager_id: string | null
+          military_status: string | null
+          national_id: string | null
+          non_taxable_salary: number
+          pay_basis: string
+          pay_plan_id: string | null
+          personal_email: string | null
+          phone: string | null
+          religion: string | null
+          shift_id: string | null
+          site_id: string | null
+          social_status: string | null
+          tenant_id: string
+        }
+        Insert: {
+          base_salary?: number
+          created_at?: string
+          department_id?: string | null
+          department_name?: string | null
+          education?: string | null
+          employee_code: string
+          full_name: string
+          hire_date: string
+          hr_file_pending?: boolean
+          hr_hidden?: boolean
+          id: string
+          insurance_number?: string | null
+          insurance_wage?: number
+          is_active?: boolean
+          job_title: string
+          manager_id?: string | null
+          military_status?: string | null
+          national_id?: string | null
+          non_taxable_salary?: number
+          pay_basis?: string
+          pay_plan_id?: string | null
+          personal_email?: string | null
+          phone?: string | null
+          religion?: string | null
+          shift_id?: string | null
+          site_id?: string | null
+          social_status?: string | null
+          tenant_id: string
+        }
+        Update: {
+          base_salary?: number
+          created_at?: string
+          department_id?: string | null
+          department_name?: string | null
+          education?: string | null
+          employee_code?: string
+          full_name?: string
+          hire_date?: string
+          hr_file_pending?: boolean
+          hr_hidden?: boolean
+          id?: string
+          insurance_number?: string | null
+          insurance_wage?: number
+          is_active?: boolean
+          job_title?: string
+          manager_id?: string | null
+          military_status?: string | null
+          national_id?: string | null
+          non_taxable_salary?: number
+          pay_basis?: string
+          pay_plan_id?: string | null
+          personal_email?: string | null
+          phone?: string | null
+          religion?: string | null
+          shift_id?: string | null
+          site_id?: string | null
+          social_status?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "hr_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "hr_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "hr_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      current_tenant_id: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_hr: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "hr_manager" | "hr_clerk" | "manager" | "employee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +461,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "hr_manager", "hr_clerk", "manager", "employee"],
+    },
   },
 } as const
