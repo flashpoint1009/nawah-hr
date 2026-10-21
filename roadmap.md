@@ -1,0 +1,14 @@
+# Roadmap — Nilco HR (merge of Nawah HR Suite + Sales Navigator Pro)
+
+## Phase 1 — Foundation (done)
+- [x] Design system (navy/gold, RTL, Arabic fonts)
+- [x] Core schema: tenants, sites, departments (circular-guard trigger), shifts, profiles, roles
+- [x] Sign-in (email + Google), first user = admin
+- [x] Pure engines merged from both projects with tests (holidays, payroll cycle, pay basis, attendance, factory attendance, shift overtime, pay plans, org structure)
+- [x] Screens: dashboard, employees, departments, shifts, sites
+
+## Next phases (awaiting user prompts)
+- [ ] Attendance logs, geofenced punch, month locks
+- [ ] Leave / permissions / requests
+- [ ] Payroll runs, social insurance 148/2019, income tax, payslips
+- [ ] Employee file editing, import, reports, audit
