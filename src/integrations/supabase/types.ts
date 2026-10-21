@@ -908,6 +908,12 @@ export type Database = {
         Returns: boolean
       }
       is_hr: { Args: { _user_id: string }; Returns: boolean }
+      payroll_run_published: { Args: { _run: string }; Returns: boolean }
+      payroll_run_tenant: { Args: { _run: string }; Returns: string }
+      user_in_payroll_run: {
+        Args: { _run: string; _user: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role:
