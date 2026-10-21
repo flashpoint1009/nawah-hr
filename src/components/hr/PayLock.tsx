@@ -33,7 +33,10 @@ export function PayLockProvider({ children }: { children: ReactNode }) {
     e.preventDefault();
     const r = await verify({ data: { pin } });
     setPin("");
-    if (!r.ok) return toast.error("رمز غير صحيح أو ليست لديك صلاحية");
+    if (!r.ok) {
+      toast.error("رمز غير صحيح أو ليست لديك صلاحية");
+      return;
+    }
     localStorage.setItem(KEY, String(r.expiresAt));
     setUntil(r.expiresAt);
     setOpen(false);
