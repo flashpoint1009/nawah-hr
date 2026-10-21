@@ -30,7 +30,7 @@ function Dashboard() {
   ];
   const today = new Date().toISOString().slice(0, 10);
   const holidays = egyptHolidaysFor(new Date().getFullYear())
-    .filter((h) => h.date >= today)
+    .filter((h) => h.holiday_date >= today)
     .slice(0, 5);
 
   return (
@@ -48,9 +48,9 @@ function Dashboard() {
         <h2 className="font-semibold">العطلات الرسمية القادمة</h2>
         <ul className="mt-4 divide-y">
           {holidays.map((h) => (
-            <li key={h.date + h.name} className="flex justify-between py-2 text-sm">
+            <li key={h.holiday_date + h.name} className="flex justify-between py-2 text-sm">
               <span>{h.name}</span>
-              <span className="num text-muted-foreground" dir="ltr">{h.date}</span>
+              <span className="num text-muted-foreground" dir="ltr">{h.holiday_date}</span>
             </li>
           ))}
           {holidays.length === 0 && <li className="py-2 text-sm text-muted-foreground">لا توجد عطلات متبقية هذا العام.</li>}
