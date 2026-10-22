@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { useDepartments, useEmployees, usePayPlans, useShifts, useSites } from "@/hooks/use-hr-data";
 import { calculateSocialInsurance } from "@/lib/egypt-statutory";
 import { useSubscription } from "@/hooks/use-subscription";
+import { EmployeeDocuments } from "@/components/hr/EmployeeDocuments";
 
 export const Route = createFileRoute("/_authenticated/employees_/$id")({
   staticData: { sitemap: false },
@@ -161,7 +162,7 @@ function Dossier() {
             })()}
           </TabsContent>
           <TabsContent value="docs">
-            <p className="text-sm text-muted-foreground">رفع المستندات (البطاقة، شهادة الميلاد، المؤهل، الفيش) سيُضاف في مرحلة لاحقة.</p>
+            {e && <EmployeeDocuments userId={e.id} tenantId={e.tenant_id} canEdit={canEdit} {...(me?.user.id ? { uploaderId: me.user.id } : {})} />}
           </TabsContent>
           {canEdit && <Button className="mt-5" onClick={() => save.mutate({})} disabled={save.isPending}>حفظ التغييرات</Button>}
         </Card>
