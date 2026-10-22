@@ -79,15 +79,22 @@ export const createEmployee = createServerFn({ method: "POST" })
     const email = factory ? `emp${code.toLowerCase()}@staff.company.invalid` : data.email?.trim();
     if (!email) throw new Error("البريد الإلكتروني مطلوب");
     const password = factory || !data.password ? crypto.randomUUID() + "Aa1!" : data.password;
-
+    const provisionId = crypto.randomUUID();
+    const provisionEmail = email.toLowerCase();
+    const {error: permitError} = await supabaseAdmin.from("account_provisioning").insert({email:provisionEmail,user_id:provisionId,tenant_id:me.tenant_id,provisioned_by:context.userId});
+    if (permitError) throw new Error("تعذّر اعتماد إنشاء الموظف");
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-      email,
+      id:provisionId,
+      email:provisionEmail,
       password,
       email_confirm: true,
       app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
       user_metadata: { full_name: data.full_name },
     });
-    if (error || !created.user) throw new Error(error?.message ?? "تعذّر إنشاء الحساب");
+    if (error || !created.user) {
+      await supabaseAdmin.from("account_provisioning").delete().eq("email",provisionEmail).eq("user_id",provisionId);
+      throw new Error("تعذّر إنشاء الحساب");
+    }
 
     const patch: Record<string, unknown> = {
       tenant_id: me.tenant_id,
