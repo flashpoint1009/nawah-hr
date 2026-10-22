@@ -88,7 +88,7 @@ function AreaChart({ points }: { points: number[] }) {
   return <svg viewBox={`0 0 ${w} ${h + 4}`} preserveAspectRatio="none" className="pv-area" aria-hidden="true">
     <defs><linearGradient id="pv-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" className="pv-stop-a" /><stop offset="100%" className="pv-stop-b" /></linearGradient></defs>
     {[0.25, 0.5, 0.75].map(g => <line key={g} x1="0" x2={w} y1={h * g} y2={h * g} className="pv-grid" />)}
-    <path d={`${line} L${w},${h + 4} L0,${h + 4} Z`} fill="url(#pv-fill)" />
+    <path d={`${line} L${xy[xy.length - 1]?.[0] ?? 0},${h + 4} L${xy[0]?.[0] ?? w},${h + 4} Z`} fill="url(#pv-fill)" />
     <path d={line} className="pv-line" />
     {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i === xy.length - 1 ? 5 : 3} className={i === xy.length - 1 ? "pv-dot-last" : "pv-dot"} />)}
   </svg>;
