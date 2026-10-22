@@ -59,7 +59,7 @@ export function AppShell() {
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
           <div className="flex items-center gap-2 px-5 py-5 font-display text-lg font-bold text-sidebar-accent-foreground">
             <span className="grid h-8 w-8 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">ن</span>
-            نيلكو
+            نواة
           </div>
           <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
             {visible.map((s) => (

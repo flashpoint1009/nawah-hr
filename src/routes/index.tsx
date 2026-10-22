@@ -4,9 +4,9 @@ import { Building2, CalendarClock, ShieldCheck, Wallet } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "نيلكو — منظومة الموارد البشرية والحضور والرواتب" },
+      { title: "نواة — منظومة الموارد البشرية والحضور والرواتب" },
       { name: "description", content: "إدارة الموظفين والحضور والرواتب وفق قانون العمل 12/2003 وقانون التأمينات 148/2019." },
-      { property: "og:title", content: "نيلكو — منظومة الموارد البشرية والرواتب" },
+      { property: "og:title", content: "نواة — منظومة الموارد البشرية والرواتب" },
       { property: "og:description", content: "نظام عربي متكامل للمصانع والمقرات والعمليات الميدانية في مصر." },
     ],
   }),
@@ -26,7 +26,7 @@ function Index() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2 font-display text-xl font-bold">
           <span className="grid h-9 w-9 place-items-center rounded-md bg-gold text-gold-foreground">ن</span>
-          نيلكو
+          نواة
         </div>
         <Link to="/auth" className="rounded-md border border-gold/60 px-4 py-2 text-sm font-medium text-gold hover:bg-gold hover:text-gold-foreground">
           تسجيل الدخول

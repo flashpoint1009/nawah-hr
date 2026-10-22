@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useNameOf } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/devices")({
-  head: () => ({ meta: [{ title: "الأجهزة | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "الأجهزة | نواة" }] }),
   component: Devices,
 });
 

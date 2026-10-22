@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useEmployees } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/payslip/$id")({
-  head: () => ({ meta: [{ title: "قسيمة راتب | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "قسيمة راتب | نواة" }] }),
   component: Payslip,
 });
 
@@ -44,7 +44,7 @@ function Payslip() {
       <Card className="mx-auto max-w-2xl p-8 print:border-0 print:shadow-none">
         <div className="flex items-start justify-between border-b-2 border-gold pb-4">
           <div>
-            <div className="font-display text-xl font-bold text-primary">نيلكو</div>
+            <div className="font-display text-xl font-bold text-primary">نواة</div>
             <div className="text-xs text-muted-foreground">قسيمة راتب — {data?.r?.period_start?.slice(0, 7)}</div>
           </div>
           <div className="text-left text-sm">

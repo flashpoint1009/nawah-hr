@@ -13,7 +13,7 @@ import { useEmployees, useNameOf, usePayPlans } from "@/hooks/use-hr-data";
 import { computePayrollEntry } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
-  head: () => ({ meta: [{ title: "مسير الرواتب | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "مسير الرواتب | نواة" }] }),
   component: Payroll,
 });
 

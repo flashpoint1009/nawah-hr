@@ -9,7 +9,7 @@ import { useEmployees, todayCairo } from "@/hooks/use-hr-data";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "مركز القيادة | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "مركز القيادة | نواة" }] }),
   component: Dashboard,
 });
 

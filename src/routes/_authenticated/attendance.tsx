@@ -13,7 +13,7 @@ import { useMe } from "@/hooks/use-me";
 import { distanceMeters, todayCairo, useEmployees, useSites } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
-  head: () => ({ meta: [{ title: "الحضور اليومي | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "الحضور اليومي | نواة" }] }),
   component: AttendancePage,
 });
 

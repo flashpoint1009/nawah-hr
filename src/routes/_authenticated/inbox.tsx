@@ -14,7 +14,7 @@ import { useNameOf } from "@/hooks/use-hr-data";
 import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
 
 export const Route = createFileRoute("/_authenticated/inbox")({
-  head: () => ({ meta: [{ title: "صندوق الطلبات | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "صندوق الطلبات | نواة" }] }),
   component: InboxPage,
 });
 

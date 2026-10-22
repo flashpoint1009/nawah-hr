@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "تسجيل الدخول | نيلكو" },
-      { name: "description", content: "سجّل الدخول إلى منظومة نيلكو للموارد البشرية." },
-      { property: "og:title", content: "تسجيل الدخول | نيلكو" },
+      { title: "تسجيل الدخول | نواة" },
+      { name: "description", content: "سجّل الدخول إلى منظومة نواة للموارد البشرية." },
+      { property: "og:title", content: "تسجيل الدخول | نواة" },
       { property: "og:description", content: "الدخول إلى نظام الموارد البشرية والرواتب." },
     ],
   }),
@@ -71,12 +71,12 @@ function AuthPage() {
       <div className="hidden bg-hero p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-2 font-display text-xl font-bold">
           <span className="grid h-9 w-9 place-items-center rounded-md bg-gold text-gold-foreground">ن</span>
-          نيلكو
+          نواة
         </div>
         <p className="max-w-md font-display text-3xl font-semibold leading-snug">
           الموارد البشرية والرواتب، <span className="text-gold">بدقة القانون المصري.</span>
         </p>
-        <p className="text-sm text-primary-foreground/60">© نيلكو</p>
+        <p className="text-sm text-primary-foreground/60">© نواة</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">

@@ -15,7 +15,7 @@ import { useDepartments, useEmployees, useShifts, useSites } from "@/hooks/use-h
 import { createEmployee } from "@/lib/hr-staff.functions";
 
 export const Route = createFileRoute("/_authenticated/employees")({
-  head: () => ({ meta: [{ title: "دليل الموظفين | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "دليل الموظفين | نواة" }] }),
   component: Employees,
 });
 

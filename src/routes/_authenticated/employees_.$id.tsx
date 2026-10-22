@@ -15,7 +15,7 @@ import { useDepartments, useEmployees, usePayPlans, useShifts, useSites } from "
 import { calculateSocialInsurance } from "@/lib/egypt-statutory";
 
 export const Route = createFileRoute("/_authenticated/employees_/$id")({
-  head: () => ({ meta: [{ title: "ملف الموظف | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "ملف الموظف | نواة" }] }),
   component: Dossier,
 });
 

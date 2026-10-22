@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const KEY = "nilco.payUnlockUntil";
+const KEY = "nawah.payUnlockUntil";
 type Ctx = { unlocked: boolean; ask: () => void; lock: () => void };
 const PayCtx = createContext<Ctx>({ unlocked: false, ask: () => {}, lock: () => {} });
 

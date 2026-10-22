@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { EntityTable } from "@/components/hr/EntityTable";
 
 export const Route = createFileRoute("/_authenticated/pay-plans")({
-  head: () => ({ meta: [{ title: "خطط الأجور | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "خطط الأجور | نواة" }] }),
   component: () => (
     <EntityTable
       table="hr_pay_plans"

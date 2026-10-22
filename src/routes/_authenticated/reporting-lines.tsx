@@ -7,7 +7,7 @@ import { useMe } from "@/hooks/use-me";
 import { useEmployees } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/reporting-lines")({
-  head: () => ({ meta: [{ title: "من يدير من | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "من يدير من | نواة" }] }),
   component: Lines,
 });
 
