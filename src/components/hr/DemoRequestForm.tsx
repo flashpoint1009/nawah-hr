@@ -33,8 +33,7 @@ export function DemoRequestForm({open,onOpenChange}: {open:boolean;onOpenChange:
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-h-[90dvh] overflow-y-auto border-gold/25 text-foreground sm:max-w-xl">
       <DialogHeader className="items-center border-b pb-5 text-center sm:text-center">
-        <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-16 w-16 object-contain" />
-        <span className="font-display text-xl font-bold text-gold">نواة</span>
+        <img src={logo} alt="شعار نواة" width={240} height={100} className="h-20 w-44 object-contain" />
         <DialogTitle className="font-display text-2xl">اطلب ديمو الآن</DialogTitle>
         <DialogDescription>عرض مخصص لشركتك. حدّد الوقت المناسب للتواصل خلال ٢٤ ساعة.</DialogDescription>
       </DialogHeader>

@@ -85,9 +85,8 @@ export function AppShell() {
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
           <div className="flex items-center gap-2.5 border-b border-sidebar-border px-5 py-5">
-            <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-9 w-9 rounded-lg bg-white/95 object-contain p-0.5" />
+            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-12 w-28 rounded-md bg-card object-contain p-2" />
             <div>
-              <div className="font-display text-lg font-bold leading-tight text-sidebar-accent-foreground">نواة</div>
               <div className="text-[10px] font-medium tracking-wide text-sidebar-primary/80">الموارد البشرية والرواتب</div>
             </div>
           </div>
@@ -127,8 +126,7 @@ export function AppShell() {
           {!isPortal && (
             <header className="sticky top-0 z-40 flex items-center justify-between border-b bg-card/95 px-4 py-2.5 backdrop-blur md:hidden">
               <Link to="/dashboard" className="flex items-center gap-2">
-                <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-8 w-8 rounded-lg bg-white/95 object-contain p-0.5" />
-                <span className="font-display text-base font-bold">نواة</span>
+                <img src={logo} alt="شعار نواة" width={240} height={100} className="h-10 w-24 object-contain" />
               </Link>
               <button
                 onClick={async () => {
