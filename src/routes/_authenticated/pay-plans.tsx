@@ -249,9 +249,9 @@ function PayPlansPage() {
                       <Row k="ضريبة الدخل" v={`− ${fmt(preview.engine.income_tax)}`} />
                       <Row k="صندوق الشهداء والطوارئ" v={`− ${fmt(preview.engine.martyrs_fund + preview.engine.emergency_fund)}`} />
                     </dl>
-                    <div className="flex items-center justify-between rounded-md bg-sidebar px-3 py-2 text-sidebar-accent-foreground">
+                    <div className="flex items-center justify-between rounded-md bg-hero px-3 py-2 text-primary-foreground">
                       <span className="text-xs">صافي الشهر</span>
-                      <span className="num text-lg font-bold text-sidebar-primary">{fmt(preview.net)} ج.م</span>
+                      <span className="num text-lg font-bold text-gold">{fmt(preview.net)} ج.م</span>
                     </div>
                   </Card>
                 </div>

@@ -59,15 +59,15 @@ function AuthPage() {
       {/* Visual panel */}
       <div className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
         <img src={heroScan} alt="" width={1920} height={1088} className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-tl from-[oklch(0.18_0.02_260/92%)] via-[oklch(0.2_0.02_260/60%)] to-[oklch(0.24_0.02_260/35%)]" />
+        <div className="absolute inset-0 bg-auth-overlay" />
         <Link to="/" className="relative flex items-center gap-3">
           <img src={logo} alt="شعار نواة" width={240} height={100} className="h-20 w-44 rounded-md bg-card object-contain p-3" />
         </Link>
         <div className="relative">
-          <p className="max-w-md font-display text-3xl font-semibold leading-snug text-white">
+          <p className="max-w-md font-display text-3xl font-semibold leading-snug text-primary-foreground">
             الموارد البشرية والرواتب، <span className="text-gold">بدقة القانون المصري.</span>
           </p>
-          <div className="mt-8 space-y-3 text-sm text-white/75">
+          <div className="mt-8 space-y-3 text-sm text-primary-foreground/75">
             <p className="flex items-center gap-2.5">
               <Fingerprint className="h-4 w-4 shrink-0 text-gold" />
               حضور بالبصمة وورديات دقيقة لكل فرع
@@ -82,7 +82,7 @@ function AuthPage() {
             </p>
           </div>
         </div>
-        <p className="relative text-sm text-white/50">© نواة — منظومة الموارد البشرية والرواتب</p>
+        <p className="relative text-sm text-primary-foreground/50">© نواة — منظومة الموارد البشرية والرواتب</p>
       </div>
 
       {/* Form panel */}
