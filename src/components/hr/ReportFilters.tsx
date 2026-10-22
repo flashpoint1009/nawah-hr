@@ -15,7 +15,7 @@ const selectCls = "h-9 w-full min-w-0 rounded-md border border-input bg-backgrou
 
 /** Filter bar shared by every report: search by name/code, branch, department, shift, job, direct manager, plus screen-specific extras. */
 export function ReportFiltersBar({
-  filters, onChange, extra, extraCount = 0, resultCount, totalCount,
+  filters, onChange, extra, extraCount = 0, resultCount, totalCount, onReset,
 }: {
   filters: ReportFilters;
   onChange: (f: ReportFilters) => void;
@@ -23,6 +23,8 @@ export function ReportFiltersBar({
   extraCount?: number;
   resultCount?: number;
   totalCount?: number;
+  /** Also clears the screen-specific extra filters. */
+  onReset?: () => void;
 }) {
   const { data: emps } = useEmployees();
   const { data: sites } = useSites();
@@ -76,7 +78,7 @@ export function ReportFiltersBar({
           {resultCount != null && <> · <b className="num text-foreground">{resultCount}</b>{totalCount != null && <> من <span className="num">{totalCount}</span></>} نتيجة</>}
         </span>
         {count > 0 && (
-          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onChange({ ...EMPTY_FILTERS })}>
+          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => { onChange({ ...EMPTY_FILTERS }); onReset?.(); }}>
             <X className="h-3.5 w-3.5" /> مسح الفلاتر
           </Button>
         )}

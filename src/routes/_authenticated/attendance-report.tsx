@@ -8,9 +8,11 @@ import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
+import { filterEmployees } from "@/lib/report-filters";
 import { monthRange, rangeDays, type DateRange } from "@/lib/date-range";
 import { useEmployees, useSites, todayCairo } from "@/hooks/use-hr-data";
-import { dailySeries, matchesSearch, reportCsv, summarizeRange } from "@/lib/attendance-report";
+import { dailySeries, reportCsv, summarizeRange } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
   staticData: { sitemap: false },
@@ -22,8 +24,7 @@ function AttendanceReport() {
   const { data: emps } = useEmployees();
   const { data: sites } = useSites();
   const [range, setRange] = useState<DateRange>(() => ({ from: monthRange(todayCairo().slice(0, 7)).from, to: todayCairo() }));
-  const [siteId, setSiteId] = useState("");
-  const [q, setQ] = useState("");
+  const { filters, setFilters } = useReportFilters();
 
   const rows = useQuery({
     queryKey: ["attendance_range", range.from, range.to],
@@ -40,20 +41,15 @@ function AttendanceReport() {
     },
   });
 
-  const filtered = useMemo(
-    () =>
-      (emps ?? [])
-        .filter((e) => e.is_active && !e.hr_hidden)
-        .filter((e) => !siteId || e.site_id === siteId)
-        .filter((e) => matchesSearch(e, q)),
-    [emps, siteId, q],
-  );
+  const active = useMemo(() => (emps ?? []).filter((e) => e.is_active && !e.hr_hidden), [emps]);
+  const filtered = useMemo(() => filterEmployees(active, filters), [active, filters]);
+  const filteredIds = useMemo(() => new Set(filtered.map((e) => e.id)), [filtered]);
 
   const summaries = useMemo(
     () => summarizeRange(filtered, rows.data ?? [], range, todayCairo()),
     [filtered, rows.data, range],
   );
-  const series = useMemo(() => dailySeries(rows.data ?? [], range), [rows.data, range]);
+  const series = useMemo(() => dailySeries((rows.data ?? []).filter((r) => filteredIds.has(r.user_id)), range), [rows.data, range, filteredIds]);
   const maxVal = Math.max(1, ...series.map((d) => Math.max(d.present, d.absent, d.leave)));
   const names = useMemo(() => new Map((emps ?? []).map((e) => [e.id, e.full_name ?? e.id])), [emps]);
   const days = rangeDays(range);
@@ -75,15 +71,12 @@ function AttendanceReport() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <DateRangePicker value={range} onChange={setRange} />
-            <select className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
-              <option value="">كل المواقع</option>
-              {(sites ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الكود…" className="w-48" />
             <Button variant="outline" onClick={download} disabled={!summaries.length}><Download className="h-4 w-4" /> تصدير CSV</Button>
           </div>
         }
       />
+
+      <ReportFiltersBar filters={filters} onChange={setFilters} resultCount={filtered.length} totalCount={active.length} />
 
       <Card className="mb-6 p-5">
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground">منحنى الفترة — حاضر / غائب / إجازة</h2>
