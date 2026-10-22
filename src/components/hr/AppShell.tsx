@@ -10,6 +10,13 @@ import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean };
+const MOBILE_TABS: NavItem[] = [
+  { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+  { to: "/inbox", label: "الطلبات", icon: Inbox },
+  { to: "/attendance", label: "الحضور", icon: Fingerprint },
+  { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+  { to: "/payroll", label: "الرواتب", icon: Wallet, hr: true },
+];
 const SECTIONS: { title: string; items: NavItem[] }[] = [
   { title: "الرئيسية", items: [{ to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard }] },
   { title: "الطلبات والموافقات", items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },

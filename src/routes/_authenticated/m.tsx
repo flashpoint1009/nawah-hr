@@ -229,7 +229,7 @@ function MobilePortal() {
                 <div className="num mt-1 text-xs text-muted-foreground" dir="ltr">
                   {i.kind === "leave"
                     ? `إجازة ${LEAVE[i.leave_type] ?? i.leave_type} · ${i.start_date} ← ${i.end_date} · ${i.days} يوم`
-                    : `${i.kind === "req" && "overtime" in i && i.kind === "req" ? "" : ""}${"request_date" in i ? `${i.request_date} · ${i.minutes} دقيقة` : ""}`}
+                    : `${i.request_date} · ${i.minutes} دقيقة`}
                 </div>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" className="flex-1" onClick={() => decide.mutate({ item: i, status: "approved" })}>

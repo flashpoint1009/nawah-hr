@@ -23,6 +23,7 @@ import { Route as AuthenticatedEmployeesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEndOfServiceRouteImport } from './routes/_authenticated/end-of-service'
 import { Route as AuthenticatedHolidaysRouteImport } from './routes/_authenticated/holidays'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
+import { Route as AuthenticatedMRouteImport } from './routes/_authenticated/m'
 import { Route as AuthenticatedOrgChartRouteImport } from './routes/_authenticated/org-chart'
 import { Route as AuthenticatedPayPlansRouteImport } from './routes/_authenticated/pay-plans'
 import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
@@ -106,6 +107,11 @@ const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
   path: '/inbox',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMRoute = AuthenticatedMRouteImport.update({
+  id: '/m',
+  path: '/m',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOrgChartRoute = AuthenticatedOrgChartRouteImport.update({
   id: '/org-chart',
   path: '/org-chart',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/end-of-service': typeof AuthenticatedEndOfServiceRoute
   '/holidays': typeof AuthenticatedHolidaysRoute
   '/inbox': typeof AuthenticatedInboxRoute
+  '/m': typeof AuthenticatedMRoute
   '/org-chart': typeof AuthenticatedOrgChartRoute
   '/pay-plans': typeof AuthenticatedPayPlansRoute
   '/payroll': typeof AuthenticatedPayrollRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/end-of-service': typeof AuthenticatedEndOfServiceRoute
   '/holidays': typeof AuthenticatedHolidaysRoute
   '/inbox': typeof AuthenticatedInboxRoute
+  '/m': typeof AuthenticatedMRoute
   '/org-chart': typeof AuthenticatedOrgChartRoute
   '/pay-plans': typeof AuthenticatedPayPlansRoute
   '/payroll': typeof AuthenticatedPayrollRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/_authenticated/end-of-service': typeof AuthenticatedEndOfServiceRoute
   '/_authenticated/holidays': typeof AuthenticatedHolidaysRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
+  '/_authenticated/m': typeof AuthenticatedMRoute
   '/_authenticated/org-chart': typeof AuthenticatedOrgChartRoute
   '/_authenticated/pay-plans': typeof AuthenticatedPayPlansRoute
   '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/end-of-service'
     | '/holidays'
     | '/inbox'
+    | '/m'
     | '/org-chart'
     | '/pay-plans'
     | '/payroll'
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/end-of-service'
     | '/holidays'
     | '/inbox'
+    | '/m'
     | '/org-chart'
     | '/pay-plans'
     | '/payroll'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/_authenticated/end-of-service'
     | '/_authenticated/holidays'
     | '/_authenticated/inbox'
+    | '/_authenticated/m'
     | '/_authenticated/org-chart'
     | '/_authenticated/pay-plans'
     | '/_authenticated/payroll'
@@ -410,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInboxRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/m': {
+      id: '/_authenticated/m'
+      path: '/m'
+      fullPath: '/m'
+      preLoaderRoute: typeof AuthenticatedMRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/org-chart': {
       id: '/_authenticated/org-chart'
       path: '/org-chart'
@@ -488,6 +507,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEndOfServiceRoute: typeof AuthenticatedEndOfServiceRoute
   AuthenticatedHolidaysRoute: typeof AuthenticatedHolidaysRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
+  AuthenticatedMRoute: typeof AuthenticatedMRoute
   AuthenticatedOrgChartRoute: typeof AuthenticatedOrgChartRoute
   AuthenticatedPayPlansRoute: typeof AuthenticatedPayPlansRoute
   AuthenticatedPayrollRoute: typeof AuthenticatedPayrollRoute
@@ -511,6 +531,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEndOfServiceRoute: AuthenticatedEndOfServiceRoute,
   AuthenticatedHolidaysRoute: AuthenticatedHolidaysRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
+  AuthenticatedMRoute: AuthenticatedMRoute,
   AuthenticatedOrgChartRoute: AuthenticatedOrgChartRoute,
   AuthenticatedPayPlansRoute: AuthenticatedPayPlansRoute,
   AuthenticatedPayrollRoute: AuthenticatedPayrollRoute,
