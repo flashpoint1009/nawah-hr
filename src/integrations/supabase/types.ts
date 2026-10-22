@@ -2043,6 +2043,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      hr_retro_leave: {
+        Args: {
+          _from: string
+          _reason: string
+          _to: string
+          _type: string
+          _user: string
+        }
+        Returns: string
+      }
       is_hr: { Args: { _user_id: string }; Returns: boolean }
       is_manager_of: {
         Args: { _employee: string; _manager: string }

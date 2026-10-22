@@ -155,6 +155,13 @@
       "when": 1792707380081,
       "tag": "0021_company_policy_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792707927462,
+      "tag": "0022_retro_attendance_edits",
+      "breakpoints": true
     }
   ]
 }

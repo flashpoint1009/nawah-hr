@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  Settings2,
+  Settings2, PencilLine,
   Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
   Network, Scale, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
 } from "lucide-react";
@@ -35,6 +35,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
       { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays },
+      { to: "/attendance-edit", label: "تعديل بأثر رجعي", icon: PencilLine, hr: true },
       { to: "/attendance-import", label: "استيراد البصمة", icon: FileUp, hr: true },
       { to: "/shifts", label: "الورديات ورمضان", icon: Clock },
     ],

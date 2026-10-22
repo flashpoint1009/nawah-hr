@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdvancesRouteImport } from './routes/_authenticated/advances'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
+import { Route as AuthenticatedAttendanceEditRouteImport } from './routes/_authenticated/attendance-edit'
 import { Route as AuthenticatedAttendanceImportRouteImport } from './routes/_authenticated/attendance-import'
 import { Route as AuthenticatedAttendanceReportRouteImport } from './routes/_authenticated/attendance-report'
 import { Route as AuthenticatedCompaniesRouteImport } from './routes/_authenticated/companies'
@@ -68,6 +69,12 @@ const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
   path: '/attendance',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAttendanceEditRoute =
+  AuthenticatedAttendanceEditRouteImport.update({
+    id: '/attendance-edit',
+    path: '/attendance-edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAttendanceImportRoute =
   AuthenticatedAttendanceImportRouteImport.update({
     id: '/attendance-import',
@@ -197,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/advances': typeof AuthenticatedAdvancesRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
+  '/attendance-edit': typeof AuthenticatedAttendanceEditRoute
   '/attendance-import': typeof AuthenticatedAttendanceImportRoute
   '/attendance-report': typeof AuthenticatedAttendanceReportRoute
   '/companies': typeof AuthenticatedCompaniesRoute
@@ -227,6 +235,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/advances': typeof AuthenticatedAdvancesRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
+  '/attendance-edit': typeof AuthenticatedAttendanceEditRoute
   '/attendance-import': typeof AuthenticatedAttendanceImportRoute
   '/attendance-report': typeof AuthenticatedAttendanceReportRoute
   '/companies': typeof AuthenticatedCompaniesRoute
@@ -259,6 +268,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/advances': typeof AuthenticatedAdvancesRoute
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
+  '/_authenticated/attendance-edit': typeof AuthenticatedAttendanceEditRoute
   '/_authenticated/attendance-import': typeof AuthenticatedAttendanceImportRoute
   '/_authenticated/attendance-report': typeof AuthenticatedAttendanceReportRoute
   '/_authenticated/companies': typeof AuthenticatedCompaniesRoute
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/advances'
     | '/attendance'
+    | '/attendance-edit'
     | '/attendance-import'
     | '/attendance-report'
     | '/companies'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/advances'
     | '/attendance'
+    | '/attendance-edit'
     | '/attendance-import'
     | '/attendance-report'
     | '/companies'
@@ -352,6 +364,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_authenticated/advances'
     | '/_authenticated/attendance'
+    | '/_authenticated/attendance-edit'
     | '/_authenticated/attendance-import'
     | '/_authenticated/attendance-report'
     | '/_authenticated/companies'
@@ -427,6 +440,13 @@ declare module '@tanstack/react-router' {
       path: '/attendance'
       fullPath: '/attendance'
       preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/attendance-edit': {
+      id: '/_authenticated/attendance-edit'
+      path: '/attendance-edit'
+      fullPath: '/attendance-edit'
+      preLoaderRoute: typeof AuthenticatedAttendanceEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/attendance-import': {
@@ -596,6 +616,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdvancesRoute: typeof AuthenticatedAdvancesRoute
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
+  AuthenticatedAttendanceEditRoute: typeof AuthenticatedAttendanceEditRoute
   AuthenticatedAttendanceImportRoute: typeof AuthenticatedAttendanceImportRoute
   AuthenticatedAttendanceReportRoute: typeof AuthenticatedAttendanceReportRoute
   AuthenticatedCompaniesRoute: typeof AuthenticatedCompaniesRoute
@@ -623,6 +644,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdvancesRoute: AuthenticatedAdvancesRoute,
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
+  AuthenticatedAttendanceEditRoute: AuthenticatedAttendanceEditRoute,
   AuthenticatedAttendanceImportRoute: AuthenticatedAttendanceImportRoute,
   AuthenticatedAttendanceReportRoute: AuthenticatedAttendanceReportRoute,
   AuthenticatedCompaniesRoute: AuthenticatedCompaniesRoute,
