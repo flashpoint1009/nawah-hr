@@ -247,7 +247,7 @@ function NewRequest() {
         )}
         {days > 0 && (
           <p className="text-sm text-muted-foreground sm:col-span-2">
-            {days} يوم. {kind === "casual" ? "العارضة: يومان متتاليان كحد أقصى و6 أيام سنوياً، وتُعتمد تلقائياً." : kind === "annual" ? "ما يزيد عن رصيدك يُسجل بدون أجر تلقائياً." : ""}
+            {days} يوم. {kind === "casual" ? "العارضة: يومان متتاليان كحد أقصى و6 أيام سنوياً، وتُعتمد تلقائياً." : kind === "annual" ? "الاعتيادية: 1.75 يوم شهرياً بعد 6 أشهر، بحد يومين شهرياً، وسالب حتى يومين ثم يُخصم من الراتب." : ""}
           </p>
         )}
         <Button type="submit" className="sm:col-span-2" disabled={submit.isPending}>إرسال</Button>

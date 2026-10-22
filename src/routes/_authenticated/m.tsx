@@ -368,7 +368,7 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
             <Input value={f["reason"] ?? ""} onChange={set("reason")} className="rounded-xl" />
           </div>
           {kind === "casual" && <p className="text-xs text-muted-foreground">العارضة: يومان متتاليان كحد أقصى و6 أيام سنوياً، وتُعتمد تلقائياً.</p>}
-          {kind === "annual" && <p className="text-xs text-muted-foreground">ما يزيد عن رصيدك يُسجل بدون أجر تلقائياً.</p>}
+          {kind === "annual" && <p className="text-xs text-muted-foreground">رصيدك يتراكم 1.75 يوم شهرياً بعد 6 أشهر من التعيين، بحد يومين في الشهر. يمكن النزول بالسالب حتى يومين، وما زاد يُخصم من الراتب.</p>}
           <Button type="submit" className="rounded-xl" disabled={submit.isPending}>إرسال الطلب</Button>
         </form>
       </DialogContent>
