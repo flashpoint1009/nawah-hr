@@ -53,9 +53,9 @@ async function decryptPushPayload(target: PushTarget, privateKey: CryptoKey, bod
   const ciphertext = body.slice(cursor + 16);
 
   const subscriberPublic = b64urlToBytes(target.p256dh);
-  const subscriberKey = await crypto.subtle.importKey("raw", subscriberPublic, ECDH_P256, false, []);
+  const senderKey = await crypto.subtle.importKey("raw", senderPublic, ECDH_P256, false, []);
   const shared = new Uint8Array(
-    await crypto.subtle.deriveBits({ name: "ECDH", public: subscriberKey }, privateKey, 256),
+    await crypto.subtle.deriveBits({ name: "ECDH", public: senderKey }, privateKey, 256),
   );
   const authSecret = b64urlToBytes(target.auth);
 
@@ -138,7 +138,7 @@ describe("vapid authorisation", () => {
       "verify",
     ]);
     const valid = await crypto.subtle.verify(
-      "ECDSA",
+      { name: "ECDSA", hash: "SHA-256" },
       verifyKey,
       b64urlToBytes(signatureB64),
       encoder.encode(`${headerB64}.${claimsB64}`),
