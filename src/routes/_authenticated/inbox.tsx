@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees, useNameOf } from "@/hooks/use-hr-data";
 import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
-import { matchingIds } from "@/lib/report-filters";
+import { employeeRowFilter } from "@/lib/report-filters";
 import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
 import { useSubscription } from "@/hooks/use-subscription";
 import { requestFeature } from "@/lib/subscription-rules";
@@ -108,8 +108,8 @@ function InboxPage() {
 
   const mine = data?.items.filter((i) => i.user_id === uid) ?? [];
   const allToDecide = data?.items.filter((i) => i.user_id !== uid) ?? [];
-  const ids = matchingIds(emps ?? [], filters);
-  const toDecide = allToDecide.filter((i) => ids.has(i.user_id) && (!kindFilter || i.title === kindFilter) && (!statusFilter || i.status === statusFilter));
+  const keep = employeeRowFilter(emps ?? [], filters);
+  const toDecide = allToDecide.filter((i) => keep(i.user_id) && (!kindFilter || i.title === kindFilter) && (!statusFilter || i.status === statusFilter));
   const kinds = [...new Set(allToDecide.map((i) => i.title))];
   const clearances = data?.clearances ?? [];
 

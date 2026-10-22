@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees, useNameOf } from "@/hooks/use-hr-data";
 import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
-import { matchingIds } from "@/lib/report-filters";
+import { employeeRowFilter } from "@/lib/report-filters";
 import { buildInstallments } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/advances")({
@@ -56,8 +56,8 @@ function Advances() {
     onError: (e) => toast.error(e.message),
   });
 
-  const ids = matchingIds(emps ?? [], filters);
-  const shown = (data?.advances ?? []).filter((a) => ids.has(a.user_id) && (!statusFilter || a.status === statusFilter));
+  const keep = employeeRowFilter(emps ?? [], filters);
+  const shown = (data?.advances ?? []).filter((a) => keep(a.user_id) && (!statusFilter || a.status === statusFilter));
 
   return (
     <>

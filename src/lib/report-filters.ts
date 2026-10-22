@@ -80,3 +80,13 @@ export function activeFilterCount(f: ReportFilters): number {
 export function jobTitles(emps: FilterableEmployee[]): string[] {
   return [...new Set(emps.map((e) => (e.job_title ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
 }
+
+/**
+ * user_id predicate for rows of other tables. With no employee filter set it
+ * keeps every row, even ones whose employee profile the viewer cannot read.
+ */
+export function employeeRowFilter(emps: FilterableEmployee[], f: ReportFilters): (userId: string) => boolean {
+  if (!activeFilterCount(f)) return () => true;
+  const ids = matchingIds(emps, f);
+  return (userId) => ids.has(userId);
+}
