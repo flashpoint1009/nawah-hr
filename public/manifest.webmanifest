@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "نواة — الموارد البشرية والرواتب",
+  "short_name": "نواة",
+  "description": "نواة لإدارة الموظفين والحضور والطلبات والرواتب",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/m",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#292e37",
+  "background_color": "#f5f6f8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
