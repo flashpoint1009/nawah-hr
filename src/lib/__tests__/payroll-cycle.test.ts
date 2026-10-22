@@ -30,7 +30,7 @@ describe("attendance-based paid days", () => {
       approvedLeave: [],
     });
     // 10-01 present, 10-02 Friday, 10-03 late, 10-04 mission, 10-05 nothing, 10-06 holiday, 10-07 absent
-    expect(r).toMatchObject({ cycleDays: 7, paidDays: 5, unrecordedDays: 1, absentDays: 1 });
+    expect(r).toMatchObject({ cycleDays: 7, paidDays: 5, workedDays: 3, unrecordedDays: 1, absentDays: 1 });
   });
 
   it("approved leave covers days without punches; days before hire and in the future are not unrecorded", () => {
@@ -39,7 +39,7 @@ describe("attendance-based paid days", () => {
       rows: [], approvedLeave: [{ start: "2026-10-04", end: "2026-10-04" }],
     });
     // 10-01,10-02 before hire; 10-03 unrecorded; 10-04 leave; 10-05 unrecorded; 10-06,10-07 future
-    expect(r).toMatchObject({ beforeHireDays: 2, unrecordedDays: 2, paidDays: 1, pendingDays: 2 });
+    expect(r).toMatchObject({ beforeHireDays: 2, unrecordedDays: 2, paidDays: 1, leaveDays: 1, pendingDays: 2 });
   });
 
   it("each unpaid day deducts gross ÷ 30 with no penalty multiplier", () => {

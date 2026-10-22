@@ -30,9 +30,8 @@ function Payslip() {
   const emp = emps?.find((x) => x.id === e.user_id);
   const earn: [string, number][] = [["الراتب الأساسي", Number(e.base_salary)], ["غير خاضع للضريبة", Number(e.non_taxable_salary)], ["العمل الإضافي", Number(e.overtime_earnings)]];
   const ded: [string, number][] = [
-    ["الغياب والجزاءات", Number(e.absence_deductions)], ["التأخير", Number(e.late_deductions)], ["قسط السلفة", Number(e.advance_deduction)],
+    ["الغياب", Number(e.absence_deductions)], ["الجزاءات", Number(e.penalty_deductions ?? 0)], ["التأخير", Number(e.late_deductions)], ["قسط السلفة", Number(e.advance_deduction)],
     ["التأمينات الاجتماعية (11%)", Number(e.social_insurance_emp)], ["ضريبة كسب العمل", Number(e.income_tax)],
-    ["صندوق الشهداء", Number(e.martyrs_fund)], ["صندوق الطوارئ", Number(e.emergency_fund)],
   ];
   const block = (title: string, rows: [string, number][]) => (
     <div>

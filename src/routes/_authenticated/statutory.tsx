@@ -23,7 +23,6 @@ function Statutory() {
           <dl className="mt-3 space-y-2 text-sm">
             {[["الحد الأدنى للأجر التأميني", n(S.insuranceMinWage) + " ج.م"], ["الحد الأقصى للأجر التأميني", n(S.insuranceMaxWage) + " ج.م"],
               ["حصة الموظف", p(S.insuranceEmployeeRate)], ["حصة صاحب العمل", p(S.insuranceEmployerRate)],
-              ["صندوق الشهداء (من الإجمالي)", p(S.martyrsFundRate)], ["صندوق الطوارئ (من الأساسي)", p(S.emergencyFundRate)],
               ["الإعفاء الشخصي السنوي", n(S.annualPersonalExemption) + " ج.م"]].map(([l, v]) => (
               <div key={l} className="flex justify-between border-b pb-2 last:border-0"><dt>{l}</dt><dd className="num font-medium">{v}</dd></div>
             ))}

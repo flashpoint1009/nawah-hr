@@ -51,8 +51,8 @@ describe("pay plan wizard", () => {
     expect(p.engine.late_deductions).toBe(0);
     expect(p.items.earnings).toBe(600);
     expect(p.items.deductions).toBe(100);
-    // net = 6000 - martyrs(3) - emergency(60) + 600 - 100
-    expect(p.net).toBe(6437);
+    // net = 6000 + 600 - 100 (martyrs and emergency funds are no longer deducted)
+    expect(p.net).toBe(6500);
   });
 
   it("preview charges absence by the plan multiplier", () => {

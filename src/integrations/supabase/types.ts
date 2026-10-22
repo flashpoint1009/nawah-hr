@@ -1261,60 +1261,99 @@ export type Database = {
       payroll_entries: {
         Row: {
           absence_deductions: number
+          absent_days: number
           advance_deduction: number
           base_salary: number
+          bonuses: number
           created_at: string
+          early_leave_minutes: number
           emergency_fund: number
           gross_salary: number
           id: string
           income_tax: number
           late_deductions: number
+          late_minutes: number
+          leave_days: number
           martyrs_fund: number
+          medical_insurance: number
           net_salary: number
           non_taxable_salary: number
+          other_deductions: number
           overtime_earnings: number
+          overtime_minutes: number
+          paid_days: number
           payroll_run_id: string
+          penalty_deductions: number
+          purchases_deduction: number
           social_insurance_comp: number
           social_insurance_emp: number
+          unpaid_days: number
           user_id: string
+          worked_days: number
         }
         Insert: {
           absence_deductions?: number
+          absent_days?: number
           advance_deduction?: number
           base_salary: number
+          bonuses?: number
           created_at?: string
+          early_leave_minutes?: number
           emergency_fund?: number
           gross_salary: number
           id?: string
           income_tax?: number
           late_deductions?: number
+          late_minutes?: number
+          leave_days?: number
           martyrs_fund?: number
+          medical_insurance?: number
           net_salary: number
           non_taxable_salary: number
+          other_deductions?: number
           overtime_earnings?: number
+          overtime_minutes?: number
+          paid_days?: number
           payroll_run_id: string
+          penalty_deductions?: number
+          purchases_deduction?: number
           social_insurance_comp?: number
           social_insurance_emp?: number
+          unpaid_days?: number
           user_id: string
+          worked_days?: number
         }
         Update: {
           absence_deductions?: number
+          absent_days?: number
           advance_deduction?: number
           base_salary?: number
+          bonuses?: number
           created_at?: string
+          early_leave_minutes?: number
           emergency_fund?: number
           gross_salary?: number
           id?: string
           income_tax?: number
           late_deductions?: number
+          late_minutes?: number
+          leave_days?: number
           martyrs_fund?: number
+          medical_insurance?: number
           net_salary?: number
           non_taxable_salary?: number
+          other_deductions?: number
           overtime_earnings?: number
+          overtime_minutes?: number
+          paid_days?: number
           payroll_run_id?: string
+          penalty_deductions?: number
+          purchases_deduction?: number
           social_insurance_comp?: number
           social_insurance_emp?: number
+          unpaid_days?: number
           user_id?: string
+          worked_days?: number
         }
         Relationships: [
           {
@@ -1446,6 +1485,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bank_account: string | null
           base_salary: number
           created_at: string
           department_id: string | null
@@ -1476,6 +1516,7 @@ export type Database = {
           tenant_id: string
         }
         Insert: {
+          bank_account?: string | null
           base_salary?: number
           created_at?: string
           department_id?: string | null
@@ -1506,6 +1547,7 @@ export type Database = {
           tenant_id: string
         }
         Update: {
+          bank_account?: string | null
           base_salary?: number
           created_at?: string
           department_id?: string | null
@@ -1809,6 +1851,7 @@ export type Database = {
     Views: {
       profiles_access: {
         Row: {
+          bank_account: string | null
           base_salary: number | null
           created_at: string | null
           department_id: string | null
@@ -1839,6 +1882,7 @@ export type Database = {
           tenant_id: string | null
         }
         Insert: {
+          bank_account?: never
           base_salary?: never
           created_at?: string | null
           department_id?: string | null
@@ -1869,6 +1913,7 @@ export type Database = {
           tenant_id?: string | null
         }
         Update: {
+          bank_account?: never
           base_salary?: never
           created_at?: string | null
           department_id?: string | null
