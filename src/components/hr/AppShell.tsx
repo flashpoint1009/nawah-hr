@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-me";
 import { PayLockProvider, PayLockToggle } from "./PayLock";
+import logo from "@/assets/nawah-logo.png";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean };
 const SECTIONS: { title: string; items: NavItem[] }[] = [
@@ -59,9 +60,12 @@ export function AppShell() {
     <PayLockProvider>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-          <div className="flex items-center gap-2 px-5 py-5 font-display text-lg font-bold text-sidebar-accent-foreground">
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">ن</span>
-            نواة
+          <div className="flex items-center gap-2.5 border-b border-sidebar-border px-5 py-5">
+            <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-9 w-9 rounded-lg bg-white/95 object-contain p-0.5" />
+            <div>
+              <div className="font-display text-lg font-bold leading-tight text-sidebar-accent-foreground">نواة</div>
+              <div className="text-[10px] font-medium tracking-wide text-sidebar-primary/80">الموارد البشرية والرواتب</div>
+            </div>
           </div>
           <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
             {visible.map((s) => (
@@ -71,8 +75,8 @@ export function AppShell() {
                   <Link
                     key={n.to}
                     to={n.to}
-                    className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold" }}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold shadow-[inset_3px_0_0_var(--color-sidebar-primary)]" }}
                   >
                     <n.icon className="h-4 w-4" />
                     {n.label}
@@ -128,7 +132,7 @@ export function PageHeader({ title, subtitle, action, pay }: { title: string; su
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-lg border bg-card shadow-card ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border bg-card shadow-card ${className}`}>{children}</div>;
 }
 
 export function StatusBadge({ status }: { status: string }) {

@@ -31,6 +31,13 @@
 - [x] Pure engine src/lib/biometric-import.ts with 6 tests (87 total passing); xlsx loaded via dynamic import
 - [x] hr_devices table (tenant-scoped RLS, is_hr writes) + devices page tabs: employee phones approval / biometric machines per branch with activate/deactivate
 
+## Phase 4.5 — Brand identity & visual overhaul (done)
+- [x] Nawah logo (amber fingerprint-nucleus + Arabic wordmark) → src/assets/nawah-logo.png, used in landing, auth, sidebar, favicon (public/favicon.png, old .ico removed)
+- [x] 3 cinematic hero photos (fingerprint queue, close-up scan, HR office at dusk) → src/assets/hero-*.jpg
+- [x] Landing rebuilt: rotating photographic hero (7s crossfade + indicators), stats band, 8 feature cards, CTA section, footer
+- [x] Auth screen: split layout with hero-scan visual panel + brand points, rounded inputs
+- [x] Interior polish: radius 0.75rem, Card → rounded-2xl, softer shadows, sidebar logo + active-item amber edge
+
 ## Phase 5 — Specialized mobile portals (awaiting)
 - [ ] Employee portal: leave balances, month hours progress, + request button
 - [ ] Manager portal: team requests & absence cards
