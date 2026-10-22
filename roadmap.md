@@ -6,6 +6,12 @@
 - [x] Payslip owner-read policy: employees see only their own payroll entries
 - [x] Salary PIN verified server-side (8h unlock) — was already in place, confirmed
 
+## Phase 2 — Operations dashboard & monthly attendance report (done)
+- [x] Live board on dashboard: 7 counters (on-time, late, absent, not-yet-recorded, leave/mission, holiday) refreshing every minute
+- [x] Missing-schedule alert (employees without a shift) + multi-field employee search (name/code/phone/email)
+- [x] Monthly report page /attendance-report: month + site + search filters, per-employee aggregation, daily chart, CSV export (Arabic, Excel-safe)
+- [x] Pure engine src/lib/attendance-report.ts with 8 tests (Friday weekend, unrecorded workdays, series, CSV)
+
 ## Phase 1 — Foundation (done)
 - [x] Design system (navy/gold, RTL, Arabic fonts)
 - [x] Core schema: tenants, sites, departments (circular-guard trigger), shifts, profiles, roles
