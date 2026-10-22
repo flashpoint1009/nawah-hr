@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
   Network, Scale, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
@@ -67,6 +67,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
 export function AppShell() {
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const isPortal = useRouterState({ select: (s) => s.location.pathname === "/m" });
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => !i.hr || me?.isHr) })).filter((s) => s.items.length);
 
   return (
