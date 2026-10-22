@@ -46,7 +46,7 @@ describe("leave", () => {
   it("accrues 1.75 days per month, cumulative across years", () => {
     expect(annualAccrued("2026-01-15", "2026-07-20")).toBe(1.75); // eligibility month credited
     expect(annualAccrued("2026-01-15", "2026-09-01")).toBe(5.25); // 3 months
-    expect(annualAccrued("2020-01-01", "2026-10-22")).toBe(82 * 1.75); // Jul 2020 → Oct 2026
+    expect(annualAccrued("2020-01-01", "2026-10-22")).toBe(76 * 1.75); // Jul 2020 → Oct 2026
   });
   it("monthly request limit is 2 days", () => {
     expect(annualMonthAllowed(0, 2)).toBe(true);
