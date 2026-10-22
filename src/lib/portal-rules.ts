@@ -20,6 +20,7 @@ export type PortalLeave = {
   paid_days: number;
   status: string;
   start_date: string;
+  end_date: string;
 };
 
 /** Minutes between shift start and end; overnight shifts wrap past midnight. */
@@ -100,7 +101,7 @@ export function teamAbsentToday(
   const recorded = new Set(rows.filter((r) => r.date === today).map((r) => r.user_id));
   const onLeave = new Set(
     leaves
-      .filter((l) => l.status === "approved" && l.start_date <= today && today <= (l as { end_date?: string }).end_date!)
+      .filter((l) => l.status === "approved" && l.start_date <= today && today <= l.end_date)
       .map((l) => l.user_id),
   );
   return teamIds.filter((id) => !recorded.has(id) && !onLeave.has(id));
