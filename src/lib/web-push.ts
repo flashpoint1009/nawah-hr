@@ -151,7 +151,7 @@ export async function sendPush(
   ttlSeconds = 3600,
 ): Promise<PushSendResult> {
   const authorization = await createVapidAuthorization(keys, target.endpoint);
-  const body = await encryptPushPayload(target, payload);
+  const body = (await encryptPushPayload(target, payload)).slice().buffer;
   const response = await fetch(target.endpoint, {
     method: "POST",
     headers: {
