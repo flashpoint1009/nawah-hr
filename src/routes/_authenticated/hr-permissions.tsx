@@ -11,6 +11,8 @@ import { listStaffRoles, setUserRole, assignSiteScope } from "@/lib/hr-staff.fun
 import { ASSIGNABLE_ROLES, ROLE_LABELS, canManageRole, type AssignableRole } from "@/lib/role-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CredentialImport } from "@/components/hr/CredentialImport";
+import { canImportCredentials } from "@/lib/credential-import";
 
 export const Route = createFileRoute("/_authenticated/hr-permissions")({
   head: () => pageHead("صلاحيات الموارد البشرية | نواة", "نواة — صلاحيات الموارد البشرية لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
@@ -67,6 +69,7 @@ function HrPermissionsPage() {
         title="صلاحيات الموارد البشرية"
         subtitle="منح وسحب الأدوار وربط الموظفين بالفروع — كل تغيير يُسجَّل في سجل التدقيق"
       />
+      {canImportCredentials(me?.roles ?? []) && <div className="mb-4"><CredentialImport /></div>}
       <Card className="mb-4 p-4">
         <div className="relative">
           <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
