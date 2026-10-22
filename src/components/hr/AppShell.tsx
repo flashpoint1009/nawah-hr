@@ -9,7 +9,7 @@ import { useMe } from "@/hooks/use-me";
 import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
 
-type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean };
+type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean };
 const MOBILE_TABS: NavItem[] = [
   { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
   { to: "/inbox", label: "الطلبات", icon: Inbox },
@@ -61,6 +61,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { to: "/devices", label: "الأجهزة", icon: Smartphone, hr: true },
       { to: "/holidays", label: "العطلات الرسمية", icon: CalendarDays },
       { to: "/hr-permissions", label: "صلاحيات الموارد", icon: ShieldCheck, hr: true },
+      { to: "/companies", label: "الشركات وطلبات الديمو", icon: Building2, admin: true },
     ],
   },
 ];
@@ -69,7 +70,7 @@ export function AppShell() {
   const { data: me } = useMe();
   const navigate = useNavigate();
   const isPortal = useRouterState({ select: (s) => s.location.pathname === "/m" });
-  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => !i.hr || me?.isHr) })).filter((s) => s.items.length);
+  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin"))) })).filter((s) => s.items.length);
 
   return (
     <PayLockProvider>

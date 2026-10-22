@@ -8,6 +8,8 @@ import logo from "@/assets/nawah-logo.png";
 import heroFingerprint from "@/assets/hero-fingerprint.jpg";
 import heroOffice from "@/assets/hero-office.jpg";
 import heroScan from "@/assets/hero-scan.jpg";
+import { Button } from "@/components/ui/button";
+import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -92,10 +94,10 @@ function Index() {
             منظومة موارد بشرية عربية متكاملة للمصانع والمقرات المصرية: ملف موظف كامل، حضور وورديات دقيقة، ورواتب صحيحة قانونياً — في مكان واحد.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link to="/auth" className="inline-flex items-center gap-2 rounded-full bg-gold px-7 py-3.5 font-semibold text-gold-foreground shadow-gold transition hover:brightness-110">
-              ابدأ الآن
+            <Button asChild size="lg" className="rounded-full bg-gold px-7 text-gold-foreground shadow-gold hover:bg-gold/90"><a href="#demo">
+              اطلب ديمو الآن
               <ArrowLeft className="h-4 w-4" />
-            </Link>
+            </a></Button>
             <a href="#features" className="rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-primary-foreground/85 backdrop-blur transition hover:border-gold/60 hover:text-gold">
               استكشف المنظومة
             </a>
@@ -160,14 +162,14 @@ function Index() {
             جاهز تضبط الحضور والرواتب <span className="text-gold">من نواة واحدة؟</span>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-primary-foreground/70">
-            أنشئ حسابك في دقيقة — أول حساب يصبح مدير النظام، وتبدأ بإضافة فروعك وموظفيك فوراً.
+            عرض مخصص لاحتياجات شركتك، وحسابات آمنة ينشئها مدير النظام لمسؤولي منشأتك.
           </p>
-          <Link to="/auth" className="mt-8 inline-flex items-center gap-2 rounded-full bg-gold px-8 py-3.5 font-semibold text-gold-foreground shadow-gold transition hover:brightness-110">
-            أنشئ حسابك مجاناً
+          <Button asChild size="lg" className="mt-8 rounded-full bg-gold px-8 text-gold-foreground shadow-gold hover:bg-gold/90"><a href="#demo">
+            اطلب ديمو الآن
             <ArrowLeft className="h-4 w-4" />
-          </Link>
+          </a></Button>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-primary-foreground/60">
-            {["بدون بطاقة ائتمان", "بياناتك محمية بالكامل", "دعم عربي كامل"].map((t) => (
+            {["عرض يناسب شركتك", "دخول بحسابات معتمدة", "دعم عربي كامل"].map((t) => (
               <span key={t} className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-gold" />
                 {t}
@@ -177,6 +179,7 @@ function Index() {
         </div>
       </section>
 
+      <DemoRequestForm />
       <footer className="border-t border-sidebar-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-primary-foreground/55">
           <div className="flex items-center gap-2">

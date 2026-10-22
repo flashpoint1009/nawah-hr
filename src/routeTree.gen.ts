@@ -16,6 +16,7 @@ import { Route as AuthenticatedAdvancesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedAttendanceImportRouteImport } from './routes/_authenticated/attendance-import'
 import { Route as AuthenticatedAttendanceReportRouteImport } from './routes/_authenticated/attendance-report'
+import { Route as AuthenticatedCompaniesRouteImport } from './routes/_authenticated/companies'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
 import { Route as AuthenticatedDevicesRouteImport } from './routes/_authenticated/devices'
@@ -71,6 +72,11 @@ const AuthenticatedAttendanceReportRoute =
     path: '/attendance-report',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCompaniesRoute = AuthenticatedCompaniesRouteImport.update({
+  id: '/companies',
+  path: '/companies',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/attendance-import': typeof AuthenticatedAttendanceImportRoute
   '/attendance-report': typeof AuthenticatedAttendanceReportRoute
+  '/companies': typeof AuthenticatedCompaniesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/devices': typeof AuthenticatedDevicesRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/attendance-import': typeof AuthenticatedAttendanceImportRoute
   '/attendance-report': typeof AuthenticatedAttendanceReportRoute
+  '/companies': typeof AuthenticatedCompaniesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/devices': typeof AuthenticatedDevicesRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
   '/_authenticated/attendance-import': typeof AuthenticatedAttendanceImportRoute
   '/_authenticated/attendance-report': typeof AuthenticatedAttendanceReportRoute
+  '/_authenticated/companies': typeof AuthenticatedCompaniesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/devices': typeof AuthenticatedDevicesRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/attendance-import'
     | '/attendance-report'
+    | '/companies'
     | '/dashboard'
     | '/departments'
     | '/devices'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/attendance-import'
     | '/attendance-report'
+    | '/companies'
     | '/dashboard'
     | '/departments'
     | '/devices'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/_authenticated/attendance'
     | '/_authenticated/attendance-import'
     | '/_authenticated/attendance-report'
+    | '/_authenticated/companies'
     | '/_authenticated/dashboard'
     | '/_authenticated/departments'
     | '/_authenticated/devices'
@@ -384,6 +396,13 @@ declare module '@tanstack/react-router' {
       path: '/attendance-report'
       fullPath: '/attendance-report'
       preLoaderRoute: typeof AuthenticatedAttendanceReportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/companies': {
+      id: '/_authenticated/companies'
+      path: '/companies'
+      fullPath: '/companies'
+      preLoaderRoute: typeof AuthenticatedCompaniesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
@@ -520,6 +539,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
   AuthenticatedAttendanceImportRoute: typeof AuthenticatedAttendanceImportRoute
   AuthenticatedAttendanceReportRoute: typeof AuthenticatedAttendanceReportRoute
+  AuthenticatedCompaniesRoute: typeof AuthenticatedCompaniesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedDevicesRoute: typeof AuthenticatedDevicesRoute
@@ -545,6 +565,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
   AuthenticatedAttendanceImportRoute: AuthenticatedAttendanceImportRoute,
   AuthenticatedAttendanceReportRoute: AuthenticatedAttendanceReportRoute,
+  AuthenticatedCompaniesRoute: AuthenticatedCompaniesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedDevicesRoute: AuthenticatedDevicesRoute,

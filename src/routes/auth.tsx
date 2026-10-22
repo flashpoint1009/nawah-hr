@@ -26,10 +26,8 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -46,19 +44,8 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      if (mode === "in") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin, data: { full_name: name } },
-        });
-        if (error) throw error;
-        toast.success("تم إنشاء الحساب. تحقق من بريدك لتأكيده.");
-        setMode("in");
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "حدث خطأ");
     } finally {
@@ -110,17 +97,11 @@ function AuthPage() {
             <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-10 w-10 rounded-lg object-contain" />
             <span className="font-display text-xl font-bold">نواة</span>
           </Link>
-          <h1 className="font-display text-2xl font-bold">{mode === "in" ? "أهلاً بعودتك" : "إنشاء حساب جديد"}</h1>
+          <h1 className="font-display text-2xl font-bold">أهلاً بعودتك</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "in" ? "سجّل الدخول لمتابعة إدارة منشأتك." : "أول حساب يُنشأ يصبح مدير النظام."}
+            سجّل الدخول بحسابك المعتمد لمتابعة إدارة منشأتك.
           </p>
           <form onSubmit={submit} className="mt-8 space-y-4">
-            {mode === "up" && (
-              <div className="space-y-2">
-                <Label htmlFor="name">الاسم الكامل</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="rounded-xl" />
-              </div>
-            )}
             <div className="space-y-2">
               <Label htmlFor="email">البريد الإلكتروني</Label>
               <Input id="email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl" />
@@ -130,7 +111,7 @@ function AuthPage() {
               <Input id="password" type="password" dir="ltr" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required className="rounded-xl" />
             </div>
             <Button type="submit" className="w-full rounded-xl bg-primary py-5 text-base hover:bg-primary/90" disabled={busy}>
-              {busy ? "…" : mode === "in" ? "دخول" : "إنشاء الحساب"}
+              {busy ? "…" : "دخول"}
             </Button>
           </form>
           <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
@@ -141,9 +122,8 @@ function AuthPage() {
           <Button variant="outline" className="w-full rounded-xl py-5" onClick={google}>
             المتابعة بحساب Google
           </Button>
-          <button type="button" className="mt-6 w-full text-sm text-muted-foreground transition hover:text-foreground" onClick={() => setMode(mode === "in" ? "up" : "in")}>
-            {mode === "in" ? "ليس لديك حساب؟ أنشئ حساباً" : "لديك حساب؟ سجّل الدخول"}
-          </button>
+          <p className="mt-6 text-center text-sm text-muted-foreground">الحسابات تُنشأ بواسطة مدير النظام.</p>
+          <Button asChild variant="link" className="mt-2 w-full"><Link to="/" hash="demo">اطلب ديمو الآن</Link></Button>
         </div>
       </div>
     </div>

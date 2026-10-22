@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { CalendarClock, CheckCircle2, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { requestDemo } from "@/lib/saas.functions";
+import { demoSchema, validCallback } from "@/lib/saas-rules";
+
+export function DemoRequestForm() {
+  const send = useServerFn(requestDemo);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const date = new Date(String(form.get("callback_at")));
+    const parsed = demoSchema.safeParse({
+      contact_name: form.get("contact_name"), company_name: form.get("company_name"),
+      phone: form.get("phone"), employee_count: form.get("employee_count"),
+      callback_at: Number.isFinite(date.getTime()) ? date.toISOString() : "",
+    });
+    if (!parsed.success) { setError("راجع الاسم والشركة ورقم الهاتف وعدد الموظفين."); return; }
+    if (!validCallback(parsed.data.callback_at)) { setError("اختر موعد الاتصال خلال الـ٢٤ ساعة القادمة."); return; }
+    setBusy(true); setError("");
+    try { await send({ data: parsed.data }); setSent(true); }
+    catch (e) { setError(e instanceof Error ? e.message : "تعذّر إرسال الطلب، حاول مرة أخرى."); }
+    finally { setBusy(false); }
+  }
+  return <section id="demo" className="border-t border-sidebar-border bg-background text-foreground scroll-mt-6">
+    <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-2 md:gap-16">
+      <div>
+        <CalendarClock className="mb-5 h-9 w-9 text-gold" />
+        <h2 className="font-display text-3xl font-bold">اطلب ديمو الآن</h2>
+        <p className="mt-4 max-w-md text-lg leading-relaxed text-muted-foreground">نواة لشركتك، بفروعها وفريقها. اترك بياناتك وحدد الوقت المناسب للتواصل خلال ٢٤ ساعة.</p>
+      </div>
+      {sent ? <div role="status" className="flex flex-col justify-center gap-3 py-8">
+        <CheckCircle2 className="h-10 w-10 text-success" />
+        <h3 className="text-xl font-semibold">تم استلام طلب الديمو</h3>
+        <p className="text-muted-foreground">تم تسجيل بياناتك وموعد الاتصال المفضل لدى فريق نواة.</p>
+      </div> : <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-2"><Label htmlFor="demo-name">الاسم</Label><Input id="demo-name" name="contact_name" autoComplete="name" minLength={2} maxLength={100} required /></div>
+        <div className="space-y-2"><Label htmlFor="demo-company">اسم الشركة</Label><Input id="demo-company" name="company_name" autoComplete="organization" minLength={2} maxLength={150} required /></div>
+        <div className="space-y-2"><Label htmlFor="demo-phone">رقم الهاتف</Label><Input id="demo-phone" name="phone" type="tel" autoComplete="tel" dir="ltr" pattern="\+?[0-9]{8,15}" maxLength={16} required /></div>
+        <div className="space-y-2"><Label htmlFor="demo-count">عدد الموظفين</Label><Input id="demo-count" name="employee_count" type="number" min={1} max={1000000} step={1} required /></div>
+        <div className="space-y-2 sm:col-span-2"><Label htmlFor="demo-time">الوقت المناسب للاتصال خلال ٢٤ ساعة</Label><Input id="demo-time" name="callback_at" type="datetime-local" dir="ltr" required /><p className="text-xs text-muted-foreground">الموعد حسب التوقيت المحلي لجهازك.</p></div>
+        {error && <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p>}
+        <Button type="submit" disabled={busy} size="lg" className="bg-gold text-gold-foreground hover:bg-gold/90 sm:col-span-2"><Send />{busy ? "جارٍ الإرسال…" : "إرسال طلب الديمو"}</Button>
+      </form>}
+    </div>
+  </section>;
+}

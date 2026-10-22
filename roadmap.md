@@ -53,5 +53,11 @@
 - [x] Mobile top bar with logo + visible logout button on all non-portal screens
 
 ## Open questions
+## Phase 8 — Closed SaaS access & demos
+- [ ] Close public signup and remove automatic admin bootstrap / fixed tenant assignment.
+- [ ] Landing demo form with stored submissions and administrator inbox.
+- [ ] System-admin-only company creation and company/HR administrator provisioning; verify tenant isolation.
+
+## Open questions
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)

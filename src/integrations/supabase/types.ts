@@ -53,6 +53,39 @@ export type Database = {
           },
         ]
       }
+      demo_requests: {
+        Row: {
+          callback_at: string
+          company_name: string
+          contact_name: string
+          created_at: string
+          employee_count: number
+          id: string
+          phone: string
+          status: string
+        }
+        Insert: {
+          callback_at: string
+          company_name: string
+          contact_name: string
+          created_at?: string
+          employee_count: number
+          id?: string
+          phone: string
+          status?: string
+        }
+        Update: {
+          callback_at?: string
+          company_name?: string
+          contact_name?: string
+          created_at?: string
+          employee_count?: number
+          id?: string
+          phone?: string
+          status?: string
+        }
+        Relationships: []
+      }
       hr_advance_installments: {
         Row: {
           advance_id: string
@@ -1305,6 +1338,16 @@ export type Database = {
       }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
       payroll_run_tenant: { Args: { _run: string }; Returns: string }
+      store_demo_request: {
+        Args: {
+          p_callback: string
+          p_company: string
+          p_count: number
+          p_name: string
+          p_phone: string
+        }
+        Returns: string
+      }
       user_in_payroll_run: {
         Args: { _run: string; _user: string }
         Returns: boolean

@@ -7,7 +7,7 @@ import { PageHeader, Card } from "@/components/hr/AppShell";
 import { useMe } from "@/hooks/use-me";
 import { useSites } from "@/hooks/use-hr-data";
 import { listStaffRoles, setUserRole, assignSiteScope } from "@/lib/hr-staff.functions";
-import { ASSIGNABLE_ROLES, ROLE_LABELS, type AssignableRole } from "@/lib/role-rules";
+import { ASSIGNABLE_ROLES, ROLE_LABELS, canManageRole, type AssignableRole } from "@/lib/role-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -123,7 +123,7 @@ function HrPermissionsPage() {
                     const disabled =
                       locked ||
                       roleMut.isPending ||
-                      (role === "admin" && !iAmAdmin) ||
+                      !canManageRole(me?.roles ?? [], role) ||
                       (isSelf && role === "admin" && has);
                     return (
                       <Button

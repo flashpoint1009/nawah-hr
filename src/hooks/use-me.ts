@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type AppRole = "admin" | "hr_manager" | "hr_clerk" | "manager" | "employee";
+export type AppRole = "admin" | "company_admin" | "hr_manager" | "hr_clerk" | "manager" | "employee";
 
 export function useMe() {
   return useQuery({
@@ -18,7 +18,7 @@ export function useMe() {
         user: u.user,
         profile,
         roles: r,
-        isHr: r.some((x) => x === "admin" || x === "hr_manager" || x === "hr_clerk"),
+        isHr: r.some((x) => x === "admin" || x === "company_admin" || x === "hr_manager" || x === "hr_clerk"),
       };
     },
   });
