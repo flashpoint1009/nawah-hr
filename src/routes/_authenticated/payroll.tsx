@@ -1,76 +1,117 @@
 import { pageHead } from "@/lib/page-head";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Lock, Play } from "lucide-react";
+import { Banknote, CalendarDays, Download, Printer, Receipt, RefreshCw, Shield, ShieldCheck, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader, StatusBadge } from "@/components/hr/AppShell";
-import { SecretPayField } from "@/components/hr/PayLock";
+import { SecretPayField, usePayLock } from "@/components/hr/PayLock";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
 import { useMe } from "@/hooks/use-me";
-import { useEmployees, useNameOf, usePayPlans } from "@/hooks/use-hr-data";
-import { computePayrollEntry } from "@/lib/payroll-engine";
-import { attendancePaidDays, payrollCycle } from "@/lib/payroll-cycle";
-import { egyptHolidaysFor } from "@/lib/egypt-holidays";
+import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/use-hr-data";
 import { fetchAll } from "@/hooks/fetch-all";
-import { todayCairo } from "@/hooks/use-hr-data";
-import { ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
+import { computePayrollEntry } from "@/lib/payroll-engine";
+import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
+import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { employeeRowFilter } from "@/lib/report-filters";
+import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
+import { rangeDays, type DateRange } from "@/lib/date-range";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   staticData: { sitemap: false },
-  head: () => pageHead("مسير الرواتب | نواة", "نواة — مسير الرواتب لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
+  head: () => pageHead("توليد الرواتب | نواة", "نواة — توليد واعتماد وطباعة كشف الرواتب حسب دورة الشركة والحضور."),
   component: Payroll,
 });
+
+type Entry = NonNullable<ReturnType<typeof useEntries>["data"]>[number];
+type Emp = NonNullable<ReturnType<typeof useEmployees>["data"]>[number];
+
+const fmt = (v: number) => v.toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const STATUS_AR: Record<string, string> = { present: "حاضر", late: "متأخر", absent: "غائب", leave: "إجازة", mission: "مأمورية", holiday: "عطلة", off: "راحة" };
+const timeAr = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }) : "—");
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function useEntries(runId: string | undefined) {
+  return useQuery({
+    queryKey: ["payroll_entries", runId],
+    enabled: !!runId,
+    queryFn: async () => fetchAll((f, t) => supabase.from("payroll_entries").select("*").eq("payroll_run_id", runId!).order("id").range(f, t)),
+  });
+}
 
 function Payroll() {
   const { data: me } = useMe();
   const { data: emps } = useEmployees();
+  const { data: depts } = useDepartments();
   const { data: plans } = usePayPlans();
-  const nameOf = useNameOf();
+  const { unlocked } = usePayLock();
   const qc = useQueryClient();
-  const [ym, setYm] = useState(todayCairo().slice(0, 7));
+
   const settings = useQuery({
     queryKey: ["payroll_settings"],
     queryFn: async () => (await supabase.from("payroll_settings").select("cycle_start_day").maybeSingle()).data,
   });
   const startDay = settings.data?.cycle_start_day ?? 1;
-  const { from: start, to: end } = payrollCycle(ym, startDay);
-  const dueMonth = `${ym}-01`;
+  const thisMonth = payrollMonthOf(todayCairo(), startDay);
+  const [picked, setPicked] = useState<DateRange | null>(null);
+  const range = picked ?? payrollCycle(thisMonth, startDay);
+  const start = range.from, end = range.to;
+  const payMonth = payrollMonthOf(end, startDay);
+  const dueMonth = `${payMonth}-01`;
+  const lastMonth = (() => { const [y, m] = thisMonth.split("-").map(Number) as [number, number]; return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7); })();
+
+  const [scopeDept, setScopeDept] = useState("all");
+  const [scopeEmp, setScopeEmp] = useState("all");
+  const { filters, setFilters } = useReportFilters();
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>("all");
+  const [showEarn, setShowEarn] = useState(false);
+  const [showDed, setShowDed] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [attFor, setAttFor] = useState<Entry | null>(null);
+  const [slipFor, setSlipFor] = useState<Entry | null>(null);
+  const [insOpen, setInsOpen] = useState(false);
+
+  const deptName = useMemo(() => new Map((depts ?? []).map((d) => [d.id, d.name])), [depts]);
+  const empById = useMemo(() => new Map((emps ?? []).map((e) => [e.id, e])), [emps]);
+
   const saveCycle = useMutation({
     mutationFn: async (day: number) => {
       const { error } = await supabase.from("payroll_settings").upsert({ tenant_id: me!.profile!.tenant_id, cycle_start_day: day, updated_by: me!.user.id, updated_at: new Date().toISOString() });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("تم حفظ دورة الرواتب"); qc.invalidateQueries({ queryKey: ["payroll_settings"] }); },
+    onSuccess: () => { toast.success("تم حفظ دورة الرواتب"); setPicked(null); qc.invalidateQueries({ queryKey: ["payroll_settings"] }); },
     onError: (e) => toast.error(e.message),
   });
-  const { filters, setFilters } = useReportFilters();
 
   const run = useQuery({
-    queryKey: ["payroll_run", start],
-    queryFn: async () => (await supabase.from("payroll_runs").select("*").eq("period_start", start).maybeSingle()).data,
+    queryKey: ["payroll_run", start, end],
+    queryFn: async () => (await supabase.from("payroll_runs").select("*").eq("period_start", start).eq("period_end", end).maybeSingle()).data,
   });
-  const entries = useQuery({
-    queryKey: ["payroll_entries", run.data?.id],
-    enabled: !!run.data?.id,
-    queryFn: async () => (await supabase.from("payroll_entries").select("*").eq("payroll_run_id", run.data!.id)).data ?? [],
-  });
+  const runId = run.data?.id;
+  const entries = useEntries(runId);
+  const status = run.data?.status;
+  const isDraft = !run.data || status === "draft";
+
+  const staffAll = (emps ?? []).filter((e) => e.is_active && !e.hr_file_pending && !e.hr_hidden);
+  const scopeStaff = staffAll.filter((e) => (scopeDept === "all" || e.department_id === scopeDept) && (scopeEmp === "all" || e.id === scopeEmp));
 
   const generate = useMutation({
     mutationFn: async () => {
+      if (!isDraft) throw new Error("الكشف معتمد ولا يمكن إعادة توليده");
+      if (!scopeStaff.length) throw new Error("لا يوجد موظفون في الاختيار");
       const tenant_id = me!.profile!.tenant_id;
-      let runId = run.data?.id;
-      if (run.data && run.data.status !== "draft") throw new Error("المسير معتمد ولا يمكن إعادة توليده");
-      if (!runId) {
+      let id = runId;
+      if (!id) {
         const { data, error } = await supabase.from("payroll_runs").insert({ tenant_id, period_start: start, period_end: end, created_by: me!.user.id }).select("id").single();
         if (error) throw error;
-        runId = data.id;
+        id = data.id;
       }
       const [att, lv, fp, inst, adv, cover] = await Promise.all([
-        fetchAll((f, t) => supabase.from("hr_attendance").select("id,user_id,date,status,late_minutes,overtime_minutes").gte("date", start).lte("date", end).order("id").range(f, t)),
+        fetchAll((f, t) => supabase.from("hr_attendance").select("id,user_id,date,status,late_minutes,overtime_minutes,early_leave_minutes").gte("date", start).lte("date", end).order("id").range(f, t)),
         supabase.from("hr_leave_requests").select("user_id,unpaid_days").eq("status", "approved").gte("start_date", start).lte("start_date", end),
         supabase.from("hr_forgotten_punches").select("user_id,penalty_days").gte("date", start).lte("date", end),
         supabase.from("hr_advance_installments").select("advance_id,amount,status").eq("due_month", dueMonth).eq("status", "pending"),
@@ -79,33 +120,28 @@ function Payroll() {
       ]);
       const holidays = [...new Set([start.slice(0, 4), end.slice(0, 4)])].flatMap((y) => egyptHolidaysFor(Number(y)).map((h) => h.holiday_date));
       const today = todayCairo();
-      const sum = <T,>(rows: T[] | null, uid: string, pick: (r: T) => number, match: (r: T) => boolean) =>
-        (rows ?? []).filter(match).reduce((s, r) => s + pick(r), 0);
+      const total = <T,>(rows: T[] | null, pick: (r: T) => number, match: (r: T) => boolean) => (rows ?? []).filter(match).reduce((s, r) => s + pick(r), 0);
 
-      await supabase.from("payroll_entries").delete().eq("payroll_run_id", runId);
-      const staff = (emps ?? []).filter((e) => e.is_active && !e.hr_file_pending && !e.hr_hidden);
-      const rows = staff.map((e) => {
+      const rows = scopeStaff.map((e) => {
         const a = att.filter((r) => r.user_id === e.id);
         const advIds = new Set((adv.data ?? []).filter((x) => x.user_id === e.id).map((x) => x.id));
         const plan = plans?.find((p) => p.id === e.pay_plan_id);
         const byAttendance = e.pay_basis !== "monthly" && !plan?.attendance_exempt;
-        const days = byAttendance
-          ? attendancePaidDays({
-              cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays,
-              approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
-            })
-          : null;
+        const days = attendancePaidDays({
+          cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays,
+          approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
+        });
+        const unpaid = byAttendance ? days.unrecordedDays + days.beforeHireDays : 0;
+        const lateMinutes = a.reduce((s, r) => s + r.late_minutes, 0);
+        const earlyMinutes = a.reduce((s, r) => s + (r.early_leave_minutes ?? 0), 0);
+        const overtimeMinutes = a.reduce((s, r) => s + r.overtime_minutes, 0);
         const c = computePayrollEntry({
-          unpaidDays: days ? days.unrecordedDays + days.beforeHireDays : 0,
-          baseSalary: Number(e.base_salary),
-          nonTaxableSalary: Number(e.non_taxable_salary),
-          insuranceWage: Number(e.insurance_wage),
-          absentDays: a.filter((r) => r.status === "absent").length,
-          unpaidLeaveDays: sum(lv.data, e.id, (r) => Number(r.unpaid_days), (r) => r.user_id === e.id),
-          penaltyDays: sum(fp.data, e.id, (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
-          lateMinutes: a.reduce((s, r) => s + r.late_minutes, 0),
-          overtimeMinutes: a.reduce((s, r) => s + r.overtime_minutes, 0),
-          advanceDue: sum(inst.data, e.id, (r) => Number(r.amount), (r) => advIds.has(r.advance_id)),
+          baseSalary: Number(e.base_salary), nonTaxableSalary: Number(e.non_taxable_salary), insuranceWage: Number(e.insurance_wage),
+          absentDays: days.absentDays, unpaidDays: unpaid,
+          unpaidLeaveDays: total(lv.data, (r) => Number(r.unpaid_days), (r) => r.user_id === e.id),
+          penaltyDays: total(fp.data, (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
+          lateMinutes: lateMinutes + earlyMinutes, overtimeMinutes,
+          advanceDue: total(inst.data, (r) => Number(r.amount), (r) => advIds.has(r.advance_id)),
           plan: plan ? {
             overtime_rate: Number(plan.overtime_rate), absence_deduction_multiplier: Number(plan.absence_deduction_multiplier),
             late_deduction_enabled: plan.late_deduction_enabled, late_deduction_multiplier: Number(plan.late_deduction_multiplier),
@@ -113,90 +149,396 @@ function Payroll() {
             social_insurance_enabled: plan.social_insurance_enabled, income_tax_enabled: plan.income_tax_enabled,
           } : { attendance_exempt: e.pay_basis === "monthly" },
         });
-        return { payroll_run_id: runId!, user_id: e.id, ...c };
+        return {
+          payroll_run_id: id!, user_id: e.id, ...c,
+          worked_days: days.workedDays, paid_days: days.paidDays, unpaid_days: unpaid, absent_days: days.absentDays, leave_days: days.leaveDays,
+          late_minutes: lateMinutes, early_leave_minutes: earlyMinutes, overtime_minutes: overtimeMinutes,
+        };
       });
-      if (rows.length) {
-        const { error } = await supabase.from("payroll_entries").insert(rows);
+      const ids = rows.map((r) => r.user_id);
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await supabase.from("payroll_entries").delete().eq("payroll_run_id", id!).in("user_id", ids.slice(i, i + 200));
         if (error) throw error;
       }
+      for (let i = 0; i < rows.length; i += 200) {
+        const { error } = await supabase.from("payroll_entries").insert(rows.slice(i, i + 200));
+        if (error) throw error;
+      }
+      const all = await fetchAll((f, t) => supabase.from("payroll_entries").select("id,gross_salary,net_salary").eq("payroll_run_id", id!).order("id").range(f, t));
       await supabase.from("payroll_runs").update({
-        total_gross: rows.reduce((s, r) => s + r.gross_salary, 0),
-        total_net: rows.reduce((s, r) => s + r.net_salary, 0),
-      }).eq("id", runId!);
+        total_gross: all.reduce((s, r) => s + Number(r.gross_salary), 0),
+        total_net: all.reduce((s, r) => s + Number(r.net_salary), 0),
+      }).eq("id", id!);
+      return rows.length;
     },
-    onSuccess: () => { toast.success("تم توليد المسير"); qc.invalidateQueries({ queryKey: ["payroll_run"] }); qc.invalidateQueries({ queryKey: ["payroll_entries"] }); },
+    onSuccess: (n) => { toast.success(`تم توليد ${n} موظف`); qc.invalidateQueries({ queryKey: ["payroll_run"] }); qc.invalidateQueries({ queryKey: ["payroll_entries"] }); },
     onError: (e) => toast.error(e.message),
   });
 
   const finalize = useMutation({
     mutationFn: async () => {
-      const id = run.data!.id;
+      const id = runId!;
       const { error } = await supabase.from("payroll_runs").update({ status: "finalized", finalized_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
       const { data: adv } = await supabase.from("hr_advances").select("id").in("status", ["approved", "disbursed"]);
-      const ids = (adv ?? []).map((a) => a.id);
-      if (ids.length) await supabase.from("hr_advance_installments").update({ status: "deducted", payroll_run_id: id, settled_at: new Date().toISOString() }).eq("due_month", dueMonth).eq("status", "pending").in("advance_id", ids);
+      const advIds = (adv ?? []).map((a) => a.id);
+      if (advIds.length) await supabase.from("hr_advance_installments").update({ status: "deducted", payroll_run_id: id, settled_at: new Date().toISOString() }).eq("due_month", dueMonth).eq("status", "pending").in("advance_id", advIds);
     },
-    onSuccess: () => { toast.success("تم الاعتماد النهائي وقفل حضور الفترة"); qc.invalidateQueries({ queryKey: ["payroll_run"] }); },
+    onSuccess: () => { toast.success("تم الاعتماد النهائي وقفل حضور الفترة"); setReviewOpen(false); qc.invalidateQueries({ queryKey: ["payroll_run"] }); },
     onError: (e) => toast.error(e.message),
   });
 
-  const draft = !run.data || run.data.status === "draft";
-  const cols: [string, keyof NonNullable<typeof entries.data>[number]][] = [
-    ["الإجمالي", "gross_salary"], ["إضافي", "overtime_earnings"], ["غياب", "absence_deductions"], ["تأخير", "late_deductions"],
-    ["سلف", "advance_deduction"], ["تأمينات 11%", "social_insurance_emp"], ["ضريبة", "income_tax"], ["الشهداء", "martyrs_fund"], ["الطوارئ", "emergency_fund"], ["الصافي", "net_salary"],
-  ];
+  const markPaid = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("payroll_runs").update({ status: "paid" }).eq("id", runId!);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("تم تأكيد الصرف"); qc.invalidateQueries({ queryKey: ["payroll_run"] }); },
+    onError: (e) => toast.error(e.message),
+  });
 
+  const removeDraft = useMutation({
+    mutationFn: async () => {
+      const { error: e1 } = await supabase.from("payroll_entries").delete().eq("payroll_run_id", runId!);
+      if (e1) throw e1;
+      const { error: e2 } = await supabase.from("payroll_runs").delete().eq("id", runId!);
+      if (e2) throw e2;
+    },
+    onSuccess: () => { toast.success("تم حذف الكشف"); setReviewOpen(false); qc.invalidateQueries({ queryKey: ["payroll_run"] }); qc.invalidateQueries({ queryKey: ["payroll_entries"] }); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const all = entries.data ?? [];
   const keep = employeeRowFilter(emps ?? [], filters);
-  const shownEntries = (entries.data ?? []).filter((r) => keep(r.user_id));
+  const view = all
+    .filter((r) => keep(r.user_id))
+    .filter((r) => paymentMode === "all" || (paymentMode === "bank") === paidByBank(empById.get(r.user_id)?.bank_account))
+    .sort((a, b) => String(empById.get(a.user_id)?.employee_code ?? "").localeCompare(String(empById.get(b.user_id)?.employee_code ?? ""), "en", { numeric: true }));
+  const data = view.map((r) => ({ r, c: sheetRow(r), e: empById.get(r.user_id) }));
+  const totals = sheetTotals(view);
+  const sum = (k: keyof SheetRow) => data.reduce((a, x) => a + x.c[k], 0);
+  const issues = useMemo(() => reviewSheet(all, empById), [all, empById]);
+  const blockers = issues.filter((i) => i.severity === "blocker").length;
+
+  const requireUnlocked = () => { if (!unlocked) { toast.error("أظهر الرواتب أولًا بالرمز السري"); return false; } return true; };
+
+  const exportBank = () => {
+    if (!requireUnlocked()) return;
+    const csv = bankCsv(data.map(({ r, c, e }) => ({ code: String(e?.employee_code ?? ""), name: e?.full_name ?? r.user_id, bank_account: e?.bank_account, net: c.net })));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `bank-${start}_${end}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const printHtml = (title: string, body: string) => {
+    const w = window.open("", "_blank", "width=1100,height=900");
+    if (!w) { toast.error("اسمح بفتح نافذة الطباعة من المتصفح"); return; }
+    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+      body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#15384a;margin:24px}h1{font-size:18px}h2{font-size:15px;margin:0}
+      table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #cfdde1;padding:4px 6px;text-align:right;white-space:nowrap}
+      th{background:#eef5f6}.slip{page-break-after:always;border:1px solid #cfdde1;border-radius:10px;padding:16px;margin-bottom:16px}
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.net{background:#167f79;color:#fff;padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;margin-top:12px;font-weight:700}
+      .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;text-align:center;font-size:11px}.sig div{border-top:1px solid #999;padding-top:6px}
+      @media print{.slip:last-child{page-break-after:auto}}</style></head><body>${body}</body></html>`);
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 300);
+  };
+
+  const printSheet = () => {
+    if (!requireUnlocked()) return;
+    const head = ["م", "كود الموظف", "الأسم", "الادارة", ...EARN_COLS.map(([l]) => l), "إجمالى الاستحقاقات", ...DED_COLS.map(([l]) => l), "إجمالي الاستقطاعات", "الصافي", "ارقام الحسابات", "ايام العمل"];
+    const rows = data.map(({ r, c, e }, i) => [i + 1, e?.employee_code, e?.full_name, deptName.get(e?.department_id ?? "") ?? "—", ...EARN_COLS.map(([, k]) => fmt(c[k])), fmt(c.earnings), ...DED_COLS.map(([, k]) => fmt(c[k])), fmt(c.deductions), fmt(c.net), e?.bank_account ?? "—", Number(r.worked_days)]);
+    printHtml(`كشف الرواتب ${start} إلى ${end}`, `<h1>كشف الرواتب — من ${start} إلى ${end}</h1><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+  };
+
+  const slipHtml = (r: Entry, e: Emp | undefined) => {
+    const c = sheetRow(r);
+    const line = (l: string, v: number) => `<tr><td>${esc(l)}</td><td>${fmt(v)}</td></tr>`;
+    return `<div class="slip"><h2>قسيمة راتب — ${esc(e?.full_name)} (${esc(e?.employee_code)})</h2><p style="font-size:11px">من ${start} إلى ${end} · ${esc(deptName.get(e?.department_id ?? "") ?? "")} · ${esc(e?.job_title ?? "")}</p>
+      <div class="grid"><table><thead><tr><th colspan="2">الاستحقاقات</th></tr></thead><tbody>${line("الاجر", c.basic)}${line("العمل الإضافي", c.extra)}${line("مكافآت", c.bonus)}${line("إجمالي الاستحقاقات", c.earnings)}</tbody></table>
+      <table><thead><tr><th colspan="2">الاستقطاعات</th></tr></thead><tbody>${DED_COLS.map(([l, k]) => line(l, c[k])).join("")}${line("إجمالي الاستقطاعات", c.deductions)}</tbody></table></div>
+      <div class="net"><span>صافي الراتب المستحق</span><span>${fmt(c.net)} ج.م</span></div>
+      <p style="font-size:11px">أيام العمل ${Number(r.worked_days)} · أيام بلا تسجيل ${Number(r.unpaid_days)} · أساس اليوم: الراتب ÷ 30</p>
+      <div class="sig"><div>توقيع الموظف</div><div>توقيع المسؤول</div></div></div>`;
+  };
+  const printAllSlips = () => {
+    if (!requireUnlocked() || !data.length || !confirm(`طباعة ${data.length} قسيمة للموظفين المطابقين للفلاتر؟`)) return;
+    printHtml(`قسائم الرواتب ${start} إلى ${end}`, data.map(({ r, e }) => slipHtml(r, e)).join(""));
+  };
+
+  const th = "whitespace-nowrap border-x p-2 text-start font-medium";
+  const td = "num whitespace-nowrap border-x p-2";
+  const toggleTh = `${th} cursor-pointer select-none bg-primary/10 text-primary hover:bg-primary/20`;
+  const money = (v: number) => <SecretPayField value={v} suffix="" />;
 
   return (
     <>
       <PageHeader
-        title="مسير الرواتب"
-        subtitle={`فترة المسير من ${start} إلى ${end} — الراتب بالحضور: يوم بلا تسجيل = يوم غير مدفوع (الراتب ÷ 30). الاعتماد النهائي يقفل حضور الفترة.`}
+        title="توليد الرواتب"
+        subtitle="توليد واعتماد وطباعة الرواتب"
         pay
         action={
-          <div className="flex items-center gap-2">
-            <Input type="month" value={ym} onChange={(e) => setYm(e.target.value)} className="w-40" aria-label="شهر المسير" />
-            {me?.isHr && (
-              <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={startDay} onChange={(e) => saveCycle.mutate(Number(e.target.value))} aria-label="دورة الرواتب" title="دورة الرواتب">
-                <option value={1}>دورة: الشهر الميلادي</option>
-                {[20, 21, 22, 23, 24, 25, 26, 27, 28].map((d) => <option key={d} value={d}>دورة: من {d} إلى {d - 1}</option>)}
-              </select>
-            )}
-            {draft && <Button onClick={() => generate.mutate()} disabled={generate.isPending}><Play className="h-4 w-4" /> توليد</Button>}
-            {run.data?.status === "draft" && (entries.data?.length ?? 0) > 0 && (
-              <Button variant="outline" onClick={() => finalize.mutate()} disabled={finalize.isPending}><Lock className="h-4 w-4" /> اعتماد نهائي</Button>
-            )}
+          <div className="flex items-center gap-2 print:hidden">
+            <Button variant="outline" size="sm" onClick={() => { qc.invalidateQueries({ queryKey: ["payroll_run"] }); qc.invalidateQueries({ queryKey: ["payroll_entries"] }); }}><RefreshCw className="h-4 w-4" /> تحديث</Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> طباعة الصفحة</Button>
           </div>
         }
       />
-      {run.data && (
-        <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
-          <StatusBadge status={run.data.status} />
-          <span>إجمالي: <SecretPayField value={run.data.total_gross} /></span>
-          <span>صافي: <SecretPayField value={run.data.total_net} /></span>
+
+      <Card className="mb-4 overflow-hidden">
+        <div className="border-b p-4">
+          <h2 className="font-semibold">توليد الرواتب</h2>
+          <p className="text-xs text-muted-foreground">أنشئ دورة لفترة وموظفين محددين — دورة الشركة الحالية {startDay > 1 ? `من ${startDay} إلى ${startDay - 1}` : "الشهر الميلادي"}، والراتب بالحضور (اليوم = الراتب ÷ 30)</p>
         </div>
-      )}
-      <ReportFiltersBar filters={filters} onChange={setFilters} resultCount={shownEntries.length} totalCount={entries.data?.length ?? 0} />
-      <Card className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-sm">
-          <thead className="bg-muted text-muted-foreground">
-            <tr><th className="px-3 py-3 text-start font-medium">الموظف</th>{cols.map(([l]) => <th key={l} className="px-3 py-3 text-start font-medium">{l}</th>)}<th /></tr>
-          </thead>
-          <tbody className="divide-y">
-            {shownEntries.map((r) => (
-              <tr key={r.id} className="hover:bg-muted/40">
-                <td className="px-3 py-2 font-medium">{nameOf(r.user_id)}</td>
-                {cols.map(([l, k]) => <td key={l} className={`px-3 py-2 ${k === "net_salary" ? "font-semibold text-primary" : ""}`}><SecretPayField value={r[k] as number} suffix="" /></td>)}
-                <td className="px-2"><Link to="/payslip/$id" params={{ id: r.id }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><FileText className="h-3 w-3" /> قسيمة</Link></td>
-              </tr>
-            ))}
-            {!shownEntries.length && <tr><td colSpan={cols.length + 2} className="px-4 py-10 text-center text-muted-foreground">{entries.data?.length ? "لا توجد نتائج مطابقة للفلاتر." : "لم يُولَّد مسير لهذا الشهر بعد."}</td></tr>}
-          </tbody>
-        </table>
+
+        {reviewOpen && (
+          <section aria-label="مراجعة كشف الرواتب" className="space-y-3 border-b bg-muted/20 p-4">
+            <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">مراجعة قبل الاعتماد</h3><Button variant="ghost" size="sm" onClick={() => setReviewOpen(false)}><X className="h-4 w-4" /> إغلاق</Button></div>
+            <p className="text-sm">{all.length} موظف · <span className="text-destructive">{blockers} أخطاء مانعة</span> · {issues.length - blockers} تنبيهات</p>
+            <ul className="max-h-72 divide-y overflow-auto rounded-lg border bg-card">
+              {issues.map((i, k) => (
+                <li key={k} className={`px-3 py-2 text-sm ${i.severity === "blocker" ? "text-destructive" : "text-muted-foreground"}`}>
+                  <strong className="text-foreground">{i.user_id ? empById.get(i.user_id)?.full_name ?? "موظف" : "الكشف"}</strong> · {i.message}
+                </li>
+              ))}
+              {!issues.length && <li className="px-3 py-4 text-center text-sm text-success">لا توجد ملاحظات — الكشف جاهز للاعتماد</li>}
+            </ul>
+            <Button disabled={blockers > 0 || finalize.isPending} onClick={() => { if (confirm("راجعت التنبيهات وأوافق على الاعتماد النهائي وقفل الفترة؟")) finalize.mutate(); }}>
+              <ShieldCheck className="h-4 w-4" /> اعتماد نهائي بعد المراجعة
+            </Button>
+          </section>
+        )}
+
+        <div className="space-y-3 border-b bg-muted/20 p-4 print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">الفترة</span>
+            <DateRangePicker value={range} onChange={setPicked} align="start" presets={false} />
+            <Button size="sm" variant={!picked || (picked.from === payrollCycle(thisMonth, startDay).from && picked.to === payrollCycle(thisMonth, startDay).to) ? "default" : "outline"} onClick={() => setPicked(payrollCycle(thisMonth, startDay))}>دورة هذا الشهر</Button>
+            <Button size="sm" variant={picked && picked.from === payrollCycle(lastMonth, startDay).from && picked.to === payrollCycle(lastMonth, startDay).to ? "default" : "outline"} onClick={() => setPicked(payrollCycle(lastMonth, startDay))}>دورة الشهر الماضي</Button>
+            {me?.isHr && (
+              <select className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={startDay} onChange={(e) => saveCycle.mutate(Number(e.target.value))} aria-label="دورة الرواتب">
+                <option value={1}>دورة الشركة: الشهر الميلادي</option>
+                {[20, 21, 22, 23, 24, 25, 26, 27, 28].map((d) => <option key={d} value={d}>دورة الشركة: من {d} إلى {d - 1}</option>)}
+              </select>
+            )}
+            {run.data && <StatusBadge status={run.data.status} />}
+          </div>
+          <div className="grid gap-2 lg:grid-cols-[1fr_1fr_auto]">
+            <select className={filterSelectCls} value={scopeDept} onChange={(e) => { setScopeDept(e.target.value); if (e.target.value !== "all") setScopeEmp("all"); }} aria-label="إدارة التوليد">
+              <option value="all">كل الإدارات</option>
+              {(depts ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <select className={filterSelectCls} value={scopeEmp} onChange={(e) => { setScopeEmp(e.target.value); if (e.target.value !== "all") setScopeDept("all"); }} aria-label="موظف التوليد">
+              <option value="all">كل الموظفين</option>
+              {staffAll.map((e) => <option key={e.id} value={e.id}>{e.full_name}{e.employee_code ? ` — ${e.employee_code}` : ""}</option>)}
+            </select>
+            <div className="flex flex-wrap gap-2">
+              {me?.isHr && isDraft && (
+                <Button onClick={() => generate.mutate()} disabled={generate.isPending}>{generate.isPending ? "جارٍ التوليد..." : runId ? "إعادة توليد" : "توليد الكشف"}</Button>
+              )}
+              {me?.isHr && runId && status === "draft" && <Button variant="outline" onClick={() => setReviewOpen(true)}><ShieldCheck className="h-4 w-4" /> مراجعة الكشف</Button>}
+              {me?.isHr && runId && status === "draft" && (
+                <Button variant="destructive" onClick={() => { if (confirm("حذف كشف الرواتب غير المعتمد ده؟")) removeDraft.mutate(); }} disabled={removeDraft.isPending}><Trash2 className="h-4 w-4" /> {removeDraft.isPending ? "جارٍ الحذف..." : "حذف الكشف"}</Button>
+              )}
+              {me?.isHr && runId && status === "finalized" && <Button onClick={() => markPaid.mutate()} disabled={markPaid.isPending}><Banknote className="h-4 w-4" /> تأكيد الصرف</Button>}
+              {runId && (status === "finalized" || status === "paid") && <span className="rounded-md bg-muted px-3 py-2 text-sm">🔒 معتمد — لا يمكن حذفه أو تعديله</span>}
+              {runId && <Button variant="outline" onClick={exportBank}><Download className="h-4 w-4" /> تصدير بنكي</Button>}
+              {runId && <Button variant="outline" onClick={() => setInsOpen(true)}><Shield className="h-4 w-4" /> تقرير التأمينات</Button>}
+              {runId && <Button variant="outline" onClick={printAllSlips} disabled={!data.length}><Printer className="h-4 w-4" /> طباعة كل القسائم ({data.length})</Button>}
+              {runId && <Button variant="outline" onClick={printSheet}><Printer className="h-4 w-4" /> طباعة</Button>}
+            </div>
+          </div>
+        </div>
+
+        {!runId ? (
+          <div className="p-10 text-center text-muted-foreground">{run.isPending ? "جارٍ التحميل…" : "لم يتم توليد كشف لهذه الفترة والاختيار بعد"}</div>
+        ) : (
+          <div className="space-y-4 p-4">
+            <ReportFiltersBar
+              filters={filters}
+              onChange={setFilters}
+              extraCount={paymentMode !== "all" ? 1 : 0}
+              onReset={() => setPaymentMode("all")}
+              resultCount={view.length}
+              totalCount={all.length}
+              extra={
+                <select className={filterSelectCls} value={paymentMode} onChange={(e) => setPaymentMode(e.target.value as PaymentMode)} aria-label="طريقة صرف الراتب">
+                  <option value="all">طريقة الصرف: الكل</option>
+                  <option value="bank">البنك</option>
+                  <option value="cash">النقدي</option>
+                </select>
+              }
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+              {([
+                ["إجمالي", totals.gross, ""], ["تأمينات موظف", totals.insE, "bg-gold-soft/60"], ["تأمينات صاحب العمل", totals.insEr, "bg-gold-soft/60"],
+                ["تأمين طبي", totals.med, "bg-gold-soft/60"], ["ضريبة دخل", totals.tax, "bg-destructive/5"], ["صافي الرواتب", totals.net, "bg-secondary"],
+              ] as const).map(([l, v, cls]) => (
+                <div key={l} className={`rounded-xl border p-3 ${cls}`}>
+                  <div className="text-xs text-muted-foreground">{l}</div>
+                  <div className={`mt-1 text-lg font-bold ${l === "صافي الرواتب" ? "text-success" : ""}`}><SecretPayField value={v} /></div>
+                </div>
+              ))}
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border">
+              <table className="w-full text-xs">
+                <thead className="bg-muted/60 text-muted-foreground">
+                  <tr>
+                    <th className={th}>م</th><th className={th}>كود الموظف</th><th className={th}>الأسم</th><th className={th}>الادارة</th>
+                    {showEarn && EARN_COLS.map(([l]) => <th key={l} className={th}>{l}</th>)}
+                    <th className={toggleTh} onClick={() => setShowEarn((v) => !v)} title="اضغط لإظهار/إخفاء التفاصيل">إجمالى الاستحقاقات {showEarn ? "▴" : "▾"}</th>
+                    {showDed && DED_COLS.map(([l]) => <th key={l} className={th}>{l}</th>)}
+                    <th className={toggleTh} onClick={() => setShowDed((v) => !v)} title="اضغط لإظهار/إخفاء التفاصيل">إجمالي الاستقطاعات {showDed ? "▴" : "▾"}</th>
+                    <th className={th}>الصافي</th><th className={th}>ارقام الحسابات</th><th className={th}>ايام العمل</th><th className={th}>ساعات تأخير/انصراف (د)</th><th className={th}>الاجازة المستخدمة</th><th className={th}>حصة الشركة</th>
+                    <th className={`${th} print:hidden`} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map(({ r, c, e }, i) => (
+                    <tr key={r.id} className="border-t hover:bg-muted/30">
+                      <td className={td}>{i + 1}</td>
+                      <td className={td} dir="ltr">{e?.employee_code ?? "—"}</td>
+                      <td className="whitespace-nowrap border-x p-2 font-medium">{e?.full_name ?? "—"}</td>
+                      <td className="whitespace-nowrap border-x p-2 text-muted-foreground">{deptName.get(e?.department_id ?? "") ?? e?.department_name ?? "—"}</td>
+                      {showEarn && EARN_COLS.map(([l, k]) => <td key={l} className={td}>{money(c[k])}</td>)}
+                      <td className={`${td} bg-primary/5 font-semibold`}>{money(c.earnings)}</td>
+                      {showDed && DED_COLS.map(([l, k]) => <td key={l} className={`${td} text-destructive`}>{money(c[k])}</td>)}
+                      <td className={`${td} bg-primary/5 font-semibold text-destructive`}>{money(c.deductions)}</td>
+                      <td className={`${td} font-bold ${c.net < 0 ? "text-destructive" : "text-success"}`}>{money(c.net)}</td>
+                      <td className={td} dir="ltr">{unlocked ? e?.bank_account || "—" : e?.bank_account ? "••••" : "—"}</td>
+                      <td className={td}>{Number(r.worked_days)}{Number(r.unpaid_days) > 0 && <span className="ms-1 text-destructive" title="أيام بلا تسجيل">(−{Number(r.unpaid_days)})</span>}</td>
+                      <td className={td}>{Number(r.late_minutes) + Number(r.early_leave_minutes)}</td>
+                      <td className={td}>{Number(r.leave_days)}</td>
+                      <td className={td}>{money(Number(r.social_insurance_comp))}</td>
+                      <td className="whitespace-nowrap p-2 print:hidden">
+                        <div className="flex items-center justify-end gap-3">
+                          <button type="button" onClick={() => setAttFor(r)} className="flex items-center gap-1 text-muted-foreground hover:text-primary"><CalendarDays className="h-3.5 w-3.5" /> الحضور اليومي</button>
+                          <button type="button" onClick={() => setSlipFor(r)} className="flex items-center gap-1 text-primary"><Receipt className="h-3.5 w-3.5" /> سليب</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {!data.length && <tr><td colSpan={30} className="p-8 text-center text-muted-foreground">{all.length ? "لا توجد نتائج مطابقة للفلاتر." : "الكشف فارغ."}</td></tr>}
+                </tbody>
+                {data.length > 0 && (
+                  <tfoot className="bg-muted/40 font-semibold">
+                    <tr className="border-t">
+                      <td className={td} colSpan={4}>الإجمالي</td>
+                      {showEarn && EARN_COLS.map(([l, k]) => <td key={l} className={td}>{money(sum(k))}</td>)}
+                      <td className={td}>{money(sum("earnings"))}</td>
+                      {showDed && DED_COLS.map(([l, k]) => <td key={l} className={td}>{money(sum(k))}</td>)}
+                      <td className={td}>{money(sum("deductions"))}</td>
+                      <td className={td}>{money(sum("net"))}</td>
+                      <td className={td} colSpan={4} />
+                      <td className={td}>{money(totals.insEr)}</td>
+                      <td className="print:hidden" />
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          </div>
+        )}
       </Card>
+
+      {attFor && <AttendanceModal entry={attFor} emp={empById.get(attFor.user_id)} range={range} onClose={() => setAttFor(null)} />}
+
+      <Dialog open={!!slipFor} onOpenChange={(o) => !o && setSlipFor(null)}>
+        <DialogContent dir="rtl" className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader><DialogTitle>قسيمة راتب {empById.get(slipFor?.user_id ?? "")?.full_name} — من {start} إلى {end}</DialogTitle></DialogHeader>
+          {slipFor && (() => {
+            const c = sheetRow(slipFor);
+            const line = (l: string, v: number, strong = false) => <div key={l} className={`flex justify-between border-b py-1.5 text-sm ${strong ? "font-semibold" : ""}`}><span>{l}</span><SecretPayField value={v} suffix="" /></div>;
+            return (
+              <div className="space-y-4">
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>{line("الاجر", c.basic)}{line("العمل الإضافي", c.extra)}{line("مكافآت", c.bonus)}{line("الاستحقاق بعد خصم الغياب والتأخير", c.earnings - c.absence - c.late, true)}</div>
+                  <div>{DED_COLS.map(([l, k]) => line(l, c[k]))}{line("إجمالي الاستقطاعات", c.deductions, true)}</div>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border-s-4 border-primary bg-secondary px-4 py-3">
+                  <span className="font-semibold">صافي الراتب المستحق</span>
+                  <span className={`text-2xl font-bold ${c.net < 0 ? "text-destructive" : "text-primary"}`}><SecretPayField value={c.net} /></span>
+                </div>
+                <p className="text-xs text-muted-foreground">أيام العمل {Number(slipFor.worked_days)} · أيام مدفوعة {Number(slipFor.paid_days)} · بلا تسجيل {Number(slipFor.unpaid_days)} · أساس الشهر 30 يوم · العمل الإضافي {Number(slipFor.overtime_minutes)} دقيقة</p>
+                <div className="grid grid-cols-2 gap-8 pt-6 text-center text-xs text-muted-foreground"><div className="border-t pt-2">توقيع الموظف</div><div className="border-t pt-2">توقيع المسؤول</div></div>
+                <Button variant="outline" onClick={() => { if (requireUnlocked()) printHtml("قسيمة راتب", slipHtml(slipFor, empById.get(slipFor.user_id))); }}><Printer className="h-4 w-4" /> طباعة القسيمة</Button>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={insOpen} onOpenChange={setInsOpen}>
+        <DialogContent dir="rtl" className="max-h-[90vh] max-w-4xl overflow-y-auto">
+          <DialogHeader><DialogTitle>تقرير التأمينات والضرائب — من {start} إلى {end}</DialogTitle></DialogHeader>
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/60 text-muted-foreground"><tr>{["كود", "الاسم", "الرقم التأميني", "الأجر التأميني", "حصة الموظف", "حصة صاحب العمل", "ضريبة كسب العمل"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+              <tbody>
+                {data.map(({ r, e }) => (
+                  <tr key={r.id} className="border-t">
+                    <td className={td} dir="ltr">{e?.employee_code}</td>
+                    <td className="whitespace-nowrap border-x p-2">{e?.full_name}</td>
+                    <td className={td} dir="ltr">{e?.insurance_number || "—"}</td>
+                    <td className={td}>{money(Number(e?.insurance_wage ?? 0))}</td>
+                    <td className={td}>{money(Number(r.social_insurance_emp))}</td>
+                    <td className={td}>{money(Number(r.social_insurance_comp))}</td>
+                    <td className={td}>{money(Number(r.income_tax))}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-muted/40 font-semibold"><tr><td className={td} colSpan={4}>الإجمالي</td><td className={td}>{money(totals.insE)}</td><td className={td}>{money(totals.insEr)}</td><td className={td}>{money(totals.tax)}</td></tr></tfoot>
+            </table>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
+  );
+}
+
+function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Emp | undefined; range: DateRange; onClose: () => void }) {
+  const rows = useQuery({
+    queryKey: ["payroll_attendance", entry.user_id, range.from, range.to],
+    queryFn: async () => (await supabase.from("hr_attendance").select("date,status,check_in_at,check_out_at,late_minutes,early_leave_minutes").eq("user_id", entry.user_id).gte("date", range.from).lte("date", range.to).order("date")).data ?? [],
+  });
+  const byDate = new Map((rows.data ?? []).map((r) => [r.date, r]));
+  const list = rangeDays(range).map((d) => ({ d, r: byDate.get(d) }));
+  const present = list.filter((x) => x.r && ["present", "late", "mission"].includes(x.r.status)).length;
+  const lateDays = list.filter((x) => (x.r?.late_minutes ?? 0) > 0).length;
+  const lateMin = list.reduce((s, x) => s + (x.r?.late_minutes ?? 0), 0);
+  const early = list.reduce((s, x) => s + (x.r?.early_leave_minutes ?? 0), 0);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl" className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogHeader><DialogTitle>حضور {emp?.full_name} — من {range.from} إلى {range.to}</DialogTitle></DialogHeader>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([["أيام حضور", present, "bg-secondary"], ["أيام تأخير", lateDays, "bg-gold-soft"], ["دقائق تأخير", lateMin, "bg-gold-soft"], ["انصراف مبكر (د)", early, "bg-gold-soft"]] as const).map(([l, v, cls]) => (
+            <div key={l} className={`rounded-lg p-3 ${cls}`}><div className="text-xs text-muted-foreground">{l}</div><div className="num text-xl font-bold">{v}</div></div>
+          ))}
+        </div>
+        <div className="max-h-[50vh] overflow-y-auto rounded-lg border">
+          <table className="w-full text-xs">
+            <thead className="sticky top-0 bg-muted text-muted-foreground"><tr>{["التاريخ", "الحالة", "وقت الدخول", "وقت الخروج", "تأخير (د)", "انصراف مبكر (د)"].map((h) => <th key={h} className="p-2 text-start font-medium">{h}</th>)}</tr></thead>
+            <tbody className="divide-y">
+              {list.map(({ d, r }) => (
+                <tr key={d} className={!r ? "text-muted-foreground" : ""}>
+                  <td className="num p-2" dir="ltr">{d}</td>
+                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : new Date(`${d}T00:00:00Z`).getUTCDay() === 5 ? "جمعة" : "بلا تسجيل"}</td>
+                  <td className="num p-2">{timeAr(r?.check_in_at ?? null)}</td>
+                  <td className="num p-2">{timeAr(r?.check_out_at ?? null)}</td>
+                  <td className="num p-2">{r?.late_minutes ?? 0}</td>
+                  <td className="num p-2">{r?.early_leave_minutes ?? 0}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
