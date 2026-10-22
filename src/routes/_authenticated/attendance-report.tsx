@@ -11,6 +11,7 @@ import { useEmployees, useSites, todayCairo } from "@/hooks/use-hr-data";
 import { dailySeries, matchesSearch, monthDays, reportCsv, summarizeMonth } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
+  staticData: { sitemap: false },
   head: () => pageHead("التقرير الشهري للحضور | نواة", "نواة — التقرير الشهري للحضور لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: AttendanceReport,
 });

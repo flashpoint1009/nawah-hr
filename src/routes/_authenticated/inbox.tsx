@@ -17,6 +17,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/inbox")({
+  staticData: { sitemap: false },
   head: () => pageHead("صندوق الطلبات | نواة", "نواة — صندوق الطلبات لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: InboxPage,
 });

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { EntityTable } from "@/components/hr/EntityTable";
 
 export const Route = createFileRoute("/_authenticated/departments")({
+  staticData: { sitemap: false },
   head: () => pageHead("الأقسام | نواة", "نواة — الأقسام لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Departments,
 });

@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const options = queryOptions({ queryKey: ["companies-demos"], queryFn: () => listCompaniesAndDemos() });
 export const Route = createFileRoute("/_authenticated/companies")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "الشركات وطلبات الديمو | نواة" },
     { name: "description", content: "إدارة الشركات ومسؤوليها ومتابعة طلبات ديمو نواة." },

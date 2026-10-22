@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 # Architecture rules
+- Sitemap URLs derive from required staticData.sitemap route decisions; authenticated subtrees and auth/API endpoints are excluded, and lastmod is omitted without page-specific content timestamps. Why: public discovery must never advertise private HR pages or fabricate freshness.
 - Subscription entitlements live on subscription_plans.features and are enforced by restrictive RLS, salary-safe profiles_access reads, profile mutation triggers, and privileged push recipient checks; UI uses useSubscription and pure subscription-rules. Why: hidden navigation alone cannot prevent direct access or service-role bypasses.
 - Pure domain engines live in `src/lib/*.ts` with zero React/DOM/DB imports, tested in `src/lib/__tests__`. Why: payroll and attendance math must be fully testable.
 - Engines were merged from the Nawah HR Suite and Sales Navigator Pro projects; port further logic the same way (copy pure file + its test). Why: keep the best-proven rules from both.

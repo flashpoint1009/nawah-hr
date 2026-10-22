@@ -10,6 +10,7 @@ import logo from "@/assets/nawah-logo.png";
 import heroScan from "@/assets/hero-scan.jpg";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "تسجيل الدخول | نواة" },

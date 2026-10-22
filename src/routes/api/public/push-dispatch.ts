@@ -18,6 +18,7 @@ type Pending = {
 };
 
 export const Route = createFileRoute("/api/public/push-dispatch")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

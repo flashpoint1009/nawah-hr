@@ -14,6 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { useNameOf, useSites } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/devices")({
+  staticData: { sitemap: false },
   head: () => pageHead("الأجهزة | نواة", "اعتماد أجهزة تسجيل الحضور وإدارة أجهزة البصمة بالفروع"),
   component: Devices,
 });

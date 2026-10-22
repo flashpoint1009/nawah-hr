@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "نواة — منظومة الموارد البشرية والحضور والرواتب" },

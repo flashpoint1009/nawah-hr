@@ -9,6 +9,7 @@ import { useEmployees } from "@/hooks/use-hr-data";
 import { canAssignManager } from "@/lib/manager-chain";
 
 export const Route = createFileRoute("/_authenticated/reporting-lines")({
+  staticData: { sitemap: false },
   head: () => pageHead("من يدير من | نواة", "نواة — من يدير من لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Lines,
 });

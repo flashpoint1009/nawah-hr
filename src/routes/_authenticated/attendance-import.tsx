@@ -15,6 +15,7 @@ import {
 } from "@/lib/biometric-import";
 
 export const Route = createFileRoute("/_authenticated/attendance-import")({
+  staticData: { sitemap: false },
   head: () => pageHead("استيراد البصمة | نواة", "استيراد سجلات أجهزة البصمة من Excel مع مطابقة الأكواد وكشف المكرر"),
   component: ImportPage,
 });

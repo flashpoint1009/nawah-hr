@@ -13,6 +13,7 @@ import { useNameOf } from "@/hooks/use-hr-data";
 import { buildInstallments } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/advances")({
+  staticData: { sitemap: false },
   head: () => pageHead("السلف والأقساط | نواة", "نواة — السلف والأقساط لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Advances,
 });

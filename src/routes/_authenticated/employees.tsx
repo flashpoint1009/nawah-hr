@@ -17,6 +17,7 @@ import { createEmployee } from "@/lib/hr-staff.functions";
 import { useSubscription } from "@/hooks/use-subscription";
 
 export const Route = createFileRoute("/_authenticated/employees")({
+  staticData: { sitemap: false },
   head: () => pageHead("دليل الموظفين | نواة", "نواة — دليل الموظفين لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Employees,
 });

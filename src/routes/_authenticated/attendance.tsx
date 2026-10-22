@@ -14,6 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { distanceMeters, todayCairo, useEmployees, useSites } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
+  staticData: { sitemap: false },
   head: () => pageHead("الحضور اليومي | نواة", "نواة — الحضور اليومي لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: AttendancePage,
 });

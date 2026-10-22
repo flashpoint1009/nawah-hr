@@ -13,6 +13,7 @@ import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { liveBoard, matchesSearch } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  staticData: { sitemap: false },
   head: () => pageHead("مركز القيادة | نواة", "نواة — مركز القيادة لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Dashboard,
 });

@@ -15,6 +15,7 @@ import { CredentialImport } from "@/components/hr/CredentialImport";
 import { canImportCredentials } from "@/lib/credential-import";
 
 export const Route = createFileRoute("/_authenticated/hr-permissions")({
+  staticData: { sitemap: false },
   head: () => pageHead("صلاحيات الموارد البشرية | نواة", "نواة — صلاحيات الموارد البشرية لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: HrPermissionsPage,
 });

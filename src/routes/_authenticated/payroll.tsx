@@ -14,6 +14,7 @@ import { useEmployees, useNameOf, usePayPlans } from "@/hooks/use-hr-data";
 import { computePayrollEntry } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
+  staticData: { sitemap: false },
   head: () => pageHead("مسير الرواتب | نواة", "نواة — مسير الرواتب لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Payroll,
 });

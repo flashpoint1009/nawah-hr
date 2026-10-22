@@ -9,6 +9,7 @@ import { useEmployees } from "@/hooks/use-hr-data";
 import { calculateEndOfServiceEgypt } from "@/lib/egypt-statutory";
 
 export const Route = createFileRoute("/_authenticated/end-of-service")({
+  staticData: { sitemap: false },
   head: () => pageHead("مكافأة نهاية الخدمة | نواة", "نواة — مكافأة نهاية الخدمة لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Eos,
 });
