@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-me";
 import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
+import { NotificationBell } from "./NotificationBell";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean };
 const MOBILE_TABS: NavItem[] = [
@@ -74,6 +75,7 @@ export function AppShell() {
 
   return (
     <PayLockProvider>
+      <NotificationBell />
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
           <div className="flex items-center gap-2.5 border-b border-sidebar-border px-5 py-5">

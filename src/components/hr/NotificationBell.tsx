@@ -77,7 +77,7 @@ export function NotificationBell() {
   };
 
   return (
-    <div className="fixed left-3 top-3 z-50" dir="rtl">
+    <div className="fixed bottom-20 left-3 z-50 md:bottom-auto md:top-3" dir="rtl">
       <button
         aria-label="الإشعارات"
         onClick={() => setOpen((o) => !o)}
@@ -91,7 +91,7 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute left-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border bg-card shadow-card">
+        <div className="absolute bottom-12 left-0 w-80 md:bottom-auto md:top-12 max-w-[90vw] overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex items-center justify-between border-b px-4 py-2.5">
             <span className="font-display font-bold">الإشعارات</span>
             <div className="flex items-center gap-3 text-xs">
