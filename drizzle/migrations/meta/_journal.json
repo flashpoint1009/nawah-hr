@@ -36,6 +36,13 @@
       "when": 1792642378923,
       "tag": "0004_manager_cycle_guard_and_payslip_owner_read",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792643027555,
+      "tag": "0005_create_hr_devices",
+      "breakpoints": true
     }
   ]
 }

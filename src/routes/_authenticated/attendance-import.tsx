@@ -1,0 +1,205 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { FileUp, Upload } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, PageHeader } from "@/components/hr/AppShell";
+import { Button } from "@/components/ui/button";
+import { useMe } from "@/hooks/use-me";
+import { useEmployees } from "@/hooks/use-hr-data";
+import {
+  buildAttendanceRows, normalizeCode, pairPunches, parsePunchSheet,
+  type DayPair,
+} from "@/lib/biometric-import";
+
+export const Route = createFileRoute("/_authenticated/attendance-import")({
+  head: () => ({ meta: [{ title: "استيراد البصمة | نواة", name: "description", content: "استيراد سجلات أجهزة البصمة من Excel مع مطابقة الأكواد وكشف المكرر" }] }),
+  component: ImportPage,
+});
+
+type Preview = {
+  days: DayPair[];
+  errors: string[];
+  duplicatesSkipped: number;
+  unmatchedCodes: string[];
+  alreadyRecorded: number;
+  insertable: number;
+};
+
+function ImportPage() {
+  const { data: me } = useMe();
+  const { data: emps } = useEmployees();
+  const qc = useQueryClient();
+  const [fileName, setFileName] = useState("");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const codeMap = new Map((emps ?? []).map((e) => [normalizeCode(e.employee_code), e.id]));
+
+  const handleFile = async (file: File) => {
+    setBusy(true);
+    setPreview(null);
+    try {
+      const XLSX = await import("xlsx");
+      const wb = XLSX.read(await file.arrayBuffer());
+      const sheet = wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]!] : undefined;
+      if (!sheet) throw new Error("الملف لا يحتوي أي ورقة عمل");
+      const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true });
+      const { punches, errors } = parsePunchSheet(raw);
+      const { days, duplicatesSkipped } = pairPunches(punches);
+
+      // Which (user, date) pairs already have attendance rows?
+      const dates = [...new Set(days.map((d) => d.date))];
+      const userIds = [...new Set(days.map((d) => codeMap.get(d.code)).filter(Boolean))] as string[];
+      const existing = new Set<string>();
+      if (dates.length && userIds.length) {
+        const { data, error } = await supabase
+          .from("hr_attendance")
+          .select("user_id, date")
+          .in("date", dates)
+          .in("user_id", userIds);
+        if (error) throw error;
+        for (const r of data ?? []) existing.add(`${r.user_id}|${r.date}`);
+      }
+
+      const built = buildAttendanceRows(days, codeMap, me!.profile!.tenant_id, existing);
+      setFileName(file.name);
+      setPreview({
+        days,
+        errors,
+        duplicatesSkipped,
+        unmatchedCodes: built.unmatchedCodes,
+        alreadyRecorded: built.alreadyRecorded,
+        insertable: built.rows.length,
+      });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "تعذر قراءة الملف");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doImport = useMutation({
+    mutationFn: async () => {
+      if (!preview) return;
+      const existing = new Set<string>();
+      const dates = [...new Set(preview.days.map((d) => d.date))];
+      const userIds = [...new Set(preview.days.map((d) => codeMap.get(d.code)).filter(Boolean))] as string[];
+      if (dates.length && userIds.length) {
+        const { data, error } = await supabase.from("hr_attendance").select("user_id, date").in("date", dates).in("user_id", userIds);
+        if (error) throw error;
+        for (const r of data ?? []) existing.add(`${r.user_id}|${r.date}`);
+      }
+      const { rows } = buildAttendanceRows(preview.days, codeMap, me!.profile!.tenant_id, existing);
+      if (rows.length === 0) return 0;
+      const { error } = await supabase.from("hr_attendance").insert(rows as never);
+      if (error) throw error;
+      return rows.length;
+    },
+    onSuccess: (n) => {
+      toast.success(`تم استيراد ${n} يوم حضور`);
+      setPreview(null);
+      setFileName("");
+      qc.invalidateQueries({ queryKey: ["attendance"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (!me?.isHr) {
+    return <PageHeader title="استيراد البصمة" subtitle="هذه الصفحة متاحة لمسؤولي الموارد البشرية فقط" />;
+  }
+
+  return (
+    <>
+      <PageHeader title="استيراد البصمة" subtitle="ملف Excel من جهاز البصمة: كود الموظف، التاريخ، الوقت — الأول دخول والأخير خروج" />
+
+      <Card className="mb-6 p-6">
+        <label className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center hover:bg-muted/40">
+          <FileUp className="h-8 w-8 text-muted-foreground" />
+          <span className="text-sm font-medium">{busy ? "جارٍ التحليل…" : "اختر ملف Excel (.xlsx) أو اسحبه هنا"}</span>
+          <span className="text-xs text-muted-foreground">الأعمدة المطلوبة: كود الموظف، التاريخ، الوقت</span>
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            className="hidden"
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFile(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </Card>
+
+      {preview && (
+        <>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <Stat label="أيام مكتشفة" value={preview.days.length} />
+            <Stat label="جاهزة للاستيراد" value={preview.insertable} tone="ok" />
+            <Stat label="مسجلة مسبقاً (تُتخطى)" value={preview.alreadyRecorded} />
+            <Stat label="بصمات مكررة (تُتخطى)" value={preview.duplicatesSkipped} />
+            <Stat label="أكواد غير معروفة" value={preview.unmatchedCodes.length} tone={preview.unmatchedCodes.length ? "bad" : "ok"} />
+          </div>
+
+          {preview.errors.length > 0 && (
+            <Card className="mb-4 border-destructive/40 bg-destructive/5 p-4">
+              <div className="mb-2 text-sm font-semibold text-destructive">صفوف تعذر قراءتها ({preview.errors.length})</div>
+              <ul className="max-h-32 space-y-0.5 overflow-y-auto text-xs text-destructive">
+                {preview.errors.map((e) => <li key={e}>• {e}</li>)}
+              </ul>
+            </Card>
+          )}
+          {preview.unmatchedCodes.length > 0 && (
+            <Card className="mb-4 border-accent/40 bg-gold-soft p-4">
+              <div className="mb-2 text-sm font-semibold">أكواد بلا موظف مطابق — لن تُستورد</div>
+              <div className="num text-sm" dir="ltr">{preview.unmatchedCodes.join(", ")}</div>
+            </Card>
+          )}
+
+          <Card className="mb-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted text-muted-foreground">
+                <tr>{["الكود", "الموظف", "التاريخ", "دخول", "خروج", "بصمات"].map((h) => <th key={h} className="px-4 py-3 text-start font-medium">{h}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y">
+                {preview.days.slice(0, 50).map((d) => {
+                  const uid = codeMap.get(d.code);
+                  const emp = emps?.find((e) => e.id === uid);
+                  return (
+                    <tr key={`${d.code}|${d.date}`} className={uid ? "" : "bg-destructive/5"}>
+                      <td className="num px-4 py-2" dir="ltr">{d.code}</td>
+                      <td className="px-4 py-2">{emp?.full_name ?? <span className="text-destructive">غير معروف</span>}</td>
+                      <td className="num px-4 py-2" dir="ltr">{d.date}</td>
+                      <td className="num px-4 py-2" dir="ltr">{d.check_in}</td>
+                      <td className="num px-4 py-2" dir="ltr">{d.check_out ?? "—"}</td>
+                      <td className="num px-4 py-2">{d.punches}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {preview.days.length > 50 && <div className="border-t px-4 py-2 text-center text-xs text-muted-foreground">يعرض أول 50 يوماً من {preview.days.length}</div>}
+          </Card>
+
+          <div className="flex items-center gap-3">
+            <Button onClick={() => doImport.mutate()} disabled={doImport.isPending || preview.insertable === 0}>
+              <Upload className="h-4 w-4" /> استيراد {preview.insertable} يوم من {fileName}
+            </Button>
+            <Button variant="outline" onClick={() => { setPreview(null); setFileName(""); }}>إلغاء</Button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: number; tone?: "ok" | "bad" }) {
+  return (
+    <Card className="p-4">
+      <div className={`num text-2xl font-bold ${tone === "ok" ? "text-success" : tone === "bad" ? "text-destructive" : ""}`}>{value}</div>
+      <div className="mt-1 text-xs text-muted-foreground">{label}</div>
+    </Card>
+  );
+}

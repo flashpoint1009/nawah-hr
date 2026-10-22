@@ -414,6 +414,51 @@ export type Database = {
           },
         ]
       }
+      hr_devices: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          serial: string
+          site_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          serial: string
+          site_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          serial?: string
+          site_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_devices_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "hr_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_devices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_forgotten_punches: {
         Row: {
           adjusted_time: string
