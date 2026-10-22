@@ -1,6 +1,7 @@
 /** Pure rules for the phone portal (employee & manager views) — no React/DB imports. */
 
 import { annualAccrued, CASUAL_MAX_PER_YEAR } from "./leave-rules";
+import type { CompanyPolicy } from "./company-policy";
 import { monthDays, isWeekend } from "./attendance-report";
 
 export type PortalAttendance = {
@@ -62,18 +63,19 @@ export type LeaveBalances = {
 };
 
 /** Leave balances for the portal cards: annual accrues 1.75/month cumulatively (may go negative), casual capped at 6/year, sick counted. */
-export function leaveBalances(hireDate: string, leaves: PortalLeave[], today: string): LeaveBalances {
+export function leaveBalances(hireDate: string, leaves: PortalLeave[], today: string, policy?: Partial<CompanyPolicy>): LeaveBalances {
+  const casualMax = policy?.casual_max_per_year ?? CASUAL_MAX_PER_YEAR;
   const year = today.slice(0, 4);
   const approved = leaves.filter((l) => l.status === "approved");
   const thisYear = approved.filter((l) => l.start_date.startsWith(year));
   const sum = (rows: PortalLeave[], type: string, field: "days" | "paid_days") =>
     rows.filter((l) => l.leave_type === type).reduce((s, l) => s + l[field], 0);
-  const annualTotal = annualAccrued(hireDate, today);
+  const annualTotal = annualAccrued(hireDate, today, policy);
   const annualUsed = sum(approved, "annual", "paid_days"); // cumulative, like the accrual
   const casualUsed = sum(thisYear, "casual", "days");
   return {
     annual: { total: annualTotal, used: annualUsed, remaining: annualTotal - annualUsed },
-    casual: { total: CASUAL_MAX_PER_YEAR, used: casualUsed, remaining: Math.max(0, CASUAL_MAX_PER_YEAR - casualUsed) },
+    casual: { total: casualMax, used: casualUsed, remaining: Math.max(0, casualMax - casualUsed) },
     sick: { used: sum(thisYear, "sick", "days") },
   };
 }

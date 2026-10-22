@@ -1442,22 +1442,58 @@ export type Database = {
       }
       payroll_settings: {
         Row: {
+          annual_borrow_limit: number
+          annual_eligibility_months: number
+          annual_monthly_accrual: number
+          annual_monthly_limit: number
+          casual_max_consecutive: number
+          casual_max_per_year: number
           cycle_start_day: number
+          forgotten_punch_penalty_days: number
+          free_forgotten_punches: number
+          salary_day_divisor: number
           tenant_id: string
+          unrecorded_day_unpaid: boolean
           updated_at: string
           updated_by: string | null
+          weekend_days: number[]
+          work_hours_per_day: number
         }
         Insert: {
+          annual_borrow_limit?: number
+          annual_eligibility_months?: number
+          annual_monthly_accrual?: number
+          annual_monthly_limit?: number
+          casual_max_consecutive?: number
+          casual_max_per_year?: number
           cycle_start_day?: number
+          forgotten_punch_penalty_days?: number
+          free_forgotten_punches?: number
+          salary_day_divisor?: number
           tenant_id: string
+          unrecorded_day_unpaid?: boolean
           updated_at?: string
           updated_by?: string | null
+          weekend_days?: number[]
+          work_hours_per_day?: number
         }
         Update: {
+          annual_borrow_limit?: number
+          annual_eligibility_months?: number
+          annual_monthly_accrual?: number
+          annual_monthly_limit?: number
+          casual_max_consecutive?: number
+          casual_max_per_year?: number
           cycle_start_day?: number
+          forgotten_punch_penalty_days?: number
+          free_forgotten_punches?: number
+          salary_day_divisor?: number
           tenant_id?: string
+          unrecorded_day_unpaid?: boolean
           updated_at?: string
           updated_by?: string | null
+          weekend_days?: number[]
+          work_hours_per_day?: number
         }
         Relationships: [
           {

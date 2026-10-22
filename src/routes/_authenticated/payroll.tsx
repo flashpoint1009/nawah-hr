@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/use-hr-data";
 import { fetchAll } from "@/hooks/fetch-all";
 import { computePayrollEntry } from "@/lib/payroll-engine";
+import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { employeeRowFilter } from "@/lib/report-filters";
@@ -51,11 +52,8 @@ function Payroll() {
   const { unlocked } = usePayLock();
   const qc = useQueryClient();
 
-  const settings = useQuery({
-    queryKey: ["payroll_settings"],
-    queryFn: async () => (await supabase.from("payroll_settings").select("cycle_start_day").maybeSingle()).data,
-  });
-  const startDay = settings.data?.cycle_start_day ?? 1;
+  const { policy } = useCompanyPolicy();
+  const startDay = policy.cycle_start_day;
   const thisMonth = payrollMonthOf(todayCairo(), startDay);
   const [picked, setPicked] = useState<DateRange | null>(null);
   const range = picked ?? payrollCycle(thisMonth, startDay);
@@ -128,16 +126,17 @@ function Payroll() {
         const plan = plans?.find((p) => p.id === e.pay_plan_id);
         const byAttendance = e.pay_basis !== "monthly" && !plan?.attendance_exempt;
         const days = attendancePaidDays({
-          cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays,
+          cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays, weekendDays: policy.weekend_days,
           approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
         });
-        const unpaid = byAttendance ? days.unrecordedDays + days.beforeHireDays : 0;
+        const unpaid = byAttendance ? (policy.unrecorded_day_unpaid ? days.unrecordedDays : 0) + days.beforeHireDays : 0;
         const lateMinutes = a.reduce((s, r) => s + r.late_minutes, 0);
         const earlyMinutes = a.reduce((s, r) => s + (r.early_leave_minutes ?? 0), 0);
         const overtimeMinutes = a.reduce((s, r) => s + r.overtime_minutes, 0);
         const c = computePayrollEntry({
           baseSalary: Number(e.base_salary), nonTaxableSalary: Number(e.non_taxable_salary), insuranceWage: Number(e.insurance_wage),
           absentDays: days.absentDays, unpaidDays: unpaid,
+          daysPerMonth: policy.salary_day_divisor, hoursPerDay: policy.work_hours_per_day,
           unpaidLeaveDays: total(lv.data, (r) => Number(r.unpaid_days), (r) => r.user_id === e.id),
           penaltyDays: total(fp.data, (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
           lateMinutes: lateMinutes + earlyMinutes, overtimeMinutes,

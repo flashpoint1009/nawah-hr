@@ -1,4 +1,6 @@
 /** Leave rules (mirrors the database triggers so the UI can preview results). Pure. */
+import type { CompanyPolicy } from "./company-policy";
+type LeavePolicy = Pick<CompanyPolicy, "annual_eligibility_months" | "annual_monthly_accrual" | "annual_monthly_limit" | "annual_borrow_limit" | "casual_max_consecutive" | "casual_max_per_year">;
 
 export const CASUAL_MAX_CONSECUTIVE = 2;
 export const CASUAL_MAX_PER_YEAR = 6;
@@ -22,26 +24,26 @@ export const ANNUAL_MONTHLY_LIMIT = 2;
 export const ANNUAL_BORROW_LIMIT = 2;
 
 /** First date the employee is eligible for paid annual leave (hire + 6 months). */
-export function annualEligibility(hireDate: string): string {
-  return addMonths(hireDate, 6);
+export function annualEligibility(hireDate: string, months = 6): string {
+  return addMonths(hireDate, months);
 }
 
 /**
  * Days accrued by `asOf`: 1.75 per month since eligibility, cumulative — a negative
  * balance carries into the next month instead of resetting with the calendar year.
  */
-export function annualAccrued(hireDate: string, asOf: string): number {
-  const eligible = annualEligibility(hireDate);
+export function annualAccrued(hireDate: string, asOf: string, policy?: Partial<LeavePolicy>): number {
+  const eligible = annualEligibility(hireDate, policy?.annual_eligibility_months ?? 6);
   if (asOf < eligible) return 0;
   const [y1, m1] = eligible.split("-").map(Number) as [number, number];
   const [y2, m2] = asOf.split("-").map(Number) as [number, number];
   const months = (y2 - y1) * 12 + (m2 - m1) + 1; // current month is credited
-  return months * ANNUAL_MONTHLY_ACCRUAL;
+  return months * (policy?.annual_monthly_accrual ?? ANNUAL_MONTHLY_ACCRUAL);
 }
 
 /** True when the month's reserved annual days (approved + pending + this request) stay within the limit. */
-export function annualMonthAllowed(alreadyReserved: number, requested: number): boolean {
-  return requested > 0 && alreadyReserved + requested <= ANNUAL_MONTHLY_LIMIT;
+export function annualMonthAllowed(alreadyReserved: number, requested: number, limit = ANNUAL_MONTHLY_LIMIT): boolean {
+  return requested > 0 && alreadyReserved + requested <= limit;
 }
 
 /**
@@ -49,14 +51,14 @@ export function annualMonthAllowed(alreadyReserved: number, requested: number): 
  * -ANNUAL_BORROW_LIMIT; once that break-even point is reached, the rest is unpaid
  * and deducted from salary.
  */
-export function splitAnnualLeave(requestedDays: number, balance: number) {
-  const paid = Math.max(0, Math.min(requestedDays, balance + ANNUAL_BORROW_LIMIT));
+export function splitAnnualLeave(requestedDays: number, balance: number, borrowLimit = ANNUAL_BORROW_LIMIT) {
+  const paid = Math.max(0, Math.min(requestedDays, balance + borrowLimit));
   return { paidDays: paid, unpaidDays: requestedDays - paid };
 }
 
-export function validateCasualLeave(requestedDays: number, usedThisYear: number): string | null {
-  if (requestedDays > CASUAL_MAX_CONSECUTIVE) return "الإجازة العارضة يومان متتاليان كحد أقصى";
-  if (usedThisYear + requestedDays > CASUAL_MAX_PER_YEAR) return "تم تجاوز الحد السنوي للإجازة العارضة (6 أيام)";
+export function validateCasualLeave(requestedDays: number, usedThisYear: number, maxConsecutive = CASUAL_MAX_CONSECUTIVE, maxPerYear = CASUAL_MAX_PER_YEAR): string | null {
+  if (requestedDays > maxConsecutive) return maxConsecutive === 2 ? "الإجازة العارضة يومان متتاليان كحد أقصى" : `الإجازة العارضة ${maxConsecutive} أيام متتالية كحد أقصى`;
+  if (usedThisYear + requestedDays > maxPerYear) return `تم تجاوز الحد السنوي للإجازة العارضة (${maxPerYear} أيام)`;
   return null;
 }
 

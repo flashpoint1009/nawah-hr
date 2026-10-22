@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  Settings2,
   Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
   Network, Scale, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
 } from "lucide-react";
@@ -59,6 +60,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "الإعدادات والسياسات",
     items: [
+      { to: "/settings", label: "إعدادات الشركة", icon: Settings2, hr: true },
       { to: "/sites", label: "المواقع والنطاق الجغرافي", icon: MapPin },
       { to: "/statutory", label: "الشرائح القانونية", icon: Scale },
       { to: "/devices", label: "الأجهزة", icon: Smartphone, hr: true },
