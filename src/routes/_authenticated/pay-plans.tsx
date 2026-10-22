@@ -247,7 +247,6 @@ function PayPlansPage() {
                       <Row k="خصومات الخطة" v={`− ${fmt(preview.items.deductions)}`} />
                       <Row k="تأمينات (موظف)" v={`− ${fmt(preview.engine.social_insurance_emp)}`} />
                       <Row k="ضريبة الدخل" v={`− ${fmt(preview.engine.income_tax)}`} />
-                      <Row k="صندوق الشهداء والطوارئ" v={`− ${fmt(preview.engine.martyrs_fund + preview.engine.emergency_fund)}`} />
                     </dl>
                     <div className="flex items-center justify-between rounded-md bg-hero px-3 py-2 text-primary-foreground">
                       <span className="text-xs">صافي الشهر</span>
