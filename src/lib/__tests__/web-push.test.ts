@@ -18,13 +18,29 @@ const ECDH_P256: EcdhKeyDeriveParams = { name: "ECDH", namedCurve: "P-256" };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-function joinBytes(...parts: Uint8Array[]): Uint8Array {
+function joinBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;
   for (const part of parts) {
     out.set(part, offset);
     offset += part.length;
+  }
+  return out;
+}
+
+async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+  const imported = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, data));
+}
+
+async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array<ArrayBuffer>> {
+  const out = new Uint8Array(length);
+  let previous = new Uint8Array(0);
+  for (let index = 1, written = 0; written < length; index += 1) {
+    previous = await hmac(prk, joinBytes(previous, info, new Uint8Array([index])));
+    out.set(previous.subarray(0, Math.min(previous.length, length - written)), written);
+    written += previous.length;
   }
   return out;
 }
@@ -44,42 +60,32 @@ async function makeSubscriber(): Promise<{ target: PushTarget; privateKey: Crypt
   };
 }
 
+/** Rebuilds the content key from the header and reads the record back. */
 async function decryptPushPayload(target: PushTarget, privateKey: CryptoKey, body: Uint8Array): Promise<string> {
-  const keyIdLength = body[0];
-  let cursor = 1;
-  const senderPublic = body.slice(cursor, cursor + keyIdLength);
-  cursor += keyIdLength + 4 + 4;
-  const salt = body.slice(cursor, cursor + 16);
-  const ciphertext = body.slice(cursor + 16);
+  const bytes = new Uint8Array(body);
+  const salt = bytes.slice(0, 16);
+  const senderPublic = bytes.slice(21, 21 + bytes[20]);
+  const ciphertext = bytes.slice(21 + bytes[20]);
 
   const subscriberPublic = b64urlToBytes(target.p256dh);
+  const authSecret = b64urlToBytes(target.auth);
   const senderKey = await crypto.subtle.importKey("raw", senderPublic, ECDH_P256, false, []);
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: senderKey }, privateKey, 256),
   );
-  const authSecret = b64urlToBytes(target.auth);
 
-  const baseKey = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveBits"]);
-  const prk = await crypto.subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt: authSecret, info: new Uint8Array(0) },
-    baseKey,
-    256,
+  const secret = await hkdfExpand(
+    await hmac(authSecret, shared),
+    joinBytes(encoder.encode("WebPush: info\u0000"), subscriberPublic, senderPublic),
+    32,
   );
-  const derivedKey = await crypto.subtle.importKey("raw", prk, "HKDF", false, ["deriveBits"]);
-  const cek = await crypto.subtle.deriveBits(
-    {
-      name: "HKDF",
-      hash: "SHA-256",
-      salt: new Uint8Array(0),
-      info: joinBytes(encoder.encode("WebPush: info\u0000"), subscriberPublic, senderPublic),
-    },
-    derivedKey,
-    256,
-  );
+  const prk = await hmac(salt, secret);
+  const contentKey = await hkdfExpand(prk, encoder.encode("Content-Encoding: aes128gcm\u0000"), 16);
+  const nonce = await hkdfExpand(prk, encoder.encode("Content-Encoding: nonce\u0000"), 12);
 
-  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: salt.slice(4) }, aesKey, ciphertext);
-  return decoder.decode(plain);
+  const aesKey = await crypto.subtle.importKey("raw", contentKey, "AES-GCM", false, ["decrypt"]);
+  const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: nonce }, aesKey, ciphertext));
+  return decoder.decode(plain.subarray(0, plain.length - 1)); // drop the record delimiter
 }
 
 async function makeVapidKeys(): Promise<VapidKeys> {
@@ -96,11 +102,18 @@ describe("web push encryption", () => {
     expect(await decryptPushPayload(target, privateKey, body)).toBe("طلب إجازة جديد من أحمد");
   });
 
-  it("writes an aes128gcm header with a 65-byte sender key and a 16-byte salt", async () => {
+  it("writes an aes128gcm header: salt, record size, then a 65-byte sender key", async () => {
     const { target } = await makeSubscriber();
     const body = await encryptPushPayload(target, "hello");
-    expect(body[0]).toBe(65);
-    expect(body.length).toBe(1 + 65 + 8 + 16 + "hello".length + 16);
+    expect(body[20]).toBe(65);
+    const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
+    expect(view.getUint32(16)).toBe(4096);
+    expect(body.length).toBe(16 + 4 + 1 + 65 + "hello".length + 1 + 16);
+  });
+
+  it("refuses a payload a push service would reject", async () => {
+    const { target } = await makeSubscriber();
+    await expect(encryptPushPayload(target, "x".repeat(5000))).rejects.toThrow("too large");
   });
 
   it("produces a different ciphertext for the same payload twice", async () => {
