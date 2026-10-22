@@ -33,6 +33,8 @@ export type PayrollInput = {
   lateMinutes: number;
   overtimeMinutes: number;
   advanceDue: number;
+  /** Attendance-based pay: cycle days with no record (or before hire) — one day value each, no penalty multiplier. */
+  unpaidDays?: number;
   plan?: Partial<PlanToggles> | null;
 };
 
@@ -48,7 +50,7 @@ export function computePayrollEntry(i: PayrollInput) {
   const minuteRate = dayRate / HOURS_PER_DAY / 60;
 
   const exempt = p.attendance_exempt;
-  const absence = exempt ? 0 : r2((i.absentDays + i.penaltyDays) * dayRate * p.absence_deduction_multiplier + i.unpaidLeaveDays * dayRate);
+  const absence = exempt ? 0 : r2(Math.min(gross, (i.absentDays + i.penaltyDays) * dayRate * p.absence_deduction_multiplier + (i.unpaidLeaveDays + (i.unpaidDays ?? 0)) * dayRate));
   const chargeableLate = Math.max(0, i.lateMinutes - p.monthly_late_grace_minutes);
   const late = exempt || !p.late_deduction_enabled ? 0 : r2(chargeableLate * minuteRate * p.late_deduction_multiplier);
   const overtime = exempt ? 0 : r2(i.overtimeMinutes * minuteRate * p.overtime_rate);

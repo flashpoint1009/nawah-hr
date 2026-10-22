@@ -12,6 +12,10 @@ import { Input } from "@/components/ui/input";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees, useNameOf, usePayPlans } from "@/hooks/use-hr-data";
 import { computePayrollEntry } from "@/lib/payroll-engine";
+import { attendancePaidDays, payrollCycle } from "@/lib/payroll-cycle";
+import { egyptHolidaysFor } from "@/lib/egypt-holidays";
+import { fetchAll } from "@/hooks/fetch-all";
+import { todayCairo } from "@/hooks/use-hr-data";
 import { ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
 import { employeeRowFilter } from "@/lib/report-filters";
 
@@ -21,21 +25,28 @@ export const Route = createFileRoute("/_authenticated/payroll")({
   component: Payroll,
 });
 
-function monthBounds(ym: string) {
-  const [y, m] = ym.split("-").map(Number) as [number, number];
-  const start = new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 10);
-  const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-  return { start, end };
-}
-
 function Payroll() {
   const { data: me } = useMe();
   const { data: emps } = useEmployees();
   const { data: plans } = usePayPlans();
   const nameOf = useNameOf();
   const qc = useQueryClient();
-  const [ym, setYm] = useState(new Date().toISOString().slice(0, 7));
-  const { start, end } = monthBounds(ym);
+  const [ym, setYm] = useState(todayCairo().slice(0, 7));
+  const settings = useQuery({
+    queryKey: ["payroll_settings"],
+    queryFn: async () => (await supabase.from("payroll_settings").select("cycle_start_day").maybeSingle()).data,
+  });
+  const startDay = settings.data?.cycle_start_day ?? 1;
+  const { from: start, to: end } = payrollCycle(ym, startDay);
+  const dueMonth = `${ym}-01`;
+  const saveCycle = useMutation({
+    mutationFn: async (day: number) => {
+      const { error } = await supabase.from("payroll_settings").upsert({ tenant_id: me!.profile!.tenant_id, cycle_start_day: day, updated_by: me!.user.id, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("تم حفظ دورة الرواتب"); qc.invalidateQueries({ queryKey: ["payroll_settings"] }); },
+    onError: (e) => toast.error(e.message),
+  });
   const { filters, setFilters } = useReportFilters();
 
   const run = useQuery({
@@ -58,23 +69,34 @@ function Payroll() {
         if (error) throw error;
         runId = data.id;
       }
-      const [att, lv, fp, inst, adv] = await Promise.all([
-        supabase.from("hr_attendance").select("user_id,status,late_minutes,overtime_minutes").gte("date", start).lte("date", end),
+      const [att, lv, fp, inst, adv, cover] = await Promise.all([
+        fetchAll((f, t) => supabase.from("hr_attendance").select("id,user_id,date,status,late_minutes,overtime_minutes").gte("date", start).lte("date", end).order("id").range(f, t)),
         supabase.from("hr_leave_requests").select("user_id,unpaid_days").eq("status", "approved").gte("start_date", start).lte("start_date", end),
         supabase.from("hr_forgotten_punches").select("user_id,penalty_days").gte("date", start).lte("date", end),
-        supabase.from("hr_advance_installments").select("advance_id,amount,status").eq("due_month", start).eq("status", "pending"),
+        supabase.from("hr_advance_installments").select("advance_id,amount,status").eq("due_month", dueMonth).eq("status", "pending"),
         supabase.from("hr_advances").select("id,user_id,status").in("status", ["approved", "disbursed"]),
+        supabase.from("hr_leave_requests").select("user_id,start_date,end_date").eq("status", "approved").lte("start_date", end).gte("end_date", start),
       ]);
+      const holidays = [...new Set([start.slice(0, 4), end.slice(0, 4)])].flatMap((y) => egyptHolidaysFor(Number(y)).map((h) => h.holiday_date));
+      const today = todayCairo();
       const sum = <T,>(rows: T[] | null, uid: string, pick: (r: T) => number, match: (r: T) => boolean) =>
         (rows ?? []).filter(match).reduce((s, r) => s + pick(r), 0);
 
       await supabase.from("payroll_entries").delete().eq("payroll_run_id", runId);
       const staff = (emps ?? []).filter((e) => e.is_active && !e.hr_file_pending && !e.hr_hidden);
       const rows = staff.map((e) => {
-        const a = (att.data ?? []).filter((r) => r.user_id === e.id);
+        const a = att.filter((r) => r.user_id === e.id);
         const advIds = new Set((adv.data ?? []).filter((x) => x.user_id === e.id).map((x) => x.id));
         const plan = plans?.find((p) => p.id === e.pay_plan_id);
+        const byAttendance = e.pay_basis !== "monthly" && !plan?.attendance_exempt;
+        const days = byAttendance
+          ? attendancePaidDays({
+              cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays,
+              approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
+            })
+          : null;
         const c = computePayrollEntry({
+          unpaidDays: days ? days.unrecordedDays + days.beforeHireDays : 0,
           baseSalary: Number(e.base_salary),
           nonTaxableSalary: Number(e.non_taxable_salary),
           insuranceWage: Number(e.insurance_wage),
@@ -111,12 +133,11 @@ function Payroll() {
       const id = run.data!.id;
       const { error } = await supabase.from("payroll_runs").update({ status: "finalized", finalized_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
-      await supabase.from("attendance_month_locks").upsert({ tenant_id: me!.profile!.tenant_id, month_date: start, locked_by: me!.user.id }, { onConflict: "tenant_id,month_date", ignoreDuplicates: true });
       const { data: adv } = await supabase.from("hr_advances").select("id").in("status", ["approved", "disbursed"]);
       const ids = (adv ?? []).map((a) => a.id);
-      if (ids.length) await supabase.from("hr_advance_installments").update({ status: "deducted", payroll_run_id: id, settled_at: new Date().toISOString() }).eq("due_month", start).eq("status", "pending").in("advance_id", ids);
+      if (ids.length) await supabase.from("hr_advance_installments").update({ status: "deducted", payroll_run_id: id, settled_at: new Date().toISOString() }).eq("due_month", dueMonth).eq("status", "pending").in("advance_id", ids);
     },
-    onSuccess: () => { toast.success("تم الاعتماد النهائي وقفل الشهر"); qc.invalidateQueries({ queryKey: ["payroll_run"] }); },
+    onSuccess: () => { toast.success("تم الاعتماد النهائي وقفل حضور الفترة"); qc.invalidateQueries({ queryKey: ["payroll_run"] }); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -132,12 +153,18 @@ function Payroll() {
   return (
     <>
       <PageHeader
-        title="مسير الرواتب الشهري"
-        subtitle="توليد وتدقيق واعتماد — الاعتماد النهائي يقفل حضور الشهر"
+        title="مسير الرواتب"
+        subtitle={`فترة المسير من ${start} إلى ${end} — الراتب بالحضور: يوم بلا تسجيل = يوم غير مدفوع (الراتب ÷ 30). الاعتماد النهائي يقفل حضور الفترة.`}
         pay
         action={
           <div className="flex items-center gap-2">
-            <Input type="month" value={ym} onChange={(e) => setYm(e.target.value)} className="w-40" />
+            <Input type="month" value={ym} onChange={(e) => setYm(e.target.value)} className="w-40" aria-label="شهر المسير" />
+            {me?.isHr && (
+              <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={startDay} onChange={(e) => saveCycle.mutate(Number(e.target.value))} aria-label="دورة الرواتب" title="دورة الرواتب">
+                <option value={1}>دورة: الشهر الميلادي</option>
+                {[20, 21, 22, 23, 24, 25, 26, 27, 28].map((d) => <option key={d} value={d}>دورة: من {d} إلى {d - 1}</option>)}
+              </select>
+            )}
             {draft && <Button onClick={() => generate.mutate()} disabled={generate.isPending}><Play className="h-4 w-4" /> توليد</Button>}
             {run.data?.status === "draft" && (entries.data?.length ?? 0) > 0 && (
               <Button variant="outline" onClick={() => finalize.mutate()} disabled={finalize.isPending}><Lock className="h-4 w-4" /> اعتماد نهائي</Button>
