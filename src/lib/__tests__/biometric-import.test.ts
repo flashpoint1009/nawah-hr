@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAttendanceRows, normalizeCode, pairPunches, parsePunchSheet, toHmTime, toIsoDate } from "../biometric-import";
+import { buildAttendanceRows, buildCodeMap, cairoOffset, normalizeCode, pairPunches, parsePunchSheet, toHmTime, toIsoDate } from "../biometric-import";
 
 describe("biometric import", () => {
   it("normalizes employee codes", () => {
@@ -72,5 +72,46 @@ describe("biometric import", () => {
     ]);
     expect(unmatchedCodes).toEqual(["99"]);
     expect(alreadyRecorded).toBe(1);
+  });
+
+  it("reads the fingerprint device export: No. + combined Date/Time with ص/م", () => {
+    const { punches, errors } = parsePunchSheet([
+      ["Department", "Name", "No.", "Date/Time", "Location ID", "ID Number", "VerifyCode", "CardNo"],
+      ["OUR COMPANY", "45", "45", "14/10/2026 08:44:00 Õ", "101", "", "FP", ""],
+      ["OUR COMPANY", "45", "45", "14/10/2026 04:33:37 ã", "101", "", "FP", ""],
+      ["OUR COMPANY", "2008", "2008", "21/10/2026 12:10:00 ص", "102", "", "FACE", ""],
+      ["OUR COMPANY", "2008", "2008", "21/10/2026 12:30:00 م", "102", "", "FACE", ""],
+    ]);
+    expect(errors).toEqual([]);
+    expect(punches.map((p) => [p.code, p.date, p.time])).toEqual([
+      ["45", "2026-10-14", "08:44"],
+      ["45", "2026-10-14", "16:33"],
+      ["2008", "2026-10-21", "00:10"],
+      ["2008", "2026-10-21", "12:30"],
+    ]);
+  });
+
+  it("converts 12-hour times with English and Arabic markers", () => {
+    expect(toHmTime("05:09 PM")).toBe("17:09");
+    expect(toHmTime("12:05 AM")).toBe("00:05");
+    expect(toHmTime("07:58:07 ص")).toBe("07:58");
+    expect(toHmTime("13:00 م")).toBeNull();
+  });
+
+  it("matches the plain employee code before a prefixed duplicate", () => {
+    const { map, ambiguous } = buildCodeMap([
+      { id: "plain", employee_code: "335" },
+      { id: "prefixed", employee_code: "EMP-0335" },
+      { id: "a", employee_code: "EMP-0007" },
+      { id: "b", employee_code: "EMP-007" },
+    ]);
+    expect(map.get("335")).toBe("plain");
+    expect(map.has("7")).toBe(false);
+    expect(ambiguous).toEqual(["7"]);
+  });
+
+  it("uses Cairo summer time until late October and winter time after", () => {
+    expect(cairoOffset("2026-10-21")).toBe("+03:00");
+    expect(cairoOffset("2026-12-01")).toBe("+02:00");
   });
 });
