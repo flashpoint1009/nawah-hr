@@ -92,7 +92,7 @@ function MobilePortal() {
   const decide = useMutation({
     mutationFn: async ({ item, status }: { item: (typeof pending)[number]; status: "approved" | "rejected" }) => {
       const table = item.kind === "leave" ? "hr_leave_requests" : "hr_requests";
-      const { error } = await supabase.from(table).update({ status, decided_by: uid, decided_at: new Date().toISOString() }).eq("id", item.id);
+      const { error } = await supabase.from(table).update({ status, decided_by: uid ?? null, decided_at: new Date().toISOString() }).eq("id", item.id);
       if (error) throw error;
     },
     onSuccess: () => { toast.success("تم"); qc.invalidateQueries({ queryKey: ["portal"] }); },
