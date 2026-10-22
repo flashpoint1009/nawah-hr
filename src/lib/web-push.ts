@@ -57,26 +57,47 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-async function hkdfExtract(salt: Uint8Array, secret: Uint8Array): Promise<ArrayBuffer> {
-  const baseKey = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
-  return crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info: new Uint8Array(0) }, baseKey, 256);
+async function hmacSha256(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
 }
 
-async function hkdfExpand(prk: ArrayBuffer, info: Uint8Array, bits: number): Promise<ArrayBuffer> {
-  const key = await crypto.subtle.importKey("raw", prk, "HKDF", false, ["deriveBits"]);
-  return crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info }, key, bits);
+/** RFC 5869 HKDF-Extract: PRK = HMAC(salt, ikm). */
+function hkdfExtract(salt: Uint8Array, ikm: Uint8Array): Promise<Uint8Array> {
+  return hmacSha256(salt, ikm);
 }
 
-async function deriveContentKey(
+/** RFC 5869 HKDF-Expand: the T(1) || T(2) || ... chain. */
+async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
+  const blocks: Uint8Array[] = [];
+  let total = 0;
+  let previous = new Uint8Array(0);
+  for (let index = 1; total < length; index += 1) {
+    previous = await hmacSha256(prk, concatBytes(previous, info, new Uint8Array([index])));
+    blocks.push(previous);
+    total += previous.length;
+  }
+  return concatBytes(...blocks).slice(0, length);
+}
+
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
+  return hkdfExpand(await hkdfExtract(salt, ikm), info, length);
+}
+
+/** RFC 8291 §4.2: the secret both sides can rebuild from the header alone. */
+function derivePushSecret(
   shared: Uint8Array,
   authSecret: Uint8Array,
   subscriberPublic: Uint8Array,
   senderPublic: Uint8Array,
 ): Promise<Uint8Array> {
-  const prk = await hkdfExtract(authSecret, shared);
   const info = concatBytes(encoder.encode("WebPush: info\u0000"), subscriberPublic, senderPublic);
-  return new Uint8Array(await hkdfExpand(prk, info, 256));
+  return hkdf(authSecret, shared, info, 32);
 }
+
+const RECORD_SIZE = 4096;
+const CONTENT_KEY_INFO = encoder.encode("Content-Encoding: aes128gcm\u0000");
+const NONCE_INFO = encoder.encode("Content-Encoding: nonce\u0000");
 
 /** Encrypts a payload for one subscription and returns the full request body. */
 export async function encryptPushPayload(target: PushTarget, payload: string): Promise<Uint8Array> {
@@ -88,23 +109,29 @@ export async function encryptPushPayload(target: PushTarget, payload: string): P
     await crypto.subtle.deriveBits({ name: "ECDH", public: subscriberKey }, senderPair.privateKey, 256),
   );
   const senderPublic = new Uint8Array(await crypto.subtle.exportKey("raw", senderPair.publicKey));
+  const secret = await derivePushSecret(shared, authSecret, subscriberPublic, senderPublic);
+
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const cek = await deriveContentKey(shared, authSecret, subscriberPublic, senderPublic);
+  const prk = await hkdfExtract(salt, secret);
+  const contentKey = await hkdfExpand(prk, CONTENT_KEY_INFO, 16);
+  const nonce = await hkdfExpand(prk, NONCE_INFO, 12);
 
-  // RFC 8188 aes128gcm header: key id, delta, max record size, then the salt.
-  const header = concatBytes(
-    new Uint8Array([senderPublic.length]),
-    senderPublic,
-    new Uint8Array([0, 0, 0x10, 0x00]),
-    new Uint8Array([0, 0, 0x10, 0x00]),
-    salt,
+  // One record holds anything a push service accepts: the plaintext plus its
+  // 0x02 "last record" delimiter.
+  const plaintext = concatBytes(encoder.encode(payload), new Uint8Array([2]));
+  if (plaintext.length > RECORD_SIZE - 17) throw new Error("Push payload is too large to send");
+  const aesKey = await crypto.subtle.importKey("raw", contentKey, "AES-GCM", false, ["encrypt"]);
+  const ciphertext = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plaintext),
   );
 
-  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
-  const encrypted = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv: salt.slice(4) }, aesKey, encoder.encode(payload)),
-  );
-  return concatBytes(header, encrypted);
+  // RFC 8188 aes128gcm header: salt, record size, then the sender's public key.
+  const header = new Uint8Array(16 + 4 + 1 + senderPublic.length);
+  header.set(salt, 0);
+  new DataView(header.buffer).setUint32(16, RECORD_SIZE, false);
+  header[20] = senderPublic.length;
+  header.set(senderPublic, 21);
+  return concatBytes(header, ciphertext);
 }
 
 function importVapidPrivateKey(keys: VapidKeys): Promise<CryptoKey> {
