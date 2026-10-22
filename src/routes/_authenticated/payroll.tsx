@@ -126,6 +126,9 @@ function Payroll() {
     ["سلف", "advance_deduction"], ["تأمينات 11%", "social_insurance_emp"], ["ضريبة", "income_tax"], ["الشهداء", "martyrs_fund"], ["الطوارئ", "emergency_fund"], ["الصافي", "net_salary"],
   ];
 
+  const ids = matchingIds(emps ?? [], filters);
+  const shownEntries = (entries.data ?? []).filter((r) => ids.has(r.user_id));
+
   return (
     <>
       <PageHeader
