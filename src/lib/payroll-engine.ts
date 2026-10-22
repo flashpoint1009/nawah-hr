@@ -35,6 +35,9 @@ export type PayrollInput = {
   advanceDue: number;
   /** Attendance-based pay: cycle days with no record (or before hire) — one day value each, no penalty multiplier. */
   unpaidDays?: number;
+  /** Company rule: day value = gross ÷ daysPerMonth (default 30), hour = day ÷ hoursPerDay (default 8). */
+  daysPerMonth?: number;
+  hoursPerDay?: number;
   plan?: Partial<PlanToggles> | null;
 };
 
@@ -46,8 +49,8 @@ export const HOURS_PER_DAY = 8;
 export function computePayrollEntry(i: PayrollInput) {
   const p = { ...DEFAULT_PLAN, ...(i.plan ?? {}) };
   const gross = r2(i.baseSalary + i.nonTaxableSalary);
-  const dayRate = gross / DAYS_PER_MONTH;
-  const minuteRate = dayRate / HOURS_PER_DAY / 60;
+  const dayRate = gross / (i.daysPerMonth || DAYS_PER_MONTH);
+  const minuteRate = dayRate / (i.hoursPerDay || HOURS_PER_DAY) / 60;
 
   const exempt = p.attendance_exempt;
   const absenceRaw = exempt ? 0 : i.absentDays * dayRate * p.absence_deduction_multiplier + (i.unpaidLeaveDays + (i.unpaidDays ?? 0)) * dayRate;
