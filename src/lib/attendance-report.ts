@@ -1,4 +1,6 @@
-/** Pure aggregation for the monthly attendance report — no React/DB imports. */
+/** Pure aggregation for the attendance report (any from–to range) — no React/DB imports. */
+
+import { monthRange, rangeDays, type DateRange } from "./date-range";
 
 export type AttendanceRow = {
   user_id: string;
@@ -44,16 +46,16 @@ export function isWeekend(date: string): boolean {
   return new Date(date + "T00:00:00Z").getUTCDay() === 5;
 }
 
-export function summarizeMonth(
-  employees: EmployeeLite[],
-  rows: AttendanceRow[],
-  ym: string,
-  today: string,
-): EmployeeMonthSummary[] {
-  const days = monthDays(ym);
-  const elapsedWorkdays = days.filter((d) => d <= today && !isWeekend(d));
+export function summarizeMonth(employees: EmployeeLite[], rows: AttendanceRow[], ym: string, today: string): EmployeeMonthSummary[] {
+  return summarizeRange(employees, rows, monthRange(ym), today);
+}
+
+/** Per-employee totals over a from–to range; "unrecorded" counts elapsed workdays with no row. */
+export function summarizeRange(employees: EmployeeLite[], rows: AttendanceRow[], range: DateRange, today: string): EmployeeMonthSummary[] {
+  const inRange = rows.filter((r) => r.date >= range.from && r.date <= range.to);
+  const elapsedWorkdays = rangeDays(range).filter((d) => d <= today && !isWeekend(d));
   return employees.map((e) => {
-    const mine = rows.filter((r) => r.user_id === e.id);
+    const mine = inRange.filter((r) => r.user_id === e.id);
     const byStatus = (s: string) => mine.filter((r) => r.status === s).length;
     const recordedDates = new Set(mine.map((r) => r.date));
     return {
@@ -72,9 +74,10 @@ export function summarizeMonth(
   });
 }
 
-/** Per-day counts for the month chart: present+late vs absent vs leave. */
-export function dailySeries(rows: AttendanceRow[], ym: string) {
-  return monthDays(ym).map((d) => {
+/** Per-day counts for the chart: present+late+mission vs absent vs leave. */
+export function dailySeries(rows: AttendanceRow[], ymOrRange: string | DateRange) {
+  const range = typeof ymOrRange === "string" ? monthRange(ymOrRange) : ymOrRange;
+  return rangeDays(range).map((d) => {
     const day = rows.filter((r) => r.date === d);
     return {
       date: d,

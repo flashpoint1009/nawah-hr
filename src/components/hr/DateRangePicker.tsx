@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { cairoToday, normalizeRange, rangeLabel, rangePresets, type DateRange } from "@/lib/date-range";
+import { cairoToday, normalizeRange, rangePresets, type DateRange } from "@/lib/date-range";
 
 const toDate = (s: string) => new Date(`${s}T12:00:00`);
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -30,8 +30,13 @@ export function DateRangePicker({
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" className={cn("h-9 justify-start gap-2 font-normal", !value && "text-muted-foreground", className)}>
           <CalendarRange className="h-4 w-4 shrink-0" />
-          <span className="text-xs text-muted-foreground">{value ? "من" : ""}</span>
-          <span className="num truncate" dir="ltr">{value ? rangeLabel(value).replace(" → ", "  ←  ") : placeholder}</span>
+          {value ? (
+            value.from === value.to ? (
+              <span className="truncate"><span className="text-xs text-muted-foreground">يوم </span><span className="num" dir="ltr">{value.from}</span></span>
+            ) : (
+              <span className="truncate"><span className="text-xs text-muted-foreground">من </span><span className="num" dir="ltr">{value.from}</span><span className="text-xs text-muted-foreground"> إلى </span><span className="num" dir="ltr">{value.to}</span></span>
+            )
+          ) : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto max-w-[calc(100vw-1.5rem)] p-0" align={align} dir="rtl">
