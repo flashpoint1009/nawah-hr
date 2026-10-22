@@ -50,6 +50,13 @@
       "when": 1792645520848,
       "tag": "0006_annual_leave_accrual_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792653728564,
+      "tag": "0007_closed_saas_and_demo_requests",
+      "breakpoints": true
     }
   ]
 }
