@@ -66,6 +66,7 @@
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
 ## Open questions
+- [ ] Rebuild the public landing from the supplied video and both screenshots: light branded presentation, centered introduction, product preview, mobile section and FAQs; preserve Nawah identity and floating demo access.
 - [x] Approved SEO review: router-derived sitemap includes only the public landing page; robots reference added, two exclusion/domain tests pass, and /sitemap.xml returns HTTP 200 XML in preview. Live availability requires publishing.
 - [x] Subscription feature cards and access controls: 25 attendance/mission/permission, company-admin notifications only; 100 adds requests/payroll; 250 all features; six pure-rule tests passed, preview compilation successful.
 - [ ] Verify subscription restrictions end-to-end on signed-in company accounts for 25/100/250 — waiting on a signed-in preview session; do not downgrade Nilco -int below its existing active employee count to test.
