@@ -13,6 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
 import { useNameOf } from "@/hooks/use-hr-data";
 import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
+import { useSubscription } from "@/hooks/use-subscription";
+import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/inbox")({
   head: () => pageHead("صندوق الطلبات | نواة", "نواة — صندوق الطلبات لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
@@ -70,6 +72,7 @@ function useInbox() {
 }
 
 function InboxPage() {
+  const subscription = useSubscription();
   const { data: me } = useMe();
   const nameOf = useNameOf();
   const qc = useQueryClient();
@@ -125,7 +128,7 @@ function InboxPage() {
         <TabsList>
           <TabsTrigger value="decide">بانتظار قراري</TabsTrigger>
           <TabsTrigger value="mine">طلباتي</TabsTrigger>
-          <TabsTrigger value="clearance">إخلاء الطرف</TabsTrigger>
+          {subscription.has("clearance") && <TabsTrigger value="clearance">إخلاء الطرف</TabsTrigger>}
           <TabsTrigger value="new">طلب جديد</TabsTrigger>
         </TabsList>
         <TabsContent value="decide" className="mt-4 space-y-3">
@@ -180,25 +183,29 @@ function InboxPage() {
 }
 
 function NewRequest() {
+  const subscription = useSubscription();
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [kind, setKind] = useState("annual");
+  const [kind, setKind] = useState(subscription.has("leaves") ? "annual" : "mission");
   const [f, setF] = useState<Record<string, string>>({});
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   const submit = useMutation({
     mutationFn: async () => {
-      const uid = me!.user.id;
-      const tenant_id = me!.profile!.tenant_id;
+      if (!subscription.has(requestFeature(kind))) throw new Error("نوع الطلب غير مشمول في الباقة");
+      const uid = me?.user.id;
+      const tenant_id = me?.profile?.tenant_id;
+      if (!uid || !tenant_id || (kind !== "advance" && !f['start'])) throw new Error("راجع بيانات الطلب");
+      const start = f['start'] ?? "";
       let res;
       if (["annual", "casual", "sick", "unpaid", "mission"].includes(kind)) {
-        res = await supabase.from("hr_leave_requests").insert({ user_id: uid, tenant_id, leave_type: kind, start_date: f["start"]!, end_date: f["end"] || f["start"]!, reason: f["reason"] ?? null });
+        res = await supabase.from("hr_leave_requests").insert({ user_id: uid, tenant_id, leave_type: kind, start_date: start, end_date: f["end"] || start, reason: f["reason"] ?? null });
       } else if (kind === "overtime" || kind === "permission") {
-        res = await supabase.from("hr_requests").insert({ user_id: uid, tenant_id, kind, request_date: f["start"]!, minutes: Number(f["minutes"]), reason: f["reason"] ?? null });
+        res = await supabase.from("hr_requests").insert({ user_id: uid, tenant_id, kind, request_date: start, minutes: Number(f["minutes"]), reason: f["reason"] ?? null });
       } else if (kind === "advance") {
         res = await supabase.from("hr_advances").insert({ user_id: uid, tenant_id, total_amount: Number(f["amount"]), installments_count: Number(f["count"] || 1) });
       } else {
-        res = await supabase.from("hr_clearance_requests").insert({ user_id: uid, tenant_id, last_working_day: f["start"]!, reason: f["reason"] ?? null });
+        res = await supabase.from("hr_clearance_requests").insert({ user_id: uid, tenant_id, last_working_day: start, reason: f["reason"] ?? null });
       }
       if (res.error) throw res.error;
     },
@@ -215,11 +222,11 @@ function NewRequest() {
         <div className="space-y-1.5 sm:col-span-2">
           <Label>نوع الطلب</Label>
           <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={kind} onChange={(e) => setKind(e.target.value)}>
-            {Object.entries(LEAVE).map(([k, v]) => <option key={k} value={k}>إجازة {v}</option>)}
-            <option value="overtime">عمل إضافي</option>
+            {Object.entries(LEAVE).filter(([k]) => subscription.has(requestFeature(k))).map(([k, v]) => <option key={k} value={k}>{k === "mission" ? v : `إجازة ${v}`}</option>)}
+            {subscription.has("overtime") && <option value="overtime">عمل إضافي</option>}
             <option value="permission">إذن</option>
-            <option value="advance">سلفة</option>
-            <option value="clearance">إخلاء طرف</option>
+            {subscription.has("advances") && <option value="advance">سلفة</option>}
+            {subscription.has("clearance") && <option value="clearance">إخلاء طرف</option>}
           </select>
         </div>
         {kind !== "advance" && (

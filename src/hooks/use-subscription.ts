@@ -9,8 +9,8 @@ export function useSubscription() {
       const { data, error } = await supabase.rpc("current_subscription");
       if (error) throw error;
       if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-      const features = Array.isArray(data.features) ? data.features.filter((f): f is PlanFeature => typeof f === "string" && ALL_FEATURES.includes(f as PlanFeature)) : [];
-      return { name: String(data.name), limit: Number(data.limit), features };
+      const features = Array.isArray(data['features']) ? data['features'].filter((f): f is PlanFeature => typeof f === "string" && ALL_FEATURES.includes(f as PlanFeature)) : [];
+      return { name: String(data['name']), limit: Number(data['limit']), features };
     },
   });
   return { ...query, has: (feature: PlanFeature) => query.data?.features.includes(feature) === true };
