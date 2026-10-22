@@ -54,7 +54,7 @@ export const createEmployee = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: NewEmployee) => {
     if (!d.full_name?.trim() || !d.job_title?.trim() || !d.hire_date) throw new Error("الاسم والوظيفة وتاريخ التعيين مطلوبة");
-    return {userId:d.userId,role:d.role,grant:d.grant};
+    return d;
   })
   .handler(async ({ data, context }) => {
     const roles = await rolesOf(context.supabase, context.userId);
@@ -152,7 +152,7 @@ export const setUserRole = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string; role: string; grant: boolean }) => {
     z.object({userId:z.string().uuid(),role:z.string(),grant:z.boolean()}).parse(d);
     if (!isAssignableRole(d.role)) throw new Error("دور غير صالح");
-    return d;
+    return {userId:d.userId,role:d.role,grant:d.grant};
   })
   .handler(async ({ data, context }) => {
     const actorRoles = await rolesOf(context.supabase, context.userId);
