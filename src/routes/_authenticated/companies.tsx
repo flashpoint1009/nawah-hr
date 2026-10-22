@@ -6,6 +6,7 @@ import { Building2, Plus, Phone, CalendarClock, Check } from "lucide-react";
 import { toast } from "sonner";
 import { listCompaniesAndDemos, provisionCompanyAccount, assignCompanyPlan } from "@/lib/saas.functions";
 import { companyAccountSchema } from "@/lib/saas-rules";
+import { ALL_FEATURES, FEATURE_LABELS } from "@/lib/subscription-rules";
 import { useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, StatusBadge } from "@/components/hr/AppShell";
@@ -80,6 +81,10 @@ function CompaniesPage() {
         <p className="font-display text-3xl font-bold text-gold">{p.max_employees.toLocaleString("ar-EG")}</p>
         <p className="mt-1 font-semibold">{p.name}</p>
         <p className="mt-1 text-xs text-muted-foreground">حتى {p.max_employees.toLocaleString("ar-EG")} موظف نشط</p>
+        <ul className="mt-5 space-y-3 border-t pt-4 text-start text-sm">{ALL_FEATURES.map(feature => {
+          const included = p.features.includes(feature);
+          return <li key={feature} className={`flex items-start gap-2 ${included ? "text-foreground" : "text-muted-foreground"}`}><Check className={`mt-0.5 h-4 w-4 shrink-0 ${included ? "text-success" : "opacity-20"}`} /><span className={included ? "" : "line-through"}>{feature === "notifications" && p.max_employees === 25 ? "إشعارات لمدير الشركة فقط" : FEATURE_LABELS[feature]}</span></li>;
+        })}</ul>
       </article>)}</div>
       {data.companies.map(c=>{
         const sub = data.subscriptions.find(s=>s.tenant_id===c.id);

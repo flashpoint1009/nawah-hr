@@ -8,9 +8,9 @@ export function useEmployees() {
   return useQuery({
     queryKey: ["employees"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("*").order("employee_code");
+      const { data, error } = await supabase.from("profiles_access").select("*").order("employee_code");
       if (error) throw error;
-      return data;
+      return data as Profile[];
     },
   });
 }

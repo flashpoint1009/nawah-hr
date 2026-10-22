@@ -9,6 +9,8 @@ import { useMe } from "@/hooks/use-me";
 import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
 import { NotificationBell } from "./NotificationBell";
+import { useSubscription } from "@/hooks/use-subscription";
+import { routeFeature, FEATURE_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean };
 const MOBILE_TABS: NavItem[] = [
@@ -69,13 +71,17 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
 
 export function AppShell() {
   const { data: me } = useMe();
+  const subscription = useSubscription();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const requiredFeature = routeFeature(path);
+  const allowedPath = (path: string) => { const feature = routeFeature(path); return !feature || subscription.has(feature); };
   const navigate = useNavigate();
   const isPortal = useRouterState({ select: (s) => s.location.pathname === "/m" });
-  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin"))) })).filter((s) => s.items.length);
+  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && allowedPath(i.to)) })).filter((s) => s.items.length);
 
   return (
     <PayLockProvider>
-      <NotificationBell />
+      {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
           <div className="flex items-center gap-2.5 border-b border-sidebar-border px-5 py-5">
@@ -136,12 +142,14 @@ export function AppShell() {
             </header>
           )}
           <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-24 md:p-8 md:pb-8">
-            <Outlet />
+            {subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
+              <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{FEATURE_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
+            ) : <Outlet />}
           </main>
           {!isPortal && (
             <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
               <div className="flex">
-                {MOBILE_TABS.filter((t) => !t.hr || me?.isHr).map((t) => (
+                {MOBILE_TABS.filter((t) => (!t.hr || me?.isHr) && allowedPath(t.to)).map((t) => (
                   <Link
                     key={t.to}
                     to={t.to}
