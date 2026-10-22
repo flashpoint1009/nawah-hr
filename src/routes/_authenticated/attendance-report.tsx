@@ -7,26 +7,37 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { monthRange, rangeDays, type DateRange } from "@/lib/date-range";
 import { useEmployees, useSites, todayCairo } from "@/hooks/use-hr-data";
-import { dailySeries, matchesSearch, monthDays, reportCsv, summarizeMonth } from "@/lib/attendance-report";
+import { dailySeries, matchesSearch, reportCsv, summarizeRange } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
   staticData: { sitemap: false },
-  head: () => pageHead("التقرير الشهري للحضور | نواة", "نواة — التقرير الشهري للحضور لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
+  head: () => pageHead("تقرير الحضور | نواة", "نواة — تقرير الحضور لأي فترة من – إلى لإدارة الموارد البشرية والرواتب داخل الشركة."),
   component: AttendanceReport,
 });
 
 function AttendanceReport() {
   const { data: emps } = useEmployees();
   const { data: sites } = useSites();
-  const [ym, setYm] = useState(todayCairo().slice(0, 7));
+  const [range, setRange] = useState<DateRange>(() => ({ from: monthRange(todayCairo().slice(0, 7)).from, to: todayCairo() }));
   const [siteId, setSiteId] = useState("");
   const [q, setQ] = useState("");
 
   const rows = useQuery({
-    queryKey: ["attendance_month", ym],
-    queryFn: async () =>
-      (await supabase.from("hr_attendance").select("user_id,date,status,late_minutes,overtime_minutes").gte("date", `${ym}-01`).lte("date", `${ym}-31`)).data ?? [],
+    queryKey: ["attendance_range", range.from, range.to],
+    queryFn: async () => {
+      const out: { user_id: string; date: string; status: string; late_minutes: number; overtime_minutes: number }[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from("hr_attendance").select("id,user_id,date,status,late_minutes,overtime_minutes")
+          .gte("date", range.from).lte("date", range.to).order("id").range(from, from + 999);
+        if (error) throw error;
+        out.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return out;
+    },
   });
 
   const filtered = useMemo(
@@ -39,19 +50,19 @@ function AttendanceReport() {
   );
 
   const summaries = useMemo(
-    () => summarizeMonth(filtered, rows.data ?? [], ym, todayCairo()),
-    [filtered, rows.data, ym],
+    () => summarizeRange(filtered, rows.data ?? [], range, todayCairo()),
+    [filtered, rows.data, range],
   );
-  const series = useMemo(() => dailySeries(rows.data ?? [], ym), [rows.data, ym]);
+  const series = useMemo(() => dailySeries(rows.data ?? [], range), [rows.data, range]);
   const maxVal = Math.max(1, ...series.map((d) => Math.max(d.present, d.absent, d.leave)));
   const names = useMemo(() => new Map((emps ?? []).map((e) => [e.id, e.full_name ?? e.id])), [emps]);
-  const days = monthDays(ym);
+  const days = rangeDays(range);
 
   const download = () => {
     const blob = new Blob([reportCsv(names, summaries)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `attendance-${ym}.csv`;
+    a.download = `attendance-${range.from}_${range.to}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -59,11 +70,11 @@ function AttendanceReport() {
   return (
     <>
       <PageHeader
-        title="التقرير الشهري للحضور"
-        subtitle="تجميع الشهر لكل موظف مع مرشحات وتصدير"
+        title="تقرير الحضور"
+        subtitle="تجميع أي فترة من – إلى لكل موظف مع مرشحات وتصدير"
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Input type="month" value={ym} onChange={(e) => setYm(e.target.value)} className="w-40" />
+            <DateRangePicker value={range} onChange={setRange} />
             <select className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
               <option value="">كل المواقع</option>
               {(sites ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -75,7 +86,7 @@ function AttendanceReport() {
       />
 
       <Card className="mb-6 p-5">
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">منحنى الشهر — حاضر / غائب / إجازة</h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">منحنى الفترة — حاضر / غائب / إجازة</h2>
         <div className="flex h-40 items-end gap-[3px]" dir="ltr">
           {series.map((d) => (
             <div key={d.date} className="group relative flex flex-1 flex-col justify-end gap-[2px]" title={`${d.date}: حاضر ${d.present}، غائب ${d.absent}، إجازة ${d.leave}`}>
@@ -86,7 +97,7 @@ function AttendanceReport() {
           ))}
         </div>
         <div className="mt-2 flex justify-between text-[10px] text-muted-foreground" dir="ltr">
-          <span>1</span><span>{days.length}</span>
+          <span>{days[0]}</span><span>{days[days.length - 1]}</span>
         </div>
         <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-primary/80" /> حاضر</span>
