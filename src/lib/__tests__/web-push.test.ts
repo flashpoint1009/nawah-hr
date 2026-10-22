@@ -14,9 +14,16 @@ if (!globalThis.crypto?.subtle) {
   Object.defineProperty(globalThis, "crypto", { value: webcrypto });
 }
 
-const ECDH_P256: EcdhKeyDeriveParams = { name: "ECDH", namedCurve: "P-256" };
+const ECDH_KEY_GEN = { name: "ECDH", namedCurve: "P-256" } as const;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+/** Copies bytes into a fresh ArrayBuffer-backed view, the shape crypto calls expect. */
+function bufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(bytes.length);
+  out.set(bytes);
+  return out;
+}
 
 function joinBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
@@ -30,8 +37,14 @@ function joinBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  const imported = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, data));
+  const imported = await crypto.subtle.importKey(
+    "raw",
+    bufferSource(key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", imported, bufferSource(data)));
 }
 
 async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array<ArrayBuffer>> {
@@ -47,7 +60,7 @@ async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Pr
 
 /** A subscription written straight from RFC 8291/8188, independent of the engine. */
 async function makeSubscriber(): Promise<{ target: PushTarget; privateKey: CryptoKey }> {
-  const pair = await crypto.subtle.generateKey(ECDH_P256, true, ["deriveBits"]);
+  const pair = (await crypto.subtle.generateKey(ECDH_KEY_GEN, true, ["deriveBits"])) as CryptoKeyPair;
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   const authSecret = crypto.getRandomValues(new Uint8Array(16));
   return {
@@ -64,32 +77,38 @@ async function makeSubscriber(): Promise<{ target: PushTarget; privateKey: Crypt
 async function decryptPushPayload(target: PushTarget, privateKey: CryptoKey, body: Uint8Array): Promise<string> {
   const bytes = new Uint8Array(body);
   const salt = bytes.slice(0, 16);
-  const senderPublic = bytes.slice(21, 21 + bytes[20]);
-  const ciphertext = bytes.slice(21 + bytes[20]);
+  const senderPublic = bytes.slice(21, 21 + (bytes[20] ?? 0));
+  const ciphertext = bytes.slice(21 + (bytes[20] ?? 0));
 
   const subscriberPublic = b64urlToBytes(target.p256dh);
   const authSecret = b64urlToBytes(target.auth);
-  const senderKey = await crypto.subtle.importKey("raw", senderPublic, ECDH_P256, false, []);
+  const senderKey = await crypto.subtle.importKey("raw", bufferSource(senderPublic), "ECDH", false, []);
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: senderKey }, privateKey, 256),
   );
 
   const secret = await hkdfExpand(
-    await hmac(authSecret, shared),
-    joinBytes(encoder.encode("WebPush: info\u0000"), subscriberPublic, senderPublic),
+    await hmac(bufferSource(authSecret), bufferSource(shared)),
+    joinBytes(encoder.encode("WebPush: info\u0000"), bufferSource(subscriberPublic), bufferSource(senderPublic)),
     32,
   );
-  const prk = await hmac(salt, secret);
+  const prk = await hmac(bufferSource(salt), bufferSource(secret));
   const contentKey = await hkdfExpand(prk, encoder.encode("Content-Encoding: aes128gcm\u0000"), 16);
   const nonce = await hkdfExpand(prk, encoder.encode("Content-Encoding: nonce\u0000"), 12);
 
-  const aesKey = await crypto.subtle.importKey("raw", contentKey, "AES-GCM", false, ["decrypt"]);
-  const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: nonce }, aesKey, ciphertext));
+  const aesKey = await crypto.subtle.importKey("raw", bufferSource(contentKey), "AES-GCM", false, ["decrypt"]);
+  const plain = new Uint8Array(
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: bufferSource(nonce) }, aesKey, bufferSource(ciphertext)),
+  );
   return decoder.decode(plain.subarray(0, plain.length - 1)); // drop the record delimiter
 }
 
 async function makeVapidKeys(): Promise<VapidKeys> {
-  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const pair = (await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   const privateJwk = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey & { d: string };
   return { publicKey: bytesToB64url(raw), privateKey: privateJwk.d, subject: "mailto:owner@example.com" };
@@ -140,7 +159,7 @@ describe("vapid authorisation", () => {
     expect(publicKey).toBe(keys.publicKey);
     expect(publicKey).toHaveLength(87);
 
-    const [headerB64, claimsB64, signatureB64] = token.split(".");
+    const [headerB64 = "", claimsB64 = "", signatureB64 = ""] = token.split(".");
     const raw = b64urlToBytes(publicKey);
     const jwk = {
       kty: "EC",
@@ -155,12 +174,12 @@ describe("vapid authorisation", () => {
     const valid = await crypto.subtle.verify(
       { name: "ECDSA", hash: "SHA-256" },
       verifyKey,
-      b64urlToBytes(signatureB64),
+      bufferSource(b64urlToBytes(signatureB64)),
       encoder.encode(`${headerB64}.${claimsB64}`),
     );
     expect(valid).toBe(true);
 
-    const claims = JSON.parse(decoder.decode(b64urlToBytes(claimsB64))) as {
+    const claims = JSON.parse(decoder.decode(bufferSource(b64urlToBytes(claimsB64)))) as {
       aud: string;
       exp: number;
       sub: string;
