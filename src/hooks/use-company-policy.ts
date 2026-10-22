@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizePolicy } from "@/lib/company-policy";
@@ -12,5 +13,6 @@ export function useCompanyPolicy() {
       return data;
     },
   });
-  return { ...q, policy: normalizePolicy(q.data), saved: !!q.data };
+  const policy = useMemo(() => normalizePolicy(q.data), [q.data]);
+  return { ...q, policy, saved: !!q.data };
 }

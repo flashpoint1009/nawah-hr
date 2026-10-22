@@ -66,6 +66,7 @@ function MobilePortal() {
     refetchInterval: 60_000,
   });
 
+  const { policy } = useCompanyPolicy();
   const shifts = useQuery({
     queryKey: ["hr_shifts"],
     queryFn: async () => (await supabase.from("hr_shifts").select("*")).data ?? [],
