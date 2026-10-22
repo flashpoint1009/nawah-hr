@@ -84,9 +84,9 @@ async function decryptPushPayload(target: PushTarget, privateKey: CryptoKey, bod
 
 async function makeVapidKeys(): Promise<VapidKeys> {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  const publicJwk = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey & { x: string; y: string };
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   const privateJwk = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey & { d: string };
-  return { publicKey: `${publicJwk.x}${publicJwk.y}`, privateKey: privateJwk.d, subject: "mailto:owner@example.com" };
+  return { publicKey: bytesToB64url(raw), privateKey: privateJwk.d, subject: "mailto:owner@example.com" };
 }
 
 describe("web push encryption", () => {
@@ -125,13 +125,15 @@ describe("vapid authorisation", () => {
     expect(match).not.toBeNull();
     const [, token, publicKey] = match as unknown as [string, string, string];
     expect(publicKey).toBe(keys.publicKey);
+    expect(publicKey).toHaveLength(87);
 
     const [headerB64, claimsB64, signatureB64] = token.split(".");
+    const raw = b64urlToBytes(publicKey);
     const jwk = {
       kty: "EC",
       crv: "P-256",
-      x: publicKey.slice(0, 43),
-      y: publicKey.slice(43, 86),
+      x: bytesToB64url(raw.slice(1, 33)),
+      y: bytesToB64url(raw.slice(33, 65)),
       ext: true,
     } as JsonWebKey;
     const verifyKey = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, [

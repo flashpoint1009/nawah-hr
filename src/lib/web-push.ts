@@ -108,11 +108,12 @@ export async function encryptPushPayload(target: PushTarget, payload: string): P
 }
 
 function importVapidPrivateKey(keys: VapidKeys): Promise<CryptoKey> {
+  const raw = b64urlToBytes(keys.publicKey);
   const jwk: JsonWebKey = {
     kty: "EC",
     crv: "P-256",
-    x: keys.publicKey.slice(0, 43),
-    y: keys.publicKey.slice(43, 86),
+    x: bytesToB64url(raw.slice(1, 33)),
+    y: bytesToB64url(raw.slice(33, 65)),
     d: keys.privateKey,
     ext: true,
   };
