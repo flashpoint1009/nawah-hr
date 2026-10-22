@@ -23,15 +23,35 @@ export const listCompaniesAndDemos = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth]).handler(async ({ context }) => {
     await authorize(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [companies, demos, admins] = await Promise.all([
+    const [companies, demos, admins, plans, subscriptions, counts] = await Promise.all([
       supabaseAdmin.from("tenants").select("*").order("created_at", {ascending:false}),
       supabaseAdmin.from("demo_requests").select("*").order("created_at", {ascending:false}).limit(200),
       supabaseAdmin.from("user_roles").select("user_id,role").in("role",["company_admin","hr_manager"]),
+      supabaseAdmin.from("subscription_plans").select("*").order("sort"),
+      supabaseAdmin.from("tenant_subscriptions").select("tenant_id,plan_id,status,starts_at"),
+      supabaseAdmin.from("profiles").select("tenant_id").eq("is_active", true),
     ]);
-    if (companies.error || demos.error || admins.error) throw new Error("تعذّر تحميل الشركات والطلبات");
+    if (companies.error || demos.error || admins.error || plans.error || subscriptions.error || counts.error) throw new Error("تعذّر تحميل الشركات والطلبات");
     const ids = (admins.data ?? []).map(r => r.user_id);
     const profiles = ids.length ? await supabaseAdmin.from("profiles").select("id,tenant_id,full_name,personal_email").in("id",ids) : {data:[]};
-    return { companies: companies.data ?? [], demos: demos.data ?? [], administrators: (profiles.data ?? []).map(p => ({...p,roles: (admins.data ?? []).filter(r=>r.user_id===p.id).map(r=>r.role)})) };
+    const employeeCounts: Record<string, number> = {};
+    for (const row of counts.data ?? []) employeeCounts[row.tenant_id] = (employeeCounts[row.tenant_id] ?? 0) + 1;
+    return { companies: companies.data ?? [], demos: demos.data ?? [], administrators: (profiles.data ?? []).map(p => ({...p,roles: (admins.data ?? []).filter(r=>r.user_id===p.id).map(r=>r.role)})), plans: plans.data ?? [], subscriptions: subscriptions.data ?? [], employeeCounts };
+  });
+export const assignCompanyPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ tenant_id: z.string().uuid(), plan_id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await authorize(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: plan, error: planError } = await supabaseAdmin.from("subscription_plans").select("id,max_employees").eq("id", data.plan_id).single();
+    if (planError || !plan) throw new Error("الباقة غير موجودة");
+    const { count } = await supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }).eq("tenant_id", data.tenant_id).eq("is_active", true);
+    if ((count ?? 0) > plan.max_employees) throw new Error(`عدد موظفي الشركة (${count}) يتجاوز حد الباقة (${plan.max_employees})`);
+    const { error } = await supabaseAdmin.from("tenant_subscriptions").upsert({ tenant_id: data.tenant_id, plan_id: data.plan_id, status: "active" }, { onConflict: "tenant_id" });
+    if (error) throw new Error("تعذّر ربط الباقة بالشركة");
+    await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: data.tenant_id, actor_id: context.userId, table_name: "tenant_subscriptions", row_id: data.tenant_id, action: "assign_plan", new_data: { plan_id: data.plan_id } });
+    return { ok: true };
   });
 export const provisionCompanyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator((input: unknown) => companyAccountSchema.parse(input))
