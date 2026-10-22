@@ -25,3 +25,7 @@
 - [ ] Leave / permissions / requests
 - [ ] Payroll runs, social insurance 148/2019, income tax, payslips
 - [ ] Employee file editing, import, reports, audit
+
+## Mawared reference study
+- [x] Compare the ten uploaded screenshots with the current project and deliver a preliminary report and phased development proposal (no application changes).
+- [ ] Review the forthcoming video and refine the report and plan — awaiting the user's upload.
