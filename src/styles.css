@@ -59,7 +59,7 @@
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   /* light slate canvas — easy on the eye for long data tables */
   --background: oklch(0.972 0.004 247);
   --foreground: oklch(0.25 0.02 260);
@@ -102,7 +102,7 @@
   --sidebar-ring: oklch(0.72 0.14 80);
 
   --gradient-hero: linear-gradient(150deg, oklch(0.24 0.02 260) 0%, oklch(0.3 0.025 260) 60%, oklch(0.36 0.03 258) 100%);
-  --shadow-card: 0 1px 2px oklch(0.3 0.025 260 / 6%), 0 4px 16px -6px oklch(0.3 0.025 260 / 10%);
+  --shadow-card: 0 1px 2px oklch(0.3 0.025 260 / 5%), 0 8px 24px -10px oklch(0.3 0.025 260 / 12%);
   --shadow-gold: 0 8px 24px -10px oklch(0.72 0.14 80 / 55%);
 }
 
