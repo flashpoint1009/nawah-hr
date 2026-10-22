@@ -65,7 +65,7 @@ export function EmployeeDocuments({ userId, tenantId, canEdit, uploaderId }: { u
 
   const open = async (path: string) => {
     const { data, error } = await supabase.storage.from("hr-documents").createSignedUrl(path, 300);
-    if (error || !data) return toast.error(error?.message ?? "تعذر فتح الملف");
+    if (error || !data) { toast.error(error?.message ?? "تعذر فتح الملف"); return; }
     window.open(data.signedUrl, "_blank", "noopener");
   };
 
