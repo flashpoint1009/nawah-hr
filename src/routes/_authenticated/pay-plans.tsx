@@ -310,7 +310,7 @@ function PayPlansPage() {
   );
 }
 
-function NumField({ label, value, onChange, step = 1, raw }: { label: string; value: number | ""; onChange: (v: number | "") => void; step?: number; raw?: boolean }) {
+function NumField({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
     <div className="space-y-1.5">
       <Label className="text-xs">{label}</Label>
@@ -318,10 +318,7 @@ function NumField({ label, value, onChange, step = 1, raw }: { label: string; va
         type="number"
         step={step}
         value={value}
-        onChange={(e) => {
-          const v = e.target.value;
-          onChange(raw && v === "" ? "" : Number(v));
-        }}
+        onChange={(e) => onChange(Number(e.target.value) || 0)}
       />
     </div>
   );
