@@ -43,6 +43,13 @@
       "when": 1792643027555,
       "tag": "0005_create_hr_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792645520848,
+      "tag": "0006_annual_leave_accrual_rules",
+      "breakpoints": true
     }
   ]
 }
