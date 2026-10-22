@@ -676,6 +676,7 @@ export type Database = {
           id: string
           is_read: boolean
           kind: string
+          pushed_at: string | null
           recipient_id: string | null
           ref_user_id: string | null
           tenant_id: string
@@ -688,6 +689,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           kind: string
+          pushed_at?: string | null
           recipient_id?: string | null
           ref_user_id?: string | null
           tenant_id: string
@@ -700,6 +702,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           kind?: string
+          pushed_at?: string | null
           recipient_id?: string | null
           ref_user_id?: string | null
           tenant_id?: string
@@ -1266,6 +1269,54 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          tenant_id: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          tenant_id: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          tenant_id?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

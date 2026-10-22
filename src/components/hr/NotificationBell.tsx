@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Volume2, VolumeX } from "lucide-react";
+import { Bell, Smartphone, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { disablePush, enablePush, readPushState, type PushState } from "@/lib/push-client";
 
 type Notif = { id: string; title: string; body: string | null; is_read: boolean; created_at: string };
 
@@ -33,6 +34,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
+  const [pushState, setPushState] = useState<PushState>("off");
 
   useEffect(() => {
     const m = localStorage.getItem("nawah-notif-muted") === "1";
@@ -59,6 +61,10 @@ export function NotificationBell() {
     return () => { supabase.removeChannel(ch); };
   }, []);
 
+  useEffect(() => {
+    void readPushState().then(setPushState);
+  }, []);
+
   const unread = items.filter((n) => !n.is_read).length;
 
   const toggleMute = () => {
@@ -74,6 +80,25 @@ export function NotificationBell() {
     if (!ids.length) return;
     setItems((cur) => cur.map((n) => ({ ...n, is_read: true })));
     await supabase.from("hr_notifications").update({ is_read: true }).in("id", ids);
+  };
+
+  const togglePush = async () => {
+    if (pushState === "on") {
+      await disablePush();
+      setPushState("off");
+      toast("تم إيقاف التنبيهات على الموبايل");
+      return;
+    }
+    const result = await enablePush();
+    if (result === "on") {
+      setPushState("on");
+      toast("التنبيهات توصل حتى والموبايل مقفول");
+    } else if (result === "denied") {
+      setPushState("blocked");
+      toast("السماح بالإشعارات مرفوض من إعدادات المتصفح");
+    } else {
+      toast("متصفحك لا يدعم التنبيهات على الموبايل");
+    }
   };
 
   return (
@@ -98,6 +123,14 @@ export function NotificationBell() {
               <button onClick={toggleMute} className="flex items-center gap-1 text-muted-foreground hover:text-foreground" aria-label="الصوت">
                 {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-gold" />}
                 {muted ? "صامت" : "بصوت"}
+              </button>
+              <button
+                onClick={togglePush}
+                aria-label="تنبيهات الموبايل"
+                className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+              >
+                <Smartphone className={`h-4 w-4 ${pushState === "on" ? "text-gold" : ""}`} />
+                {pushState === "on" ? "تنبيهات الموبايل مفعّلة" : pushState === "blocked" ? "أذن بالإشعارات من المتصفح" : "فعّل تنبيهات الموبايل"}
               </button>
               <button onClick={markAll} className="text-gold hover:underline">تعليم الكل كمقروء</button>
             </div>

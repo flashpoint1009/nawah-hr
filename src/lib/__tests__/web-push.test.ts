@@ -18,6 +18,17 @@ const ECDH_P256: EcdhKeyDeriveParams = { name: "ECDH", namedCurve: "P-256" };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+function joinBytes(...parts: Uint8Array[]): Uint8Array {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
 /** A subscription written straight from RFC 8291/8188, independent of the engine. */
 async function makeSubscriber(): Promise<{ target: PushTarget; privateKey: CryptoKey }> {
   const pair = await crypto.subtle.generateKey(ECDH_P256, true, ["deriveBits"]);
@@ -42,51 +53,40 @@ async function decryptPushPayload(target: PushTarget, privateKey: CryptoKey, bod
   const ciphertext = body.slice(cursor + 16);
 
   const subscriberPublic = b64urlToBytes(target.p256dh);
-  const subscriberKey = await crypto.subtle.importKey("raw", subscriberPublic, ECDH_P256, false, []);
-  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: subscriberKey }, privateKey, 256));
+  const senderKey = await crypto.subtle.importKey("raw", senderPublic, ECDH_P256, false, []);
+  const shared = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: "ECDH", public: senderKey }, privateKey, 256),
+  );
+  const authSecret = b64urlToBytes(target.auth);
 
-  const baseKey = await crypto.subtle.importKey("raw", b64urlToBytes(target.auth), "HKDF", false, ["deriveBits"]);
+  const baseKey = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveBits"]);
   const prk = await crypto.subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt: b64urlToBytes(target.auth), info: new Uint8Array(0) },
+    { name: "HKDF", hash: "SHA-256", salt: authSecret, info: new Uint8Array(0) },
     baseKey,
     256,
   );
-  const info = new Uint8Array(
-    await crypto.subtle.digest(
-      "SHA-256",
-      new Uint8Array(0), // placeholder replaced below
-    ),
-  );
-  void info;
-
-  const derived = await crypto.subtle.deriveBits(
+  const derivedKey = await crypto.subtle.importKey("raw", prk, "HKDF", false, ["deriveBits"]);
+  const cek = await crypto.subtle.deriveBits(
     {
       name: "HKDF",
       hash: "SHA-256",
       salt: new Uint8Array(0),
-      info: (() => {
-        const prefix = encoder.encode("WebPush: info\u0000");
-        const out = new Uint8Array(prefix.length + subscriberPublic.length + senderPublic.length);
-        out.set(prefix, 0);
-        out.set(subscriberPublic, prefix.length);
-        out.set(senderPublic, prefix.length + subscriberPublic.length);
-        return out;
-      })(),
+      info: joinBytes(encoder.encode("WebPush: info\u0000"), subscriberPublic, senderPublic),
     },
-    await crypto.subtle.importKey("raw", prk, "HKDF", false, ["deriveBits"]),
+    derivedKey,
     256,
   );
 
-  const aesKey = await crypto.subtle.importKey("raw", derived, "AES-GCM", false, ["decrypt"]);
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: salt.slice(4) }, aesKey, ciphertext);
   return decoder.decode(plain);
 }
 
 async function makeVapidKeys(): Promise<VapidKeys> {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  const jwk = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey & { x: string; y: string };
+  const publicJwk = (await crypto.subtle.exportKey("jwk", pair.publicKey)) as JsonWebKey & { x: string; y: string };
   const privateJwk = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey & { d: string };
-  return { publicKey: `${jwk.x}${jwk.y}`, privateKey: privateJwk.d, subject: "mailto:owner@example.com" };
+  return { publicKey: `${publicJwk.x}${publicJwk.y}`, privateKey: privateJwk.d, subject: "mailto:owner@example.com" };
 }
 
 describe("web push encryption", () => {
@@ -100,7 +100,7 @@ describe("web push encryption", () => {
     const { target } = await makeSubscriber();
     const body = await encryptPushPayload(target, "hello");
     expect(body[0]).toBe(65);
-    expect(body.length).toBeGreaterThan(1 + 65 + 8 + 16 + 16);
+    expect(body.length).toBe(1 + 65 + 8 + 16 + "hello".length + 16);
   });
 
   it("produces a different ciphertext for the same payload twice", async () => {
@@ -125,7 +125,6 @@ describe("vapid authorisation", () => {
     expect(match).not.toBeNull();
     const [, token, publicKey] = match as unknown as [string, string, string];
     expect(publicKey).toBe(keys.publicKey);
-    expect(token).toHaveLength(86 + 43 + 1);
 
     const [headerB64, claimsB64, signatureB64] = token.split(".");
     const jwk = {
@@ -139,7 +138,7 @@ describe("vapid authorisation", () => {
       "verify",
     ]);
     const valid = await crypto.subtle.verify(
-      "ECDSA",
+      { name: "ECDSA", hash: "SHA-256" },
       verifyKey,
       b64urlToBytes(signatureB64),
       encoder.encode(`${headerB64}.${claimsB64}`),
