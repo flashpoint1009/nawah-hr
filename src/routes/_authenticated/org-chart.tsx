@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronDown, ChevronLeft, Minus, Plus, Printer } from "lucide-react";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useEmployees, type Profile } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/org-chart")({
-  head: () => ({ meta: [{ title: "الهيكل التنظيمي | نواة" }] }),
+  head: () => pageHead("الهيكل التنظيمي | نواة", "نواة — الهيكل التنظيمي لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: OrgChart,
 });
 

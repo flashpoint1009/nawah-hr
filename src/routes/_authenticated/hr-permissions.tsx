@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/hr-permissions")({
-  head: () => ({ meta: [{ title: "صلاحيات الموارد البشرية | نواة" }] }),
+  head: () => pageHead("صلاحيات الموارد البشرية | نواة", "نواة — صلاحيات الموارد البشرية لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: HrPermissionsPage,
 });
 

@@ -1,9 +1,10 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { EGYPT_2026_STATUTORY as S, EGYPT_TAX_BRACKETS } from "@/lib/egypt-statutory";
 
 export const Route = createFileRoute("/_authenticated/statutory")({
-  head: () => ({ meta: [{ title: "الشرائح القانونية | نواة" }] }),
+  head: () => pageHead("الشرائح القانونية | نواة", "نواة — الشرائح القانونية لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Statutory,
 });
 

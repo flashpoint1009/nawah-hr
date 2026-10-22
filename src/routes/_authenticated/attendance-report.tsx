@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { useEmployees, useSites, todayCairo } from "@/hooks/use-hr-data";
 import { dailySeries, matchesSearch, monthDays, reportCsv, summarizeMonth } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
-  head: () => ({ meta: [{ title: "التقرير الشهري للحضور | نواة" }] }),
+  head: () => pageHead("التقرير الشهري للحضور | نواة", "نواة — التقرير الشهري للحضور لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: AttendanceReport,
 });
 

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Card, PageHeader } from "@/components/hr/AppShell";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 
 export const Route = createFileRoute("/_authenticated/holidays")({
-  head: () => ({ meta: [{ title: "العطلات الرسمية | نواة" }] }),
+  head: () => pageHead("العطلات الرسمية | نواة", "نواة — العطلات الرسمية لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Holidays,
 });
 

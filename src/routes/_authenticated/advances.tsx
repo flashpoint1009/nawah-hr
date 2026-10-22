@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import { useNameOf } from "@/hooks/use-hr-data";
 import { buildInstallments } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/advances")({
-  head: () => ({ meta: [{ title: "السلف والأقساط | نواة" }] }),
+  head: () => pageHead("السلف والأقساط | نواة", "نواة — السلف والأقساط لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Advances,
 });
 

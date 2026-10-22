@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import { useEmployees, useNameOf, usePayPlans } from "@/hooks/use-hr-data";
 import { computePayrollEntry } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
-  head: () => ({ meta: [{ title: "مسير الرواتب | نواة" }] }),
+  head: () => pageHead("مسير الرواتب | نواة", "نواة — مسير الرواتب لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Payroll,
 });
 

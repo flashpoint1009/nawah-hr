@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import {
 } from "@/lib/biometric-import";
 
 export const Route = createFileRoute("/_authenticated/attendance-import")({
-  head: () => ({ meta: [{ title: "استيراد البصمة | نواة", name: "description", content: "استيراد سجلات أجهزة البصمة من Excel مع مطابقة الأكواد وكشف المكرر" }] }),
+  head: () => pageHead("استيراد البصمة | نواة", "استيراد سجلات أجهزة البصمة من Excel مع مطابقة الأكواد وكشف المكرر"),
   component: ImportPage,
 });
 

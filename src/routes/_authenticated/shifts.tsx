@@ -1,10 +1,11 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { EntityTable } from "@/components/hr/EntityTable";
 
 const t = (v: unknown) => (v ? String(v).slice(0, 5) : "—");
 
 export const Route = createFileRoute("/_authenticated/shifts")({
-  head: () => ({ meta: [{ title: "الورديات | نواة" }] }),
+  head: () => pageHead("الورديات | نواة", "نواة — الورديات لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: () => (
     <EntityTable
       table="hr_shifts"

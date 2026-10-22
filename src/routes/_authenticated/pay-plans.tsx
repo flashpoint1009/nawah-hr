@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ import {
 import type { PayPlanItem } from "@/lib/pay-plan-rules";
 
 export const Route = createFileRoute("/_authenticated/pay-plans")({
-  head: () => ({ meta: [{ title: "خطط الأجور | نواة", name: "description", content: "معالج خطط الأجور بخمس خطوات مع معاينة لحظية للحسابات" }] }),
+  head: () => pageHead("خطط الأجور | نواة", "معالج خطط الأجور بخمس خطوات مع معاينة لحظية للحسابات"),
   component: PayPlansPage,
 });
 

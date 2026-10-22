@@ -1,10 +1,11 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { EntityTable } from "@/components/hr/EntityTable";
 
 export const Route = createFileRoute("/_authenticated/departments")({
-  head: () => ({ meta: [{ title: "الأقسام | نواة" }] }),
+  head: () => pageHead("الأقسام | نواة", "نواة — الأقسام لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Departments,
 });
 

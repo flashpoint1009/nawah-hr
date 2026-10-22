@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -12,7 +13,7 @@ import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { liveBoard, matchesSearch } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "مركز القيادة | نواة" }] }),
+  head: () => pageHead("مركز القيادة | نواة", "نواة — مركز القيادة لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Dashboard,
 });
 

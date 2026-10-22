@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { useNameOf, useSites } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/devices")({
-  head: () => ({ meta: [{ title: "الأجهزة | نواة", name: "description", content: "اعتماد أجهزة تسجيل الحضور وإدارة أجهزة البصمة بالفروع" }] }),
+  head: () => pageHead("الأجهزة | نواة", "اعتماد أجهزة تسجيل الحضور وإدارة أجهزة البصمة بالفروع"),
   component: Devices,
 });
 

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import { useNameOf } from "@/hooks/use-hr-data";
 import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
 
 export const Route = createFileRoute("/_authenticated/inbox")({
-  head: () => ({ meta: [{ title: "صندوق الطلبات | نواة" }] }),
+  head: () => pageHead("صندوق الطلبات | نواة", "نواة — صندوق الطلبات لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: InboxPage,
 });
 
