@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader, StatusBadge } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
@@ -230,18 +231,17 @@ function NewRequest() {
             {subscription.has("clearance") && <option value="clearance">إخلاء طرف</option>}
           </select>
         </div>
-        {kind !== "advance" && (
+        {kind !== "advance" && (isLeave ? (
           <div className="space-y-1.5">
-            <Label>{kind === "clearance" ? "آخر يوم عمل" : isLeave ? "من" : "التاريخ"}</Label>
+            <Label>الفترة (من – إلى)</Label>
+            <DateRangePicker presets={false} align="start" className="w-full" value={f["start"] ? { from: f["start"], to: f["end"] || f["start"] } : null} onChange={(r) => setF((p) => ({ ...p, start: r.from, end: r.to }))} />
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label>{kind === "clearance" ? "آخر يوم عمل" : "التاريخ"}</Label>
             <Input type="date" required value={f["start"] ?? ""} onChange={set("start")} />
           </div>
-        )}
-        {isLeave && (
-          <div className="space-y-1.5">
-            <Label>إلى</Label>
-            <Input type="date" value={f["end"] ?? ""} onChange={set("end")} />
-          </div>
-        )}
+        ))}
         {(kind === "overtime" || kind === "permission") && (
           <div className="space-y-1.5"><Label>المدة (دقيقة)</Label><Input type="number" min={1} required value={f["minutes"] ?? ""} onChange={set("minutes")} /></div>
         )}
