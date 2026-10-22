@@ -58,7 +58,7 @@ function Dossier() {
         national_id: nul("national_id"), phone: nul("phone"), personal_email: nul("personal_email"),
         military_status: nul("military_status"), social_status: nul("social_status"), religion: nul("religion"), education: nul("education"),
         department_id: nul("department_id"), site_id: nul("site_id"), shift_id: nul("shift_id"), manager_id: nul("manager_id"),
-        ...(payroll ? { pay_plan_id: nul("pay_plan_id"), pay_basis: f["pay_basis"] || "attendance", insurance_number: nul("insurance_number") } : {}),
+        ...(payroll ? { pay_plan_id: nul("pay_plan_id"), pay_basis: f["pay_basis"] || "attendance", insurance_number: nul("insurance_number"), bank_account: nul("bank_account") } : {}),
         ...extra,
       };
       if (unlocked && payroll) Object.assign(patch, { base_salary: num("base_salary"), non_taxable_salary: num("non_taxable_salary"), insurance_wage: num("insurance_wage") });
@@ -144,6 +144,7 @@ function Dossier() {
           </TabsContent>
           {payroll && <TabsContent value="insurance" className="grid gap-4 sm:grid-cols-3">
             {input("insurance_number", "الرقم التأميني")}
+            {input("bank_account", "رقم الحساب البنكي (فارغ = صرف نقدي)")}
             {money("insurance_wage", "الأجر التأميني")}
             <div className="space-y-1.5"><Label>الأجر بعد الحدود (2,700 – 16,700)</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={ins.boundedWage} /></div></div>
             <div className="space-y-1.5"><Label>حصة الموظف 11%</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={ins.employeeShare} /></div></div>
