@@ -89,7 +89,7 @@ function AttendanceReport() {
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground">منحنى الفترة — حاضر / غائب / إجازة</h2>
         <div className="flex h-40 items-end gap-[3px]" dir="ltr">
           {series.map((d) => (
-            <div key={d.date} className="group relative flex flex-1 flex-col justify-end gap-[2px]" title={`${d.date}: حاضر ${d.present}، غائب ${d.absent}، إجازة ${d.leave}`}>
+            <div key={d.date} className="group relative flex h-full flex-1 flex-col justify-end gap-[2px]" title={`${d.date}: حاضر ${d.present}، غائب ${d.absent}، إجازة ${d.leave}`}>
               <div className="w-full rounded-sm bg-primary/80" style={{ height: `${(d.present / maxVal) * 100}%` }} />
               <div className="w-full rounded-sm bg-destructive/70" style={{ height: `${(d.absent / maxVal) * 100}%` }} />
               <div className="w-full rounded-sm bg-gold/80" style={{ height: `${(d.leave / maxVal) * 100}%` }} />
