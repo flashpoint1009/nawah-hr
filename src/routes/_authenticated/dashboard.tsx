@@ -26,7 +26,7 @@ function Dashboard() {
     queryKey: ["kpis", today],
     queryFn: async () => {
       const [att, lv, rq, adv, clr, notif] = await Promise.all([
-        supabase.from("hr_attendance").select("user_id,status").eq("date", today),
+        supabase.from("hr_attendance").select("user_id,date,status,late_minutes,overtime_minutes").eq("date", today),
         supabase.from("hr_leave_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
         supabase.from("hr_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
         supabase.from("hr_advances").select("id", { count: "exact", head: true }).eq("status", "pending"),
