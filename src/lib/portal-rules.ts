@@ -1,6 +1,6 @@
 /** Pure rules for the phone portal (employee & manager views) — no React/DB imports. */
 
-import { annualEntitlement, CASUAL_MAX_PER_YEAR } from "./leave-rules";
+import { annualAccrued, CASUAL_MAX_PER_YEAR } from "./leave-rules";
 import { monthDays, isWeekend } from "./attendance-report";
 
 export type PortalAttendance = {
@@ -61,19 +61,20 @@ export type LeaveBalances = {
   sick: { used: number };
 };
 
-/** Leave balances for the portal cards: annual by tenure, casual capped at 6/year, sick counted. */
+/** Leave balances for the portal cards: annual accrues 1.75/month cumulatively (may go negative), casual capped at 6/year, sick counted. */
 export function leaveBalances(hireDate: string, leaves: PortalLeave[], today: string): LeaveBalances {
   const year = today.slice(0, 4);
-  const approved = leaves.filter((l) => l.status === "approved" && l.start_date.startsWith(year));
-  const sum = (type: string, field: "days" | "paid_days") =>
-    approved.filter((l) => l.leave_type === type).reduce((s, l) => s + l[field], 0);
-  const annualTotal = annualEntitlement(hireDate, today);
-  const annualUsed = sum("annual", "paid_days");
-  const casualUsed = sum("casual", "days");
+  const approved = leaves.filter((l) => l.status === "approved");
+  const thisYear = approved.filter((l) => l.start_date.startsWith(year));
+  const sum = (rows: PortalLeave[], type: string, field: "days" | "paid_days") =>
+    rows.filter((l) => l.leave_type === type).reduce((s, l) => s + l[field], 0);
+  const annualTotal = annualAccrued(hireDate, today);
+  const annualUsed = sum(approved, "annual", "paid_days"); // cumulative, like the accrual
+  const casualUsed = sum(thisYear, "casual", "days");
   return {
-    annual: { total: annualTotal, used: annualUsed, remaining: Math.max(0, annualTotal - annualUsed) },
+    annual: { total: annualTotal, used: annualUsed, remaining: annualTotal - annualUsed },
     casual: { total: CASUAL_MAX_PER_YEAR, used: casualUsed, remaining: Math.max(0, CASUAL_MAX_PER_YEAR - casualUsed) },
-    sick: { used: sum("sick", "days") },
+    sick: { used: sum(thisYear, "sick", "days") },
   };
 }
 
