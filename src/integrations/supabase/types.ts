@@ -45,6 +45,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "account_provisioning_provisioned_by_fkey"
+            columns: ["provisioned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "account_provisioning_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
@@ -81,6 +88,13 @@ export type Database = {
             columns: ["locked_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_month_locks_locked_by_fkey"
+            columns: ["locked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
           {
@@ -219,6 +233,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "hr_advances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
         ]
       }
       hr_attendance: {
@@ -297,6 +318,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "hr_attendance_edited_by_fkey"
+            columns: ["edited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "hr_attendance_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
@@ -308,6 +336,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_attendance_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
         ]
@@ -391,6 +426,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "hr_clearance_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
         ]
       }
       hr_clearance_steps: {
@@ -430,6 +472,13 @@ export type Database = {
             columns: ["decided_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_clearance_steps_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
           {
@@ -580,6 +629,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "hr_forgotten_punches_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "hr_forgotten_punches_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
@@ -591,6 +647,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_forgotten_punches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
         ]
@@ -653,6 +716,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "hr_leave_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "hr_leave_requests_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
@@ -664,6 +734,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_leave_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
         ]
@@ -717,10 +794,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "hr_notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "hr_notifications_ref_user_id_fkey"
             columns: ["ref_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_notifications_ref_user_id_fkey"
+            columns: ["ref_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
           {
@@ -899,6 +990,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "hr_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "hr_requests_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
@@ -910,6 +1008,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
         ]
@@ -1081,6 +1186,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "payroll_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
         ]
       }
       payroll_runs: {
@@ -1126,6 +1238,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
           {
@@ -1244,6 +1363,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "profiles_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "profiles_pay_plan_id_fkey"
             columns: ["pay_plan_id"]
             isOneToOne: false
@@ -1319,6 +1445,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
         ]
       }
       registered_devices: {
@@ -1367,11 +1500,19 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "registered_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
         ]
       }
       subscription_plans: {
         Row: {
           created_at: string
+          features: string[]
           id: string
           max_employees: number
           name: string
@@ -1379,6 +1520,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          features?: string[]
           id?: string
           max_employees: number
           name: string
@@ -1386,6 +1528,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          features?: string[]
           id?: string
           max_employees?: number
           name?: string
@@ -1476,9 +1619,152 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      profiles_access: {
+        Row: {
+          base_salary: number | null
+          created_at: string | null
+          department_id: string | null
+          department_name: string | null
+          education: string | null
+          employee_code: string | null
+          full_name: string | null
+          hire_date: string | null
+          hr_file_pending: boolean | null
+          hr_hidden: boolean | null
+          id: string | null
+          insurance_number: string | null
+          insurance_wage: number | null
+          is_active: boolean | null
+          job_title: string | null
+          manager_id: string | null
+          military_status: string | null
+          national_id: string | null
+          non_taxable_salary: number | null
+          pay_basis: string | null
+          pay_plan_id: string | null
+          personal_email: string | null
+          phone: string | null
+          religion: string | null
+          shift_id: string | null
+          site_id: string | null
+          social_status: string | null
+          tenant_id: string | null
+        }
+        Insert: {
+          base_salary?: never
+          created_at?: string | null
+          department_id?: string | null
+          department_name?: string | null
+          education?: string | null
+          employee_code?: string | null
+          full_name?: string | null
+          hire_date?: string | null
+          hr_file_pending?: boolean | null
+          hr_hidden?: boolean | null
+          id?: string | null
+          insurance_number?: string | null
+          insurance_wage?: never
+          is_active?: boolean | null
+          job_title?: string | null
+          manager_id?: string | null
+          military_status?: string | null
+          national_id?: string | null
+          non_taxable_salary?: never
+          pay_basis?: string | null
+          pay_plan_id?: string | null
+          personal_email?: string | null
+          phone?: string | null
+          religion?: string | null
+          shift_id?: string | null
+          site_id?: string | null
+          social_status?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          base_salary?: never
+          created_at?: string | null
+          department_id?: string | null
+          department_name?: string | null
+          education?: string | null
+          employee_code?: string | null
+          full_name?: string | null
+          hire_date?: string | null
+          hr_file_pending?: boolean | null
+          hr_hidden?: boolean | null
+          id?: string | null
+          insurance_number?: string | null
+          insurance_wage?: never
+          is_active?: boolean | null
+          job_title?: string | null
+          manager_id?: string | null
+          military_status?: string | null
+          national_id?: string | null
+          non_taxable_salary?: never
+          pay_basis?: string | null
+          pay_plan_id?: string | null
+          personal_email?: string | null
+          phone?: string | null
+          religion?: string | null
+          shift_id?: string | null
+          site_id?: string | null
+          social_status?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "hr_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_pay_plan_id_fkey"
+            columns: ["pay_plan_id"]
+            isOneToOne: false
+            referencedRelation: "hr_pay_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "hr_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "hr_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -1494,6 +1780,10 @@ export type Database = {
       }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
       payroll_run_tenant: { Args: { _run: string }; Returns: string }
+      plan_notification_allowed: {
+        Args: { _tenant: string; _user: string }
+        Returns: boolean
+      }
       store_demo_request: {
         Args: {
           p_callback: string
@@ -1504,6 +1794,11 @@ export type Database = {
         }
         Returns: string
       }
+      tenant_has_feature: {
+        Args: { _feature: string; _tenant: string }
+        Returns: boolean
+      }
+      tenant_plan_limit: { Args: { _tenant: string }; Returns: number }
       user_in_payroll_run: {
         Args: { _run: string; _user: string }
         Returns: boolean
