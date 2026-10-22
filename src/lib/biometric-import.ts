@@ -196,7 +196,7 @@ export function buildAttendanceRows(
       status: "present",
       check_in_at: `${d.date}T${d.check_in}:00${cairoOffset(d.date)}`,
       check_out_at: d.check_out ? `${d.date}T${d.check_out}:00${cairoOffset(d.date)}` : null,
-      source: "biometric_import",
+      source: "biometric_excel",
     });
   }
   return { rows, unmatchedCodes: [...unmatched].sort(), alreadyRecorded, pending };

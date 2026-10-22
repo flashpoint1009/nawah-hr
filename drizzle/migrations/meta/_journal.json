@@ -120,6 +120,13 @@
       "when": 1792704395591,
       "tag": "0016_pending_biometric_punches",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792704490739,
+      "tag": "0017_pending_punches_use_biometric_excel_source",
+      "breakpoints": true
     }
   ]
 }

@@ -67,7 +67,7 @@ describe("biometric import", () => {
         status: "present",
         check_in_at: "2026-10-01T08:05:00+03:00",
         check_out_at: "2026-10-01T17:10:00+03:00",
-        source: "biometric_import",
+        source: "biometric_excel",
       },
     ]);
     expect(unmatchedCodes).toEqual(["99"]);
