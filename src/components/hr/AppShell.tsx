@@ -100,16 +100,24 @@ export function AppShell() {
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <nav className="flex gap-1 overflow-x-auto border-b bg-card px-3 py-2 md:hidden">
-            {visible.flatMap((s) => s.items).map((n) => (
-              <Link key={n.to} to={n.to} className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm" activeProps={{ className: "bg-primary text-primary-foreground" }}>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <main className="mx-auto w-full max-w-6xl flex-1 p-6 md:p-8">
+          <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-24 md:p-8 md:pb-8">
             <Outlet />
           </main>
+          <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
+            <div className="flex">
+              {MOBILE_TABS.filter((t) => !t.hr || me?.isHr).map((t) => (
+                <Link
+                  key={t.to}
+                  to={t.to}
+                  className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+                  activeProps={{ className: "text-gold" }}
+                >
+                  <t.icon className="h-5 w-5" />
+                  {t.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
         </div>
       </div>
     </PayLockProvider>
