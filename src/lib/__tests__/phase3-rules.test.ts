@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateEndOfServiceEgypt, calculateMonthlyIncomeTax, calculateSocialInsurance } from "../egypt-statutory";
 import { capOvertimeMinutes, evaluateForgottenPunch, normalizeShiftDate } from "../shift-normalize";
-import { annualEntitlement, nextClearanceStep, splitAnnualLeave, validateCasualLeave } from "../leave-rules";
+import { annualAccrued, annualEligibility, annualMonthAllowed, nextClearanceStep, splitAnnualLeave, validateCasualLeave } from "../leave-rules";
 import { buildInstallments, computePayrollEntry } from "../payroll-engine";
 
 describe("statutory", () => {
@@ -39,13 +39,24 @@ describe("shifts", () => {
 });
 
 describe("leave", () => {
-  it("no annual leave before 6 months", () => {
-    expect(annualEntitlement("2026-01-15", "2026-07-14")).toBe(0);
-    expect(annualEntitlement("2026-01-15", "2026-07-15")).toBe(21);
-    expect(annualEntitlement("2010-01-01", "2026-01-01")).toBe(30);
+  it("no paid annual leave before 6 months of service", () => {
+    expect(annualAccrued("2026-01-15", "2026-07-14")).toBe(0);
+    expect(annualEligibility("2026-01-15")).toBe("2026-07-15");
   });
-  it("3 days requested with 1 day balance → 1 paid, 2 unpaid", () => {
-    expect(splitAnnualLeave(3, 1)).toEqual({ paidDays: 1, unpaidDays: 2 });
+  it("accrues 1.75 days per month, cumulative across years", () => {
+    expect(annualAccrued("2026-01-15", "2026-07-20")).toBe(1.75); // eligibility month credited
+    expect(annualAccrued("2026-01-15", "2026-09-01")).toBe(5.25); // 3 months
+    expect(annualAccrued("2020-01-01", "2026-10-22")).toBe(82 * 1.75); // Jul 2020 → Oct 2026
+  });
+  it("monthly request limit is 2 days", () => {
+    expect(annualMonthAllowed(0, 2)).toBe(true);
+    expect(annualMonthAllowed(1, 2)).toBe(false);
+    expect(annualMonthAllowed(1.5, 0.5)).toBe(true);
+  });
+  it("borrows up to 2 days negative; beyond the break-even point days are unpaid", () => {
+    expect(splitAnnualLeave(2, 0.5)).toEqual({ paidDays: 2, unpaidDays: 0 }); // balance → -1.5
+    expect(splitAnnualLeave(3, 0)).toEqual({ paidDays: 2, unpaidDays: 1 }); // borrow limit reached
+    expect(splitAnnualLeave(2, -2)).toEqual({ paidDays: 0, unpaidDays: 2 }); // already at break-even
   });
   it("casual: max 2 consecutive and 6 per year", () => {
     expect(validateCasualLeave(3, 0)).not.toBeNull();
