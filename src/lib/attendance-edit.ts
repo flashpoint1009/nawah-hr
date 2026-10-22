@@ -28,11 +28,14 @@ export function monthLines(range: DateRange, rows: AttRow[]): DayLine[] {
 
 /** Month totals for the summary strip. */
 export function lineTotals(lines: DayLine[], weekend: number[]) {
+  // present counts days attended on time; late counts days with lateness
   const t = { present: 0, late: 0, absent: 0, leave: 0, mission: 0, unrecorded: 0, lateMinutes: 0, earlyMinutes: 0, overtimeMinutes: 0 };
   for (const l of lines) {
     const r = l.row;
     if (!r) { if (!weekend.includes(l.weekday)) t.unrecorded++; continue; }
-    if (r.status in t) (t as Record<string, number>)[r.status]! += 1;
+    // late days are usually stored as "present" with late minutes
+    if (r.status === "late" || (r.late_minutes > 0 && r.status === "present")) t.late++;
+    else if (r.status in t) (t as Record<string, number>)[r.status]! += 1;
     t.lateMinutes += r.late_minutes; t.earlyMinutes += r.early_leave_minutes ?? 0; t.overtimeMinutes += r.overtime_minutes;
   }
   return t;
