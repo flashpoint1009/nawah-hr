@@ -14,16 +14,43 @@ function addMonths(iso: string, months: number): string {
   return new Date(Date.UTC(y, m - 1 + months, d)).toISOString().slice(0, 10);
 }
 
-/** Annual entitlement on a given date: 0 before 6 months of service, 21 days, 30 after 10 years. */
-export function annualEntitlement(hireDate: string, onDate: string): number {
-  if (onDate < addMonths(hireDate, 6)) return 0;
-  if (onDate >= addMonths(hireDate, 120)) return 30;
-  return 21;
+/** Annual leave accrual: 1.75 days per month after 6 months of service. */
+export const ANNUAL_MONTHLY_ACCRUAL = 1.75;
+/** Max annual-leave days that can be reserved in one calendar month. */
+export const ANNUAL_MONTHLY_LIMIT = 2;
+/** How far the balance may go negative (borrowed against future accrual) before days turn unpaid. */
+export const ANNUAL_BORROW_LIMIT = 2;
+
+/** First date the employee is eligible for paid annual leave (hire + 6 months). */
+export function annualEligibility(hireDate: string): string {
+  return addMonths(hireDate, 6);
 }
 
-/** Requested days beyond the remaining balance become unpaid. */
+/**
+ * Days accrued by `asOf`: 1.75 per month since eligibility, cumulative — a negative
+ * balance carries into the next month instead of resetting with the calendar year.
+ */
+export function annualAccrued(hireDate: string, asOf: string): number {
+  const eligible = annualEligibility(hireDate);
+  if (asOf < eligible) return 0;
+  const [y1, m1] = eligible.split("-").map(Number) as [number, number];
+  const [y2, m2] = asOf.split("-").map(Number) as [number, number];
+  const months = (y2 - y1) * 12 + (m2 - m1) + 1; // current month is credited
+  return months * ANNUAL_MONTHLY_ACCRUAL;
+}
+
+/** True when the month's reserved annual days (approved + pending + this request) stay within the limit. */
+export function annualMonthAllowed(alreadyReserved: number, requested: number): boolean {
+  return requested > 0 && alreadyReserved + requested <= ANNUAL_MONTHLY_LIMIT;
+}
+
+/**
+ * Split a request into paid/unpaid days. The balance may be borrowed down to
+ * -ANNUAL_BORROW_LIMIT; once that break-even point is reached, the rest is unpaid
+ * and deducted from salary.
+ */
 export function splitAnnualLeave(requestedDays: number, balance: number) {
-  const paid = Math.max(0, Math.min(requestedDays, balance));
+  const paid = Math.max(0, Math.min(requestedDays, balance + ANNUAL_BORROW_LIMIT));
   return { paidDays: paid, unpaidDays: requestedDays - paid };
 }
 
