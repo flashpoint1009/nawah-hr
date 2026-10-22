@@ -228,7 +228,7 @@ const isCodeCell = (v: unknown) => /^\s*(emp-?)?\d{1,8}(\.0+)?\s*$/i.test(String
  */
 export function parseDailySheet(rows: unknown[][]): { days: DayPair[]; errors: string[]; duplicatesSkipped: number } | null {
   const filled = rows.filter((r) => r.some((c) => String(c ?? "").trim() !== ""));
-  const looksDaily = (r: unknown[]) => isCodeCell(r[0]) && r.filter(isDateTimeCell).length >= 1;
+  const looksDaily = (r: unknown[]) => isCodeCell(r[0]) && r.slice(1).some(isDateTimeCell);
   if (!filled.length || filled.filter(looksDaily).length / filled.length < 0.6) return null;
   const seen = new Set<string>();
   const days: DayPair[] = [];
@@ -236,7 +236,7 @@ export function parseDailySheet(rows: unknown[][]): { days: DayPair[]; errors: s
   let duplicatesSkipped = 0;
   rows.forEach((r, i) => {
     if (!r.some((c) => String(c ?? "").trim() !== "")) return;
-    const stamps = r.filter(isDateTimeCell);
+    const stamps = r.slice(1).filter(isDateTimeCell);
     const code = normalizeCode(r[0]);
     const first = stamps[0];
     const date = first === undefined ? null : toIsoDate(typeof first === "number" ? Math.floor(first) : first);
@@ -247,7 +247,7 @@ export function parseDailySheet(rows: unknown[][]): { days: DayPair[]; errors: s
     const tIn = toHmTime(first);
     const tOut = stamps[1] === undefined ? null : toHmTime(stamps[1]);
     const noPunch = tIn === "00:00" && (tOut === null || tOut === "00:00");
-    const lastIdx = r.reduce<number>((acc, c, idx) => (isDateTimeCell(c) ? idx : acc), -1);
+    const lastIdx = r.reduce<number>((acc, c, idx) => (idx > 0 && isDateTimeCell(c) ? idx : acc), 0);
     const note = r.slice(lastIdx + 1).map((c) => String(c ?? "").trim()).find((c) => c && !/^[\d.]+$/.test(c)) ?? "";
     const status = noteToStatus(note);
     const check_in = noPunch ? null : tIn;
