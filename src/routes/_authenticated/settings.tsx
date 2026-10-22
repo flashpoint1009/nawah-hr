@@ -190,7 +190,8 @@ function PenaltiesTab({ draft, set, canEdit, hasPlans }: TabProps & { hasPlans: 
 function LeaveTab({ draft, set, canEdit }: TabProps) {
   const example = useMemo(() => {
     const months = 12;
-    const accruedMonths = Math.max(0, months - draft.annual_eligibility_months);
+    // same as the database: the current month is credited once eligible
+    const accruedMonths = months >= draft.annual_eligibility_months ? months - draft.annual_eligibility_months + 1 : 0;
     return { months, balance: accruedMonths * draft.annual_monthly_accrual };
   }, [draft]);
   return (
