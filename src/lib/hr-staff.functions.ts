@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canManageRole, canRevokeSelf, isAssignableRole } from "@/lib/role-rules";
 
 const PAY_UNLOCK_HOURS = 8;
 
