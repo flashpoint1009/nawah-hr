@@ -66,7 +66,8 @@
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
 ## Open questions
-- [ ] Compare the three supplied brand directions before landing implementation — distinct references received (1.jpg, 2.jpg, 3.jpg); recommend direction 2 for an enterprise HR platform, awaiting user selection. Landing changes remain paused.
+- [x] Compare three brand directions: user chose direction 2 (connected N, navy/teal/coral), with prominent Arabic name.
+- [ ] Refine the selected logo with «نواة» in Arabic and inspect the revision; get approval before replacing the current logo and implementing the branded landing.
 - [x] Approved SEO review: router-derived sitemap includes only the public landing page; robots reference added, two exclusion/domain tests pass, and /sitemap.xml returns HTTP 200 XML in preview. Live availability requires publishing.
 - [x] Subscription feature cards and access controls: 25 attendance/mission/permission, company-admin notifications only; 100 adds requests/payroll; 250 all features; six pure-rule tests passed, preview compilation successful.
 - [ ] Verify subscription restrictions end-to-end on signed-in company accounts for 25/100/250 — waiting on a signed-in preview session; do not downgrade Nilco -int below its existing active employee count to test.
