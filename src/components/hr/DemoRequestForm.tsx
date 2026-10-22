@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarClock, CheckCircle2, Send } from "lucide-react";
+import { CheckCircle2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestDemo } from "@/lib/saas.functions";
 import { demoSchema, validCallback } from "@/lib/saas-rules";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import logo from "@/assets/nawah-logo.png";
 
-export function DemoRequestForm() {
+export function DemoRequestForm({open,onOpenChange}: {open:boolean;onOpenChange:(open:boolean)=>void}) {
   const send = useServerFn(requestDemo);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -28,13 +30,14 @@ export function DemoRequestForm() {
     catch (e) { setError(e instanceof Error ? e.message : "تعذّر إرسال الطلب، حاول مرة أخرى."); }
     finally { setBusy(false); }
   }
-  return <section id="demo" className="border-t border-sidebar-border bg-background text-foreground scroll-mt-6">
-    <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-2 md:gap-16">
-      <div>
-        <CalendarClock className="mb-5 h-9 w-9 text-gold" />
-        <h2 className="font-display text-3xl font-bold">اطلب ديمو الآن</h2>
-        <p className="mt-4 max-w-md text-lg leading-relaxed text-muted-foreground">نواة لشركتك، بفروعها وفريقها. اترك بياناتك وحدد الوقت المناسب للتواصل خلال ٢٤ ساعة.</p>
-      </div>
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto border-gold/25 text-foreground sm:max-w-xl">
+      <DialogHeader className="items-center border-b pb-5 text-center sm:text-center">
+        <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-16 w-16 object-contain" />
+        <span className="font-display text-xl font-bold text-gold">نواة</span>
+        <DialogTitle className="font-display text-2xl">اطلب ديمو الآن</DialogTitle>
+        <DialogDescription>عرض مخصص لشركتك. حدّد الوقت المناسب للتواصل خلال ٢٤ ساعة.</DialogDescription>
+      </DialogHeader>
       {sent ? <div role="status" className="flex flex-col justify-center gap-3 py-8">
         <CheckCircle2 className="h-10 w-10 text-success" />
         <h3 className="text-xl font-semibold">تم استلام طلب الديمو</h3>
@@ -48,6 +51,6 @@ export function DemoRequestForm() {
         {error && <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p>}
         <Button type="submit" disabled={busy} size="lg" className="bg-gold text-gold-foreground hover:bg-gold/90 sm:col-span-2"><Send />{busy ? "جارٍ الإرسال…" : "إرسال طلب الديمو"}</Button>
       </form>}
-    </div>
-  </section>;
+    </DialogContent>
+  </Dialog>;
 }
