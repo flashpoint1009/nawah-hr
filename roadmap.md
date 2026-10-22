@@ -11,8 +11,16 @@
 - [x] Devices, pay plans + items, attendance, forgotten punches (2 free/month then 1 day), month locks, advances + installments, payroll runs + entries
 - [x] Locked months block attendance edits; finalized payroll is frozen; employees see own payslips only after finalize
 
+## Phase 3 — Workflows & screens (done)
+- [x] Salary masking with PIN (8h), factory clerk pay-free hiring + HR alert
+- [x] Annual (6-month accrual, paid/unpaid split), casual (2/6 auto-approved), clearance 5-step chain, no self-approval
+- [x] Command center, unified inbox, daily attendance + overrides, directory, dossier, org chart, reporting lines
+- [x] Payroll generator + finalize, pay plans, advances schedule, end of service, printable payslip, statutory, devices, holidays
+
 ## Next phases (awaiting user prompts)
-- [ ] Screens for pay plans, attendance sheet, advances, payroll runs
+- [ ] Biometric Excel import wizard
+- [ ] Live GPS map view and employee mobile punch
+- [ ] Employee documents upload
 - [ ] Attendance logs, geofenced punch, month locks
 - [ ] Leave / permissions / requests
 - [ ] Payroll runs, social insurance 148/2019, income tax, payslips
