@@ -63,5 +63,6 @@
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
 ## Open questions
+- [ ] Excel login import: employee-code matching, protected account updates, review/results, and end-to-end verification.
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
