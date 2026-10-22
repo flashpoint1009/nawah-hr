@@ -1,14 +1,61 @@
 import { describe, expect, it } from "vitest";
-import { payrollCycle } from "../payroll-cycle";
+import { attendancePaidDays, payrollCycle, payrollMonthOf } from "../payroll-cycle";
+import { computePayrollEntry } from "../payroll-engine";
 
-describe("payrollCycle", () => {
-  it("calendar month when cycle starts on day 1", () => {
-    expect(payrollCycle("2026-02", 1)).toEqual({ start: "2026-02-01", end: "2026-02-28" });
+describe("payroll cycle 25 → 24", () => {
+  it("October payroll runs from 25 September to 24 October", () => {
+    expect(payrollCycle("2026-10", 25)).toEqual({ from: "2026-09-25", to: "2026-10-24" });
+    expect(payrollCycle("2026-01", 25)).toEqual({ from: "2025-12-25", to: "2026-01-24" });
+    expect(payrollCycle("2026-02", 1)).toEqual({ from: "2026-02-01", to: "2026-02-28" });
   });
-  it("25 → 24 cycle: September salary covers 25 Aug to 24 Sep", () => {
-    expect(payrollCycle("2026-09", 25)).toEqual({ start: "2026-08-25", end: "2026-09-24" });
+
+  it("a day on or after the 25th belongs to next month's payroll", () => {
+    expect(payrollMonthOf("2026-10-24", 25)).toBe("2026-10");
+    expect(payrollMonthOf("2026-10-25", 25)).toBe("2026-11");
+    expect(payrollMonthOf("2026-12-28", 25)).toBe("2027-01");
   });
-  it("January cycle crosses the year", () => {
-    expect(payrollCycle("2026-01", 25)).toEqual({ start: "2025-12-25", end: "2026-01-24" });
+});
+
+describe("attendance-based paid days", () => {
+  const cycle = { from: "2026-10-01", to: "2026-10-07" }; // Thu..Wed, Fri = 10-02
+  it("pays present, late, mission, paid leave, Friday and official holidays; unrecorded days are unpaid", () => {
+    const r = attendancePaidDays({
+      cycle, today: "2026-10-31", holidays: ["2026-10-06"],
+      rows: [
+        { date: "2026-10-01", status: "present" },
+        { date: "2026-10-03", status: "late" },
+        { date: "2026-10-04", status: "mission" },
+        { date: "2026-10-07", status: "absent" },
+      ],
+      approvedLeave: [],
+    });
+    // 10-01 present, 10-02 Friday, 10-03 late, 10-04 mission, 10-05 nothing, 10-06 holiday, 10-07 absent
+    expect(r).toMatchObject({ cycleDays: 7, paidDays: 5, unrecordedDays: 1, absentDays: 1 });
+  });
+
+  it("approved leave covers days without punches; days before hire and in the future are not unrecorded", () => {
+    const r = attendancePaidDays({
+      cycle, today: "2026-10-05", hireDate: "2026-10-03", holidays: [],
+      rows: [], approvedLeave: [{ start: "2026-10-04", end: "2026-10-04" }],
+    });
+    // 10-01,10-02 before hire; 10-03 unrecorded; 10-04 leave; 10-05 unrecorded; 10-06,10-07 future
+    expect(r).toMatchObject({ beforeHireDays: 2, unrecordedDays: 2, paidDays: 1, pendingDays: 2 });
+  });
+
+  it("each unpaid day deducts gross ÷ 30 with no penalty multiplier", () => {
+    const e = computePayrollEntry({
+      baseSalary: 6000, nonTaxableSalary: 0, insuranceWage: 0, absentDays: 0, unpaidLeaveDays: 0, penaltyDays: 0,
+      lateMinutes: 0, overtimeMinutes: 0, advanceDue: 0, unpaidDays: 3,
+      plan: { absence_deduction_multiplier: 2, social_insurance_enabled: false, income_tax_enabled: false },
+    });
+    expect(e.absence_deductions).toBe(600); // 3 × 6000/30
+  });
+
+  it("monthly-paid (exempt) employees are not deducted for unrecorded days", () => {
+    const e = computePayrollEntry({
+      baseSalary: 6000, nonTaxableSalary: 0, insuranceWage: 0, absentDays: 0, unpaidLeaveDays: 0, penaltyDays: 0,
+      lateMinutes: 0, overtimeMinutes: 0, advanceDue: 0, unpaidDays: 3, plan: { attendance_exempt: true },
+    });
+    expect(e.absence_deductions).toBe(0);
   });
 });
