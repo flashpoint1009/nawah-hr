@@ -1,0 +1,107 @@
+/** Pure rules for the phone portal (employee & manager views) — no React/DB imports. */
+
+import { annualEntitlement, CASUAL_MAX_PER_YEAR } from "./leave-rules";
+import { monthDays, isWeekend } from "./attendance-report";
+
+export type PortalAttendance = {
+  user_id: string;
+  date: string; // YYYY-MM-DD
+  status: string;
+  check_in_at: string | null;
+  check_out_at: string | null;
+  late_minutes: number;
+  overtime_minutes: number;
+};
+
+export type PortalLeave = {
+  user_id: string;
+  leave_type: string;
+  days: number;
+  paid_days: number;
+  status: string;
+  start_date: string;
+};
+
+/** Minutes between shift start and end; overnight shifts wrap past midnight. */
+export function shiftMinutes(start: string, end: string, isOvernight: boolean): number {
+  const [sh, sm] = start.split(":").map(Number) as [number, number];
+  const [eh, em] = end.split(":").map(Number) as [number, number];
+  let diff = eh * 60 + em - (sh * 60 + sm);
+  if (isOvernight && diff <= 0) diff += 1440;
+  return Math.max(0, diff);
+}
+
+/** Minutes actually worked between two punches; 0 when either is missing. */
+export function workedMinutes(checkIn: string | null, checkOut: string | null): number {
+  if (!checkIn || !checkOut) return 0;
+  const diff = (Date.parse(checkOut) - Date.parse(checkIn)) / 60000;
+  return diff > 0 ? Math.round(diff) : 0;
+}
+
+export type MonthHours = { worked: number; required: number; pct: number };
+
+/**
+ * Month-hours progress: worked punch minutes vs required minutes
+ * (elapsed working days × shift length). Fridays don't count as required.
+ */
+export function monthHours(rows: PortalAttendance[], shiftMin: number, ym: string, today: string): MonthHours {
+  const elapsedWorkdays = monthDays(ym).filter((d) => d <= today && !isWeekend(d)).length;
+  const required = elapsedWorkdays * shiftMin;
+  const worked = rows
+    .filter((r) => r.date.startsWith(ym))
+    .reduce((s, r) => s + workedMinutes(r.check_in_at, r.check_out_at), 0);
+  const pct = required > 0 ? Math.min(100, Math.round((worked / required) * 100)) : 0;
+  return { worked, required, pct };
+}
+
+export type LeaveBalances = {
+  annual: { total: number; used: number; remaining: number };
+  casual: { total: number; used: number; remaining: number };
+  sick: { used: number };
+};
+
+/** Leave balances for the portal cards: annual by tenure, casual capped at 6/year, sick counted. */
+export function leaveBalances(hireDate: string, leaves: PortalLeave[], today: string): LeaveBalances {
+  const year = today.slice(0, 4);
+  const approved = leaves.filter((l) => l.status === "approved" && l.start_date.startsWith(year));
+  const sum = (type: string, field: "days" | "paid_days") =>
+    approved.filter((l) => l.leave_type === type).reduce((s, l) => s + l[field], 0);
+  const annualTotal = annualEntitlement(hireDate, today);
+  const annualUsed = sum("annual", "paid_days");
+  const casualUsed = sum("casual", "days");
+  return {
+    annual: { total: annualTotal, used: annualUsed, remaining: Math.max(0, annualTotal - annualUsed) },
+    casual: { total: CASUAL_MAX_PER_YEAR, used: casualUsed, remaining: Math.max(0, CASUAL_MAX_PER_YEAR - casualUsed) },
+    sick: { used: sum("sick", "days") },
+  };
+}
+
+export type PortalRequest = {
+  user_id: string;
+  status: string;
+  created_at: string;
+};
+
+/** Pending requests submitted by the manager's direct reports, newest first. */
+export function teamPending<T extends PortalRequest>(items: T[], teamIds: string[]): T[] {
+  const team = new Set(teamIds);
+  return items
+    .filter((i) => team.has(i.user_id) && i.status === "pending")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/** Team members with no attendance row today and no approved leave covering today. */
+export function teamAbsentToday(
+  teamIds: string[],
+  rows: PortalAttendance[],
+  leaves: PortalLeave[],
+  today: string,
+): string[] {
+  const recorded = new Set(rows.filter((r) => r.date === today).map((r) => r.user_id));
+  const onLeave = new Set(
+    leaves
+      .filter((l) => l.status === "approved" && l.start_date <= today && today <= (l as { end_date?: string }).end_date!)
+      .map((l) => l.user_id),
+  );
+  return teamIds.filter((id) => !recorded.has(id) && !onLeave.has(id));
+}
