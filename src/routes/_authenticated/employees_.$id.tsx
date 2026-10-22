@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ import { useDepartments, useEmployees, usePayPlans, useShifts, useSites } from "
 import { calculateSocialInsurance } from "@/lib/egypt-statutory";
 
 export const Route = createFileRoute("/_authenticated/employees_/$id")({
-  head: () => ({ meta: [{ title: "ملف الموظف | نواة" }] }),
+  head: () => pageHead("ملف الموظف | نواة", "نواة — ملف الموظف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Dossier,
 });
 

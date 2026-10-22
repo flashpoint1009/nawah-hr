@@ -49,11 +49,19 @@ export const provisionCompanyAccount = createServerFn({ method: "POST" })
       tenantId = company.id;
       newTenant = true;
     }
+    const provisionId = crypto.randomUUID();
+    const provisionEmail = data.email.toLowerCase();
+    const {error: permitError} = await supabaseAdmin.from("account_provisioning").insert({email:provisionEmail,user_id:provisionId,tenant_id:tenantId,provisioned_by:context.userId});
+    if (permitError) {
+      if (newTenant) await supabaseAdmin.from("tenants").delete().eq("id",tenantId);
+      throw new Error("تعذّر اعتماد إنشاء الحساب");
+    }
     const {data: created,error} = await supabaseAdmin.auth.admin.createUser({
-      email:data.email,password:data.password,email_confirm:true,
+      id:provisionId,email:provisionEmail,password:data.password,email_confirm:true,
       app_metadata:{tenant_id:tenantId,provisioned_by:context.userId},user_metadata:{full_name:data.full_name},
     });
     if (error || !created.user) {
+      await supabaseAdmin.from("account_provisioning").delete().eq("email",provisionEmail).eq("user_id",provisionId);
       if (newTenant) await supabaseAdmin.from("tenants").delete().eq("id",tenantId);
       throw new Error("تعذّر إنشاء حساب المسؤول؛ قد يكون البريد مستخدمًا بالفعل.");
     }

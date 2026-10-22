@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useEmployees } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/payslip/$id")({
-  head: () => ({ meta: [{ title: "قسيمة راتب | نواة" }] }),
+  head: () => pageHead("قسيمة راتب | نواة", "نواة — قسيمة راتب لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Payslip,
 });
 

@@ -57,6 +57,27 @@
       "when": 1792653728564,
       "tag": "0007_closed_saas_and_demo_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792654227451,
+      "tag": "0008_trusted_account_provisioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792654254040,
+      "tag": "0009_bind_provisioning_to_account_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792654554461,
+      "tag": "0010_preserve_factory_clerk_provisioning",
+      "breakpoints": true
     }
   ]
 }

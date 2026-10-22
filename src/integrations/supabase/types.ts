@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_provisioning: {
+        Row: {
+          email: string
+          expires_at: string
+          provisioned_by: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          email: string
+          expires_at?: string
+          provisioned_by: string
+          tenant_id: string
+          user_id?: string
+        }
+        Update: {
+          email?: string
+          expires_at?: string
+          provisioned_by?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_provisioning_provisioned_by_fkey"
+            columns: ["provisioned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_provisioning_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_month_locks: {
         Row: {
           id: string

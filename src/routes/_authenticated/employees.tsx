@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,7 +16,7 @@ import { useDepartments, useEmployees, useShifts, useSites } from "@/hooks/use-h
 import { createEmployee } from "@/lib/hr-staff.functions";
 
 export const Route = createFileRoute("/_authenticated/employees")({
-  head: () => ({ meta: [{ title: "دليل الموظفين | نواة" }] }),
+  head: () => pageHead("دليل الموظفين | نواة", "نواة — دليل الموظفين لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Employees,
 });
 

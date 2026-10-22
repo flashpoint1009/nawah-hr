@@ -3,7 +3,7 @@
 ## Foundation (done)
 - [x] Design system (Industrial Slate: charcoal/amber, RTL, Arabic fonts) + rename to «نواة»
 - [x] Core schema: tenants, sites, departments (circular-guard trigger), shifts, profiles, roles
-- [x] Sign-in (email + Google), first user = admin
+- [x] Sign-in (email + Google); administrator-controlled provisioning, no automatic admin assignment
 - [x] Pure engines merged from both projects with tests (holidays, payroll cycle, pay basis, attendance, factory attendance, shift overtime, pay plans, org structure)
 - [x] Devices, pay plans, attendance, forgotten punches (2 free/month then 1 day), month locks, advances + installments, payroll runs + entries
 - [x] Locked months block attendance edits; finalized payroll is frozen
@@ -52,11 +52,11 @@
 - [x] Server functions listStaffRoles / setUserRole / assignSiteScope in hr-staff.functions.ts (supabaseAdmin writes, guarded by pure src/lib/role-rules.ts — admin role only by admins, no self admin-revoke; 6 tests, 105 total)
 - [x] Mobile top bar with logo + visible logout button on all non-portal screens
 
-## Open questions
 ## Phase 8 — Closed SaaS access & demos
-- [ ] Close public signup and remove automatic admin bootstrap / fixed tenant assignment.
-- [ ] Landing demo form with stored submissions and administrator inbox.
-- [ ] System-admin-only company creation and company/HR administrator provisioning; verify tenant isolation.
+- [x] Reject unapproved public signup using UUID-bound provisioning permits; remove automatic admin bootstrap / fixed tenant assignment.
+- [x] Landing demo form with stored submissions and administrator inbox.
+- [x] System-admin-only company creation and company/HR administrator provisioning; verified creation, sign-in and tenant isolation; temporary test data removed; 109 tests passed.
+- [ ] Disable provider-level signup in hosted Auth settings (current HIBP setting unavailable; database already rejects unapproved signup).
 
 ## Open questions
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation

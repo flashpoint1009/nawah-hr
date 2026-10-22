@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/companies")({
   ] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(options),
   component: CompaniesPage,
+  errorComponent: () => <div className="p-8 text-center"><h1 className="text-xl font-semibold">متاح لمدير النظام فقط</h1><Button asChild variant="outline" className="mt-4"><Link to="/dashboard">مركز القيادة</Link></Button></div>,
 });
 function CompaniesPage() {
   const { data } = useSuspenseQuery(options);

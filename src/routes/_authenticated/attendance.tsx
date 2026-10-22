@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { distanceMeters, todayCairo, useEmployees, useSites } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
-  head: () => ({ meta: [{ title: "الحضور اليومي | نواة" }] }),
+  head: () => pageHead("الحضور اليومي | نواة", "نواة — الحضور اليومي لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: AttendancePage,
 });
 

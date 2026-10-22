@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ import { useEmployees } from "@/hooks/use-hr-data";
 import { canAssignManager } from "@/lib/manager-chain";
 
 export const Route = createFileRoute("/_authenticated/reporting-lines")({
-  head: () => ({ meta: [{ title: "من يدير من | نواة" }] }),
+  head: () => pageHead("من يدير من | نواة", "نواة — من يدير من لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Lines,
 });
 

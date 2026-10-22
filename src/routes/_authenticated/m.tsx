@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending }
 import logo from "@/assets/nawah-logo.png";
 
 export const Route = createFileRoute("/_authenticated/m")({
-  head: () => ({ meta: [{ title: "بوابة الهاتف | نواة" }] }),
+  head: () => pageHead("بوابة الهاتف | نواة", "نواة — بوابة الهاتف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: MobilePortal,
 });
 
