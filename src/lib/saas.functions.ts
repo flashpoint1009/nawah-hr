@@ -2,17 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canProvisionCompany, companyAccountSchema, demoSchema, validCallback } from "./saas-rules";
 
-export const cleanupVerification = createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
-  await authorize(context.supabase,context.userId);
-  const {supabaseAdmin} = await import("@/integrations/supabase/client.server");
-  const {error} = await supabaseAdmin.auth.admin.deleteUser("085a02bd-0a69-409e-8f97-884856b80c49");
-  if(error) throw new Error("Cleanup failed");
-  await supabaseAdmin.from("hr_audit_log").delete().eq("tenant_id","28c16658-439e-4fd1-850f-9288cf698bf7");
-  await supabaseAdmin.from("tenants").delete().eq("id","28c16658-439e-4fd1-850f-9288cf698bf7");
-  await supabaseAdmin.from("demo_requests").delete().eq("company_name","شركة اختبار نواة المؤقتة").eq("phone","01099988776");
-  return {ok:true};
-});
-
 export const requestDemo = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => demoSchema.parse(input))
   .handler(async ({ data }) => {
