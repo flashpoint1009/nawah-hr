@@ -105,16 +105,18 @@ function AttendanceEditPage() {
   };
 
   const upsertDay = async (date: string, row: AttRow | null, patch: AttPatch) => {
-    if (row) {
-      const { error } = await supabase.from("hr_attendance").update(patch).eq("id", row.id);
-      if (error) throw error;
-    } else {
-      const { error } = await supabase.from("hr_attendance").insert({
-        user_id: userId, tenant_id: me!.profile!.tenant_id, date, source: "manual_override",
-        status: "present", late_minutes: 0, early_leave_minutes: 0, overtime_minutes: 0, ...patch,
-      });
-      if (error) throw error;
-    }
+    const pick = <T,>(v: T | undefined, fallback: T) => (v === undefined ? fallback : v);
+    const { error } = await supabase.rpc("hr_retro_attendance_upsert", {
+      _user: userId, _date: date,
+      _status: pick(patch.status, row?.status ?? "present"),
+      _check_in: pick(patch.check_in_at, row?.check_in_at ?? null) as string,
+      _check_out: pick(patch.check_out_at, row?.check_out_at ?? null) as string,
+      _late: pick(patch.late_minutes, row?.late_minutes ?? 0),
+      _early: pick(patch.early_leave_minutes, row?.early_leave_minutes ?? 0),
+      _overtime: pick(patch.overtime_minutes, row?.overtime_minutes ?? 0),
+      _reason: patch.edit_reason ?? "",
+    });
+    if (error) throw new Error(error.message);
   };
   const retroLeave = async (from: string, to: string, type: string, reason: string) => {
     const { error } = await supabase.rpc("hr_retro_leave", { _user: userId, _from: from, _to: to, _type: type, _reason: reason });
