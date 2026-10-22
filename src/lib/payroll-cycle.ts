@@ -40,6 +40,10 @@ export type PaidDaysInput = {
 export type PaidDaysResult = {
   cycleDays: number;
   paidDays: number;
+  /** Present / late / mission days (attended). */
+  workedDays: number;
+  /** Leave days (recorded leave or covered by an approved request). */
+  leaveDays: number;
   absentDays: number;
   /** Days with no record at all — unpaid, one day each. */
   unrecordedDays: number;
@@ -55,14 +59,20 @@ export function attendancePaidDays(i: PaidDaysInput): PaidDaysResult {
   const holidays = new Set(i.holidays);
   const byDate = new Map(i.rows.map((r) => [r.date, r.status]));
   const coveredByLeave = (d: string) => i.approvedLeave.some((l) => d >= l.start && d <= l.end);
-  const out: PaidDaysResult = { cycleDays: 0, paidDays: 0, absentDays: 0, unrecordedDays: 0, beforeHireDays: 0, pendingDays: 0 };
+  const out: PaidDaysResult = { cycleDays: 0, paidDays: 0, workedDays: 0, leaveDays: 0, absentDays: 0, unrecordedDays: 0, beforeHireDays: 0, pendingDays: 0 };
   for (const d of rangeDays(i.cycle)) {
     out.cycleDays++;
     if (i.hireDate && d < i.hireDate) { out.beforeHireDays++; continue; }
     const status = byDate.get(d);
     if (status === "absent") { out.absentDays++; continue; }
-    if (status && PAID_STATUSES.has(status)) { out.paidDays++; continue; }
-    if (weekend.has(new Date(`${d}T00:00:00Z`).getUTCDay()) || holidays.has(d) || coveredByLeave(d)) { out.paidDays++; continue; }
+    if (status && PAID_STATUSES.has(status)) {
+      out.paidDays++;
+      if (status === "present" || status === "late" || status === "mission") out.workedDays++;
+      if (status === "leave") out.leaveDays++;
+      continue;
+    }
+    if (weekend.has(new Date(`${d}T00:00:00Z`).getUTCDay()) || holidays.has(d)) { out.paidDays++; continue; }
+    if (coveredByLeave(d)) { out.paidDays++; out.leaveDays++; continue; }
     if (d > i.today) { out.pendingDays++; continue; }
     out.unrecordedDays++;
   }
