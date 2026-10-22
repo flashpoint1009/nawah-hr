@@ -29,7 +29,7 @@ describe("monthly attendance report", () => {
   it("counts elapsed workdays with no record as unrecorded, skipping Fridays and future days", () => {
     // 2026-10-22 (Thu) and 2026-10-23 (Fri) elapsed by 24th; only Thu counts.
     const [s] = summarizeMonth([emp("a")], [], "2026-10", "2026-10-24");
-    expect(s!.unrecorded).toBe(16); // Oct 1-24 minus 4 Fridays (2,9,16,23) = 20-4 = 16
+    expect(s!.unrecorded).toBe(20); // Oct 1-24 = 24 days minus 4 Fridays (2,9,16,23)
   });
   it("builds a daily series for the chart", () => {
     const rows = [
