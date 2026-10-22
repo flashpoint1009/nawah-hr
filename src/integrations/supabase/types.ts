@@ -2043,6 +2043,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      hr_retro_attendance_upsert: {
+        Args: {
+          _check_in: string
+          _check_out: string
+          _date: string
+          _early: number
+          _late: number
+          _overtime: number
+          _reason: string
+          _status: string
+          _user: string
+        }
+        Returns: string
+      }
       hr_retro_leave: {
         Args: {
           _from: string
