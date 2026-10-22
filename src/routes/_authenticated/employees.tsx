@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useMe } from "@/hooks/use-me";
 import { useDepartments, useEmployees, useShifts, useSites } from "@/hooks/use-hr-data";
 import { createEmployee } from "@/lib/hr-staff.functions";
+import { useSubscription } from "@/hooks/use-subscription";
 
 export const Route = createFileRoute("/_authenticated/employees")({
   head: () => pageHead("دليل الموظفين | نواة", "نواة — دليل الموظفين لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
@@ -23,6 +24,8 @@ export const Route = createFileRoute("/_authenticated/employees")({
 const sel = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 function Employees() {
+  const { has } = useSubscription();
+  const payroll = has("payroll");
   const { data: me } = useMe();
   const { data: emps } = useEmployees();
   const { data: depts } = useDepartments();
@@ -43,7 +46,7 @@ function Employees() {
 
   return (
     <>
-      <PageHeader title="دليل الموظفين" subtitle="إجمالي الراتب = الأساسي + غير الخاضع للضريبة" pay action={canHire && <NewHire />} />
+      <PageHeader title="دليل الموظفين" pay={payroll} action={canHire && <NewHire />} />
       <div className="mb-4 grid gap-2 sm:grid-cols-4">
         <Input placeholder="بحث بالاسم أو الكود" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className={sel} value={dept} onChange={(e) => setDept(e.target.value)}>
@@ -64,7 +67,7 @@ function Employees() {
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
-            <tr>{["الكود", "الاسم", "الوظيفة", "القسم", "التعيين", "إجمالي الراتب", "الحالة"].map((h) => <th key={h} className="px-4 py-3 text-start font-medium">{h}</th>)}</tr>
+            <tr>{["الكود", "الاسم", "الوظيفة", "القسم", "التعيين", ...(payroll ? ["إجمالي الراتب"] : []), "الحالة"].map((h) => <th key={h} className="px-4 py-3 text-start font-medium">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y">
             {list.map((e) => (
@@ -74,7 +77,7 @@ function Employees() {
                 <td className="px-4 py-3">{e.job_title}</td>
                 <td className="px-4 py-3">{deptName(e.department_id)}</td>
                 <td className="num px-4 py-3" dir="ltr">{e.hire_date}</td>
-                <td className="px-4 py-3"><SecretPayField value={Number(e.base_salary) + Number(e.non_taxable_salary)} /></td>
+                {payroll && <td className="px-4 py-3"><SecretPayField value={Number(e.base_salary) + Number(e.non_taxable_salary)} /></td>}
                 <td className="px-4 py-3">
                   {e.hr_file_pending ? <span className="rounded bg-gold-soft px-2 py-0.5 text-xs text-accent-foreground">ملف معلّق</span>
                     : e.is_active ? <span className="rounded bg-secondary px-2 py-0.5 text-xs text-success">نشط</span>
@@ -91,6 +94,8 @@ function Employees() {
 }
 
 function NewHire() {
+  const { has } = useSubscription();
+  const payroll = has("payroll");
   const { data: me } = useMe();
   const { data: depts } = useDepartments();
   const { data: sites } = useSites();
@@ -118,8 +123,7 @@ function NewHire() {
           ...(f["shift_id"] ? { shift_id: f["shift_id"] } : {}),
           ...(!factory ? {
             email: f["email"] ?? "", password: f["password"] ?? "",
-            base_salary: Number(f["base_salary"] || 0), non_taxable_salary: Number(f["non_taxable_salary"] || 0),
-            insurance_wage: Number(f["insurance_wage"] || 0), ...(f["manager_id"] ? { manager_id: f["manager_id"] } : {}),
+            ...(payroll ? { base_salary: Number(f["base_salary"] || 0), non_taxable_salary: Number(f["non_taxable_salary"] || 0), insurance_wage: Number(f["insurance_wage"] || 0) } : {}), ...(f["manager_id"] ? { manager_id: f["manager_id"] } : {}),
           } : {}),
         },
       }),
@@ -165,9 +169,7 @@ function NewHire() {
             <>
               {field("email", "البريد الإلكتروني", "email", true)}
               {field("password", "كلمة المرور", "password", true)}
-              {field("base_salary", "الراتب الأساسي", "number")}
-              {field("non_taxable_salary", "غير خاضع للضريبة", "number")}
-              {field("insurance_wage", "الأجر التأميني", "number")}
+              {payroll && <>{field("base_salary", "الراتب الأساسي", "number")}{field("non_taxable_salary", "غير خاضع للضريبة", "number")}{field("insurance_wage", "الأجر التأميني", "number")}</>}
               {select("manager_id", "المدير المباشر", emps?.map((e) => ({ id: e.id, name: e.full_name })))}
             </>
           )}

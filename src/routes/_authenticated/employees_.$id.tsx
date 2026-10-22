@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
 import { useDepartments, useEmployees, usePayPlans, useShifts, useSites } from "@/hooks/use-hr-data";
 import { calculateSocialInsurance } from "@/lib/egypt-statutory";
+import { useSubscription } from "@/hooks/use-subscription";
 
 export const Route = createFileRoute("/_authenticated/employees_/$id")({
   head: () => pageHead("ملف الموظف | نواة", "نواة — ملف الموظف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
@@ -24,6 +25,8 @@ const sel = "h-9 w-full rounded-md border border-input bg-background px-3 text-s
 type Form = Record<string, string>;
 
 function Dossier() {
+  const { has } = useSubscription();
+  const payroll = has("payroll");
   const { id } = Route.useParams();
   const { data: me } = useMe();
   const { data: emps } = useEmployees();
@@ -53,10 +56,10 @@ function Dossier() {
         national_id: nul("national_id"), phone: nul("phone"), personal_email: nul("personal_email"),
         military_status: nul("military_status"), social_status: nul("social_status"), religion: nul("religion"), education: nul("education"),
         department_id: nul("department_id"), site_id: nul("site_id"), shift_id: nul("shift_id"), manager_id: nul("manager_id"),
-        pay_plan_id: nul("pay_plan_id"), pay_basis: f["pay_basis"] || "attendance", insurance_number: nul("insurance_number"),
+        ...(payroll ? { pay_plan_id: nul("pay_plan_id"), pay_basis: f["pay_basis"] || "attendance", insurance_number: nul("insurance_number") } : {}),
         ...extra,
       };
-      if (unlocked) Object.assign(patch, { base_salary: num("base_salary"), non_taxable_salary: num("non_taxable_salary"), insurance_wage: num("insurance_wage") });
+      if (unlocked && payroll) Object.assign(patch, { base_salary: num("base_salary"), non_taxable_salary: num("non_taxable_salary"), insurance_wage: num("insurance_wage") });
       const { error } = await supabase.from("profiles").update(patch as never).eq("id", id);
       if (error) throw error;
     },
@@ -88,10 +91,10 @@ function Dossier() {
       <PageHeader
         title={e.full_name}
         subtitle={`${e.employee_code} · ${e.job_title}`}
-        pay
+        pay={payroll}
         action={<Link to="/employees" className="text-sm text-muted-foreground hover:text-foreground">← الدليل</Link>}
       />
-      {e.hr_file_pending && canEdit && (
+      {e.hr_file_pending && canEdit && payroll && (
         <Card className="mb-4 flex flex-wrap items-center justify-between gap-3 border-gold bg-gold-soft p-4">
           <div className="text-sm">
             <b>ملف معلّق من كاتب المصنع.</b> أكمل الأجر الأساسي والأجر التأميني وحدد المدير المباشر، ثم فعّل الموظف.
@@ -105,8 +108,8 @@ function Dossier() {
       <Tabs defaultValue="personal" dir="rtl">
         <TabsList>
           <TabsTrigger value="personal">البيانات الشخصية</TabsTrigger>
-          <TabsTrigger value="job">الوظيفة والأجر</TabsTrigger>
-          <TabsTrigger value="insurance">التأمينات</TabsTrigger>
+          <TabsTrigger value="job">{payroll ? "الوظيفة والأجر" : "الوظيفة"}</TabsTrigger>
+          {payroll && <TabsTrigger value="insurance">التأمينات</TabsTrigger>}
           <TabsTrigger value="shifts">الورديات</TabsTrigger>
           <TabsTrigger value="docs">المستندات</TabsTrigger>
         </TabsList>
@@ -127,7 +130,7 @@ function Dossier() {
             {pick("department_id", "القسم", depts)}
             {pick("site_id", "الموقع", sites)}
             {pick("manager_id", "المدير المباشر", emps?.filter((x) => x.id !== id).map((x) => ({ id: x.id, name: x.full_name })))}
-            {pick("pay_plan_id", "خطة الأجر", plans?.map((p) => ({ id: p.id, name: `${p.plan_no} — ${p.name}` })))}
+            {payroll && <>{pick("pay_plan_id", "خطة الأجر", plans?.map((p) => ({ id: p.id, name: `${p.plan_no} — ${p.name}` })))}
             <div className="space-y-1.5"><Label>أساس الصرف</Label>
               <select className={sel} disabled={!canEdit} value={f["pay_basis"] ?? "attendance"} onChange={set("pay_basis")}>
                 <option value="attendance">حسب الحضور</option><option value="monthly">شهري</option><option value="hourly">بالساعة</option>
@@ -135,15 +138,15 @@ function Dossier() {
             </div>
             {money("base_salary", "الراتب الأساسي")}
             {money("non_taxable_salary", "غير خاضع للضريبة")}
-            <div className="space-y-1.5"><Label>الإجمالي</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={Number(f["base_salary"] || 0) + Number(f["non_taxable_salary"] || 0)} /></div></div>
+            <div className="space-y-1.5"><Label>الإجمالي</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={Number(f["base_salary"] || 0) + Number(f["non_taxable_salary"] || 0)} /></div></div></>}
           </TabsContent>
-          <TabsContent value="insurance" className="grid gap-4 sm:grid-cols-3">
+          {payroll && <TabsContent value="insurance" className="grid gap-4 sm:grid-cols-3">
             {input("insurance_number", "الرقم التأميني")}
             {money("insurance_wage", "الأجر التأميني")}
             <div className="space-y-1.5"><Label>الأجر بعد الحدود (2,700 – 16,700)</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={ins.boundedWage} /></div></div>
             <div className="space-y-1.5"><Label>حصة الموظف 11%</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={ins.employeeShare} /></div></div>
             <div className="space-y-1.5"><Label>حصة الشركة 18.75%</Label><div className="flex h-9 items-center rounded-md border bg-muted px-3"><SecretPayField value={ins.employerShare} /></div></div>
-          </TabsContent>
+          </TabsContent>}
           <TabsContent value="shifts" className="grid gap-4 sm:grid-cols-3">
             {pick("shift_id", "الوردية", shifts)}
             {(() => {

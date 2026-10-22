@@ -77,7 +77,7 @@ function MobilePortal() {
     [me, d, today],
   );
   const todayRow = d?.att.find((a) => a.date === today);
-  const teamIds = (d?.team ?? []).map((t) => t.id);
+  const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
   const isManager = teamIds.length > 0;
   const pending = useMemo(
     () => [
