@@ -176,7 +176,7 @@
 .landing-hero h1 { font-size: 56px; font-weight: 800; line-height: 1.35; margin-top: 18px; letter-spacing: -.01em; }
 .landing-hero h1 > span { color: var(--landing-teal); }
 .landing-hero h2 { font-size: 24px; line-height: 1.6; font-weight: 500; margin-top: 14px; color: var(--landing-ink); opacity: .85; }
-.landing-hero h1 > span { background: linear-gradient(90deg, var(--landing-teal), var(--landing-teal-bright) 60%, var(--landing-coral)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.landing-hero h1 > span { background: linear-gradient(270deg, var(--landing-teal), var(--landing-teal-bright)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .landing-hero .hero-content > p { font-size: 17px; color: var(--landing-muted); line-height: 1.9; margin: 18px auto 0; }
 .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
 .hero-actions .landing-cta { min-height: 50px; font-size: 15px; min-width: 190px; }
