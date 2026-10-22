@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees } from "@/hooks/use-hr-data";
+import { canAssignManager } from "@/lib/manager-chain";
 
 export const Route = createFileRoute("/_authenticated/reporting-lines")({
   head: () => ({ meta: [{ title: "من يدير من | نواة" }] }),
