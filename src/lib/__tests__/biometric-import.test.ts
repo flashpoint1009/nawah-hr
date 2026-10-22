@@ -9,7 +9,7 @@ describe("biometric import", () => {
   });
 
   it("converts excel serial dates and day-fraction times", () => {
-    expect(toIsoDate(45992)).toBe("2025-11-25"); // serial day
+    expect(toIsoDate(45992)).toBe("2025-12-01"); // excel serial day
     expect(toIsoDate("2026-10-05")).toBe("2026-10-05");
     expect(toIsoDate("5/10/2026")).toBe("2026-10-05");
     expect(toHmTime(0.375)).toBe("09:00"); // 9/24
