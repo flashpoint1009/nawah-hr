@@ -38,9 +38,10 @@
 - [x] Auth screen: split layout with hero-scan visual panel + brand points, rounded inputs
 - [x] Interior polish: radius 0.75rem, Card → rounded-2xl, softer shadows, sidebar logo + active-item amber edge
 
-## Phase 5 — Specialized mobile portals (awaiting)
-- [ ] Employee portal: leave balances, month hours progress, + request button
-- [ ] Manager portal: team requests & absence cards
+## Phase 5 — Specialized mobile portals (done)
+- [x] Employee portal /m: today card, month-hours progress bar, leave balance cards (annual/casual/sick), FAB + quick request dialog
+- [x] Manager portal: team pending requests with approve/reject + not-recorded-today cards
+- [x] Pure engine src/lib/portal-rules.ts with 8 tests; mobile bottom tab bar in AppShell
 
 ## Open questions
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation

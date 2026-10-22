@@ -18,7 +18,13 @@ const MOBILE_TABS: NavItem[] = [
   { to: "/payroll", label: "الرواتب", icon: Wallet, hr: true },
 ];
 const SECTIONS: { title: string; items: NavItem[] }[] = [
-  { title: "الرئيسية", items: [{ to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard }] },
+  {
+    title: "الرئيسية",
+    items: [
+      { to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard },
+      { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+    ],
+  },
   { title: "الطلبات والموافقات", items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },
   {
     title: "الحضور والانصراف",
