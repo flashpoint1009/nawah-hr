@@ -82,7 +82,7 @@ async function decryptPushPayload(target: PushTarget, privateKey: CryptoKey, bod
 
   const subscriberPublic = b64urlToBytes(target.p256dh);
   const authSecret = b64urlToBytes(target.auth);
-  const senderKey = await crypto.subtle.importKey("raw", bufferSource(senderPublic), "ECDH", false, []);
+  const senderKey = await crypto.subtle.importKey("raw", bufferSource(senderPublic), ECDH_KEY_GEN, false, []);
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: senderKey }, privateKey, 256),
   );
