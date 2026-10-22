@@ -117,8 +117,7 @@ function MobilePortal() {
       <div className="bg-hero -mx-6 mb-5 rounded-b-3xl px-6 pb-6 pt-6 text-primary-foreground md:-mx-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-9 w-9 rounded-lg bg-white/95 object-contain p-0.5" />
-            <span className="font-display text-lg font-bold">نواة</span>
+            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-12 w-28 rounded-md bg-card object-contain p-2" />
           </div>
           <span className="num text-xs opacity-70" dir="ltr">{today}</span>
         </div>

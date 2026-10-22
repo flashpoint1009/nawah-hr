@@ -61,8 +61,7 @@ function AuthPage() {
         <img src={heroScan} alt="" width={1920} height={1088} className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-tl from-[oklch(0.18_0.02_260/92%)] via-[oklch(0.2_0.02_260/60%)] to-[oklch(0.24_0.02_260/35%)]" />
         <Link to="/" className="relative flex items-center gap-3">
-          <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-12 w-12 rounded-xl bg-white/95 object-contain p-1 shadow-gold" />
-          <span className="font-display text-2xl font-bold text-white">نواة</span>
+          <img src={logo} alt="شعار نواة" width={240} height={100} className="h-20 w-44 rounded-md bg-card object-contain p-3" />
         </Link>
         <div className="relative">
           <p className="max-w-md font-display text-3xl font-semibold leading-snug text-white">
@@ -90,8 +89,7 @@ function AuthPage() {
       <div className="flex items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm">
           <Link to="/" className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-10 w-10 rounded-lg object-contain" />
-            <span className="font-display text-xl font-bold">نواة</span>
+            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-16 w-36 object-contain" />
           </Link>
           <h1 className="font-display text-2xl font-bold">أهلاً بعودتك</h1>
           <p className="mt-1 text-sm text-muted-foreground">

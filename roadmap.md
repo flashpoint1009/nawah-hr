@@ -67,7 +67,8 @@
 
 ## Open questions
 - [x] Compare three brand directions: user chose direction 2 (connected N, navy/teal/coral), with prominent Arabic name.
-- [ ] Refine the selected logo with «نواة» in Arabic and inspect the revision; get approval before replacing the current logo and implementing the branded landing.
+- [x] Refine the selected logo with «نواة» in Arabic; inspected on light/dark surfaces, approved by user, applied to landing, auth, navigation, demo dialog and app icons.
+- [ ] Verify the redesigned landing: product tabs, mobile menu, FAQs, demo dialog and desktop/mobile layout.
 - [x] Approved SEO review: router-derived sitemap includes only the public landing page; robots reference added, two exclusion/domain tests pass, and /sitemap.xml returns HTTP 200 XML in preview. Live availability requires publishing.
 - [x] Subscription feature cards and access controls: 25 attendance/mission/permission, company-admin notifications only; 100 adds requests/payroll; 250 all features; six pure-rule tests passed, preview compilation successful.
 - [ ] Verify subscription restrictions end-to-end on signed-in company accounts for 25/100/250 — waiting on a signed-in preview session; do not downgrade Nilco -int below its existing active employee count to test.
