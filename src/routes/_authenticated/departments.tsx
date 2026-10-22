@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { EntityTable } from "@/components/hr/EntityTable";
 
 export const Route = createFileRoute("/_authenticated/departments")({
-  head: () => ({ meta: [{ title: "الأقسام | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "الأقسام | نواة" }] }),
   component: Departments,
 });
 

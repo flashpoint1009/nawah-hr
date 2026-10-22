@@ -8,7 +8,7 @@ import { useEmployees } from "@/hooks/use-hr-data";
 import { calculateEndOfServiceEgypt } from "@/lib/egypt-statutory";
 
 export const Route = createFileRoute("/_authenticated/end-of-service")({
-  head: () => ({ meta: [{ title: "مكافأة نهاية الخدمة | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "مكافأة نهاية الخدمة | نواة" }] }),
   component: Eos,
 });
 

@@ -29,6 +29,13 @@
       "when": 1792620741273,
       "tag": "0003_phase3_workflows",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792642378923,
+      "tag": "0004_manager_cycle_guard_and_payslip_owner_read",
+      "breakpoints": true
     }
   ]
 }

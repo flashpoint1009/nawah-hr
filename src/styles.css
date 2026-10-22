@@ -5,8 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Nilco design system — executive navy + warm gold, Arabic-first (RTL).
- * All colors in oklch. Register new tokens in @theme inline.
+ * Nawah (نواة) design system — Industrial Slate: charcoal neutrals with warm
+ * amber accents, Arabic-first (RTL). Built for operations-heavy screens:
+ * long tables, payroll runs, attendance boards. All colors in oklch.
+ * Register new tokens in @theme inline.
  */
 
 @theme inline {
@@ -58,50 +60,50 @@
 
 :root {
   --radius: 0.5rem;
-  /* #F8FAFC */
-  --background: oklch(0.984 0.003 247.858);
-  --foreground: oklch(0.24 0.06 255);
+  /* light slate canvas — easy on the eye for long data tables */
+  --background: oklch(0.972 0.004 247);
+  --foreground: oklch(0.25 0.02 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.06 255);
+  --card-foreground: oklch(0.25 0.02 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.06 255);
-  /* #0F2744 executive navy */
-  --primary: oklch(0.27 0.068 254);
-  --primary-foreground: oklch(0.98 0.005 90);
-  --secondary: oklch(0.955 0.01 250);
-  --secondary-foreground: oklch(0.27 0.068 254);
-  --muted: oklch(0.955 0.008 250);
-  --muted-foreground: oklch(0.52 0.03 255);
-  --accent: oklch(0.95 0.035 92);
-  --accent-foreground: oklch(0.33 0.06 80);
-  /* #D4AF37 warm gold */
-  --gold: oklch(0.76 0.135 87);
-  --gold-foreground: oklch(0.22 0.05 254);
-  --gold-soft: oklch(0.95 0.04 92);
-  --success: oklch(0.6 0.13 155);
+  --popover-foreground: oklch(0.25 0.02 260);
+  /* charcoal — the operations anchor */
+  --primary: oklch(0.3 0.025 260);
+  --primary-foreground: oklch(0.97 0.005 90);
+  --secondary: oklch(0.94 0.006 250);
+  --secondary-foreground: oklch(0.3 0.025 260);
+  --muted: oklch(0.945 0.005 250);
+  --muted-foreground: oklch(0.5 0.015 260);
+  /* warm amber — highlights warnings, states, and key actions */
+  --accent: oklch(0.945 0.045 90);
+  --accent-foreground: oklch(0.35 0.06 70);
+  --gold: oklch(0.72 0.14 80);
+  --gold-foreground: oklch(0.24 0.02 260);
+  --gold-soft: oklch(0.945 0.045 90);
+  --success: oklch(0.58 0.12 155);
   --destructive: oklch(0.577 0.215 27.325);
   --destructive-foreground: oklch(0.98 0 0);
-  /* #E2E8F0 */
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.76 0.135 87);
-  --chart-1: oklch(0.27 0.068 254);
-  --chart-2: oklch(0.76 0.135 87);
-  --chart-3: oklch(0.55 0.09 240);
-  --chart-4: oklch(0.6 0.13 155);
-  --chart-5: oklch(0.65 0.15 40);
-  --sidebar: oklch(0.27 0.068 254);
-  --sidebar-foreground: oklch(0.88 0.015 250);
-  --sidebar-primary: oklch(0.76 0.135 87);
-  --sidebar-primary-foreground: oklch(0.22 0.05 254);
-  --sidebar-accent: oklch(0.33 0.07 254);
-  --sidebar-accent-foreground: oklch(0.98 0.005 90);
-  --sidebar-border: oklch(0.36 0.06 254);
-  --sidebar-ring: oklch(0.76 0.135 87);
+  --border: oklch(0.905 0.008 255);
+  --input: oklch(0.905 0.008 255);
+  --ring: oklch(0.72 0.14 80);
+  --chart-1: oklch(0.3 0.025 260);
+  --chart-2: oklch(0.72 0.14 80);
+  --chart-3: oklch(0.55 0.05 250);
+  --chart-4: oklch(0.58 0.12 155);
+  --chart-5: oklch(0.63 0.14 40);
+  /* deep charcoal sidebar */
+  --sidebar: oklch(0.26 0.02 260);
+  --sidebar-foreground: oklch(0.87 0.008 250);
+  --sidebar-primary: oklch(0.72 0.14 80);
+  --sidebar-primary-foreground: oklch(0.24 0.02 260);
+  --sidebar-accent: oklch(0.33 0.025 260);
+  --sidebar-accent-foreground: oklch(0.97 0.005 90);
+  --sidebar-border: oklch(0.37 0.02 260);
+  --sidebar-ring: oklch(0.72 0.14 80);
 
-  --gradient-hero: linear-gradient(150deg, oklch(0.22 0.06 254) 0%, oklch(0.3 0.075 252) 60%, oklch(0.36 0.08 250) 100%);
-  --shadow-card: 0 1px 2px oklch(0.27 0.068 254 / 6%), 0 4px 16px -6px oklch(0.27 0.068 254 / 10%);
-  --shadow-gold: 0 8px 24px -10px oklch(0.76 0.135 87 / 55%);
+  --gradient-hero: linear-gradient(150deg, oklch(0.24 0.02 260) 0%, oklch(0.3 0.025 260) 60%, oklch(0.36 0.03 258) 100%);
+  --shadow-card: 0 1px 2px oklch(0.3 0.025 260 / 6%), 0 4px 16px -6px oklch(0.3 0.025 260 / 10%);
+  --shadow-gold: 0 8px 24px -10px oklch(0.72 0.14 80 / 55%);
 }
 
 @layer base {

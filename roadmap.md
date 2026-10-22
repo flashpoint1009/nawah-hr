@@ -1,4 +1,10 @@
-# Roadmap — Nilco HR (merge of Nawah HR Suite + Sales Navigator Pro)
+# Roadmap — نواة (Nawah HR) — merge of Nawah HR Suite + Sales Navigator Pro
+
+## Phase 1 — Security & governance (done)
+- [x] Industrial Slate theme (charcoal/amber) + rename to «نواة» everywhere
+- [x] Manager cycle guard: client check + DB trigger on profiles.manager_id (6 tests)
+- [x] Payslip owner-read policy: employees see only their own payroll entries
+- [x] Salary PIN verified server-side (8h unlock) — was already in place, confirmed
 
 ## Phase 1 — Foundation (done)
 - [x] Design system (navy/gold, RTL, Arabic fonts)

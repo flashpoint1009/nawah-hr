@@ -68,7 +68,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "نيلكو | نظام الموارد البشرية والرواتب" },
+      { title: "نواة | نظام الموارد البشرية والرواتب" },
       { name: "description", content: "نظام موارد بشرية وحضور ورواتب متوافق مع قانون العمل المصري." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

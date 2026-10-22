@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useEmployees, type Profile } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/org-chart")({
-  head: () => ({ meta: [{ title: "الهيكل التنظيمي | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "الهيكل التنظيمي | نواة" }] }),
   component: OrgChart,
 });
 

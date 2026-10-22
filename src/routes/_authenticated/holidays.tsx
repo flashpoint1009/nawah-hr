@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 
 export const Route = createFileRoute("/_authenticated/holidays")({
-  head: () => ({ meta: [{ title: "العطلات الرسمية | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "العطلات الرسمية | نواة" }] }),
   component: Holidays,
 });
 

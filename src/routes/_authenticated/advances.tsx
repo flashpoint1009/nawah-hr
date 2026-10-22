@@ -12,7 +12,7 @@ import { useNameOf } from "@/hooks/use-hr-data";
 import { buildInstallments } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/advances")({
-  head: () => ({ meta: [{ title: "السلف والأقساط | نيلكو" }] }),
+  head: () => ({ meta: [{ title: "السلف والأقساط | نواة" }] }),
   component: Advances,
 });
 
