@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-keys";
 import { pushPayload, sendPush, type PushTarget, type VapidKeys } from "@/lib/web-push";
+import { canReceivePlanNotification } from "@/lib/subscription-rules";
 
 const HR_ROLES = new Set(["admin", "developer", "company_admin", "hr", "hr_manager", "hr_clerk"]);
 const BATCH = 30;
@@ -44,6 +45,9 @@ export const Route = createFileRoute("/api/public/push-dispatch")({
         if (!rows || rows.length === 0) return Response.json({ delivered: 0, dropped: 0 });
 
         const pending = rows as Pending[];
+        const { data: tenantPlans, error: plansError } = await supabaseAdmin.from("tenant_subscriptions").select("tenant_id,subscription_plans(max_employees)").eq("status", "active");
+        if (plansError) return Response.json({ error: "Cannot resolve subscription permissions" }, { status: 500 });
+        const limits = new Map((tenantPlans ?? []).map(p => [p.tenant_id, p.subscription_plans?.max_employees ?? null]));
         const { data: allRoles } = await supabaseAdmin.from("user_roles").select("user_id,role");
         const staffIds = [...new Set((allRoles ?? []).filter((r) => HR_ROLES.has(String(r.role))).map((r) => r.user_id))];
         const { data: staffProfiles } = staffIds.length
@@ -59,7 +63,14 @@ export const Route = createFileRoute("/api/public/push-dispatch")({
         const delivered: string[] = [];
         const expiredEndpoints: string[] = [];
         for (const row of pending) {
-          const recipients = row.recipient_id ? [row.recipient_id] : (hrByTenant.get(row.tenant_id) ?? []);
+          const candidates = row.recipient_id ? [row.recipient_id] : (hrByTenant.get(row.tenant_id) ?? []);
+          const recipients: string[] = [];
+          for (const id of candidates) {
+            const roles = (allRoles ?? []).filter(r => r.user_id === id).map(r => String(r.role));
+            if (!canReceivePlanNotification(limits.get(row.tenant_id) ?? null, roles)) continue;
+            const { data: profile } = await supabaseAdmin.from("profiles").select("tenant_id").eq("id", id).maybeSingle();
+            if (profile?.tenant_id === row.tenant_id) recipients.push(id);
+          }
           if (recipients.length === 0) {
             delivered.push(row.id);
             continue;
@@ -67,6 +78,7 @@ export const Route = createFileRoute("/api/public/push-dispatch")({
           const { data: subscriptions } = await supabaseAdmin
             .from("push_subscriptions")
             .select("endpoint,p256dh,auth")
+            .eq("tenant_id", row.tenant_id)
             .in("user_id", recipients);
           for (const subscription of subscriptions ?? []) {
             const target: PushTarget = {
