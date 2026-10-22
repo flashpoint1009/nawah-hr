@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarCheck, Lock, Pencil, Plane, TimerOff, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 type BulkKind = "leave" | "mission" | "clearLate";
+type AttPatch = Database["public"]["Tables"]["hr_attendance"]["Update"];
 
 function AttendanceEditPage() {
   const { data: me } = useMe();
@@ -102,7 +104,7 @@ function AttendanceEditPage() {
     qc.invalidateQueries({ queryKey: ["attendance"] });
   };
 
-  const upsertDay = async (date: string, row: AttRow | null, patch: Record<string, unknown>) => {
+  const upsertDay = async (date: string, row: AttRow | null, patch: AttPatch) => {
     if (row) {
       const { error } = await supabase.from("hr_attendance").update(patch).eq("id", row.id);
       if (error) throw error;
