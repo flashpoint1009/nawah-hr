@@ -5,6 +5,7 @@
 - [x] Inside app re-themed to brand direction 2 (navy/teal/coral, light sidebar)
 - [x] Fingerprint device export (.xls, No. + Date/Time ص/م) imports directly; plain codes win over EMP- duplicates; Cairo winter/summer offset
 - [x] Unmatched fingerprints are saved and auto-linked when the employee is added
+- [x] Reviewed daily sheet (code, name, in, out, note) imports; mission/leave notes correct recorded days as audited edits
 - [x] Core schema: tenants, sites, departments (circular-guard trigger), shifts, profiles, roles
 - [x] Sign-in (email + Google); administrator-controlled provisioning, no automatic admin assignment
 - [x] Pure engines merged from both projects with tests (holidays, payroll cycle, pay basis, attendance, factory attendance, shift overtime, pay plans, org structure)
