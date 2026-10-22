@@ -43,7 +43,8 @@ function ImportPage() {
     try {
       const XLSX = await import("xlsx");
       const wb = XLSX.read(await file.arrayBuffer());
-      const sheet = wb.Sheets[wb.SheetNames[0]!];
+      const sheet = wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]!] : undefined;
+      if (!sheet) throw new Error("الملف لا يحتوي أي ورقة عمل");
       const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true });
       const { punches, errors } = parsePunchSheet(raw);
       const { days, duplicatesSkipped } = pairPunches(punches);
