@@ -43,6 +43,10 @@
 - [x] Manager portal: team pending requests with approve/reject + not-recorded-today cards
 - [x] Pure engine src/lib/portal-rules.ts with 8 tests; mobile bottom tab bar in AppShell
 
+## Phase 6 — Legacy data import from Sales Navigator Pro (done)
+- [x] Imported via admin script: 171 employees (auth accounts emp{code}@staff.company.invalid), 21 departments (parent chains), 4 sites, 343 attendance records, 54 permissions, 6 leaves, 3 advances, roles mapped to app_role enum, 153 manager links
+- [x] Skipped: 2 historical leaves violating current monthly-limit trigger, 1 mission request (no matching kind)
+
 ## Open questions
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
