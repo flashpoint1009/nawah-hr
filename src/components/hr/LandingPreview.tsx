@@ -10,8 +10,10 @@ type View = {
   tableTitle: string; columns: [string, string, string, string];
   rows: { name: string; dept: string; detail: string; status: string; tone: Tone }[];
   ring: { value: number; label: string; caption: string; legend: [string, string][] };
-  chartTitle: string; chart: number[];
+  chartTitle: string; chart: number[]; axis: string[];
 };
+
+const days = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
 const views: View[] = [
   {
@@ -30,7 +32,7 @@ const views: View[] = [
       { name: "سارة محمود", dept: "الحسابات", detail: "—", status: "إجازة سنوية", tone: "ink" },
     ],
     ring: { value: 92, label: "نسبة الالتزام", caption: "أعلى من الأسبوع الماضي بـ ٣٪", legend: [["في الموعد", "teal"], ["متأخر", "coral"]] },
-    chartTitle: "الحضور خلال الأسبوع", chart: [86, 90, 88, 93, 91, 95, 92],
+    chartTitle: "الحضور خلال الأسبوع", chart: [86, 90, 88, 93, 91, 95, 92], axis: days,
   },
   {
     name: "الطلبات والموافقات", icon: CalendarDays, title: "صندوق الموافقات", subtitle: "طلبات بانتظار قرارك اليوم",
@@ -48,7 +50,7 @@ const views: View[] = [
       { name: "ريم خالد", dept: "سلفة", detail: "٣ أقساط", status: "قيد المراجعة", tone: "ink" },
     ],
     ring: { value: 78, label: "سرعة القرار", caption: "متوسط الرد خلال ٤ ساعات", legend: [["تم الرد", "teal"], ["بانتظار", "coral"]] },
-    chartTitle: "الطلبات خلال الأسبوع", chart: [40, 62, 55, 70, 48, 66, 58],
+    chartTitle: "الطلبات خلال الأسبوع", chart: [40, 62, 55, 70, 48, 66, 58], axis: days,
   },
   {
     name: "الرواتب", icon: Wallet, title: "مسير رواتب أكتوبر", subtitle: "مسودة · قبل الاعتماد والقفل",
@@ -66,7 +68,7 @@ const views: View[] = [
       { name: "سارة محمود", dept: "الحسابات", detail: "١٣٬٤٧٥ ج.م", status: "جاهز", tone: "teal" },
     ],
     ring: { value: 96, label: "اكتمال المراجعة", caption: "٧ موظفين بانتظار المراجعة", legend: [["جاهز", "teal"], ["مراجعة", "coral"]] },
-    chartTitle: "تكلفة الرواتب آخر ٧ أشهر", chart: [70, 72, 74, 73, 78, 80, 84],
+    chartTitle: "تكلفة الرواتب آخر ٧ أشهر", chart: [70, 72, 74, 73, 78, 80, 84], axis: ["أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر"],
   },
 ];
 
@@ -78,11 +80,10 @@ const sideNav: { icon: typeof Users; label: string; tab: number; badge?: string 
   { icon: Wallet, label: "الرواتب", tab: 2 },
 ];
 
-const days = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
 function AreaChart({ points }: { points: number[] }) {
   const w = 600, h = 120, min = Math.min(...points) - 10, max = Math.max(...points) + 4;
-  const xy = points.map((p, i) => [(i / (points.length - 1)) * w, h - ((p - min) / (max - min)) * h] as const);
+  const xy = points.map((p, i) => [w - (i / (points.length - 1)) * w, h - ((p - min) / (max - min)) * h] as const);
   const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   return <svg viewBox={`0 0 ${w} ${h + 4}`} preserveAspectRatio="none" className="pv-area" aria-hidden="true">
     <defs><linearGradient id="pv-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" className="pv-stop-a" /><stop offset="100%" className="pv-stop-b" /></linearGradient></defs>
@@ -126,7 +127,7 @@ export function LandingPreview() {
               <div className="pv-legend">{view.ring.legend.map(([l, t]) => <span key={l}><i className={`pv-${t}`} />{l}</span>)}</div>
             </div>
           </div>
-          <div className="pv-card pv-chart"><div className="pv-card-head"><strong>{view.chartTitle}</strong><span className="pv-up"><TrendingUp />مستقر</span></div><AreaChart points={view.chart} /><div className="pv-days">{days.map(d => <span key={d}>{d}</span>)}</div></div>
+          <div className="pv-card pv-chart"><div className="pv-card-head"><strong>{view.chartTitle}</strong><span className="pv-up"><TrendingUp />مستقر</span></div><AreaChart points={view.chart} /><div className="pv-days">{view.axis.map(d => <span key={d}>{d}</span>)}</div></div>
         </div>
       </div>
     </div>

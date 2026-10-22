@@ -262,7 +262,7 @@ span.pv-ico.pv-muted { background: var(--landing-canvas); }
 .pv-stop-a { stop-color: var(--landing-teal-bright); stop-opacity: .28; }.pv-stop-b { stop-color: var(--landing-teal-bright); stop-opacity: 0; }
 .pv-dot { fill: var(--landing-paper); stroke: var(--landing-teal-bright); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .pv-dot-last { fill: var(--landing-coral); stroke: var(--landing-paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.pv-days { display: flex; justify-content: space-between; padding: 6px 14px 0; font-size: 8px; color: var(--landing-muted); direction: ltr; flex-direction: row-reverse; }
+.pv-days { display: flex; justify-content: space-between; padding: 6px 14px 0; font-size: 8px; color: var(--landing-muted); }
 .landing-audience { border-bottom: 1px solid var(--landing-line); padding: 32px 0; }
 .landing-audience p { text-align: center; color: var(--landing-muted); font-size: 12px; margin-bottom: 22px; }
 .landing-audience .landing-container > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 60px; }
