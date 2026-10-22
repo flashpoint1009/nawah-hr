@@ -133,7 +133,12 @@ export function cairoOffset(isoDate: string): string {
   return m ? `${m[1]}${m[2]!.padStart(2, "0")}:${m[3] ?? "00"}` : "+02:00";
 }
 
-export type DayPair = { code: string; date: string; check_in: string; check_out: string | null; punches: number };
+export type DayStatus = "present" | "mission" | "leave";
+export type DayPair = {
+  code: string; date: string; check_in: string | null; check_out: string | null; punches: number;
+  /** Set only by reviewed daily sheets that name the day (mission / leave). */
+  status?: DayStatus; note?: string;
+};
 
 /** Per code+date: first punch = check-in, last = check-out; identical timestamps deduped. */
 export function pairPunches(punches: Punch[]): { days: DayPair[]; duplicatesSkipped: number } {
@@ -159,7 +164,7 @@ export type AttendanceInsert = {
   user_id: string;
   date: string;
   status: string;
-  check_in_at: string;
+  check_in_at: string | null;
   check_out_at: string | null;
   source: string;
 };
@@ -193,11 +198,92 @@ export function buildAttendanceRows(
       tenant_id: tenantId,
       user_id: userId,
       date: d.date,
-      status: "present",
-      check_in_at: `${d.date}T${d.check_in}:00${cairoOffset(d.date)}`,
+      status: d.status ?? "present",
+      check_in_at: d.check_in ? `${d.date}T${d.check_in}:00${cairoOffset(d.date)}` : null,
       check_out_at: d.check_out ? `${d.date}T${d.check_out}:00${cairoOffset(d.date)}` : null,
       source: "biometric_excel",
     });
   }
   return { rows, unmatchedCodes: [...unmatched].sort(), alreadyRecorded, pending };
+}
+
+/** Reviewed-sheet note → day status: «مأمورية» = mission, «إجازة» = leave, else present. */
+export function noteToStatus(note: unknown): DayStatus {
+  const n = String(note ?? "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه");
+  if (/ماموري/.test(n)) return "mission";
+  if (/اجاز/.test(n)) return "leave";
+  return "present";
+}
+
+function isDateTimeCell(v: unknown): boolean {
+  if (typeof v === "number") return v > 20000 && v < 80000;
+  return /^(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})[ T]+\d{1,2}:\d{2}/.test(String(v ?? "").trim());
+}
+const isCodeCell = (v: unknown) => /^\s*(emp-?)?\d{1,8}(\.0+)?\s*$/i.test(String(v ?? ""));
+
+/**
+ * Reviewed daily sheet without a header: one row per employee per day —
+ * code, name, check-in date-time, check-out date-time, note. A 00:00–00:00 day
+ * has no punches (e.g. a leave). The note decides mission / leave.
+ */
+export function parseDailySheet(rows: unknown[][]): { days: DayPair[]; errors: string[]; duplicatesSkipped: number } | null {
+  const filled = rows.filter((r) => r.some((c) => String(c ?? "").trim() !== ""));
+  const looksDaily = (r: unknown[]) => isCodeCell(r[0]) && r.slice(1).some(isDateTimeCell);
+  if (!filled.length || filled.filter(looksDaily).length / filled.length < 0.6) return null;
+  const seen = new Set<string>();
+  const days: DayPair[] = [];
+  const errors: string[] = [];
+  let duplicatesSkipped = 0;
+  rows.forEach((r, i) => {
+    if (!r.some((c) => String(c ?? "").trim() !== "")) return;
+    const stamps = r.slice(1).filter(isDateTimeCell);
+    const code = normalizeCode(r[0]);
+    const first = stamps[0];
+    const date = first === undefined ? null : toIsoDate(typeof first === "number" ? Math.floor(first) : first);
+    if (!isCodeCell(r[0]) || !code || !date) { errors.push(`صف ${i + 1}: كود أو تاريخ غير صحيح`); return; }
+    const key = `${code}|${date}`;
+    if (seen.has(key)) { duplicatesSkipped++; return; }
+    seen.add(key);
+    const tIn = toHmTime(first);
+    const tOut = stamps[1] === undefined ? null : toHmTime(stamps[1]);
+    const noPunch = tIn === "00:00" && (tOut === null || tOut === "00:00");
+    const lastIdx = r.reduce<number>((acc, c, idx) => (idx > 0 && isDateTimeCell(c) ? idx : acc), 0);
+    const note = r.slice(lastIdx + 1).map((c) => String(c ?? "").trim()).find((c) => c && !/^[\d.]+$/.test(c)) ?? "";
+    const status = noteToStatus(note);
+    const check_in = noPunch ? null : tIn;
+    const check_out = noPunch || !tOut || tOut === tIn ? null : tOut;
+    days.push({ code, date, check_in, check_out, punches: (check_in ? 1 : 0) + (check_out ? 1 : 0), status, ...(note ? { note } : {}) });
+  });
+  days.sort((a, b) => (a.date + a.code).localeCompare(b.date + b.code));
+  return { days, errors, duplicatesSkipped };
+}
+
+/** Any supported sheet → days: device punch export (with header) or reviewed daily sheet. */
+export function readAttendanceSheet(rows: unknown[][]): { days: DayPair[]; errors: string[]; duplicatesSkipped: number; format: "punches" | "daily" } {
+  try {
+    const { punches, errors } = parsePunchSheet(rows);
+    return { ...pairPunches(punches), errors, format: "punches" };
+  } catch (e) {
+    const daily = parseDailySheet(rows);
+    if (daily) return { ...daily, format: "daily" };
+    throw e;
+  }
+}
+
+export type AttendanceCorrection = { user_id: string; date: string; status: DayStatus; reason: string };
+
+/**
+ * Days already recorded whose reviewed sheet names a different status
+ * (e.g. recorded present, sheet says mission) — applied as audited edits.
+ */
+export function buildCorrections(days: DayPair[], codeToUserId: Map<string, string>, existingStatus: Map<string, string>): AttendanceCorrection[] {
+  const out: AttendanceCorrection[] = [];
+  for (const d of days) {
+    if (!d.status || d.status === "present") continue;
+    const userId = codeToUserId.get(d.code);
+    const current = userId ? existingStatus.get(`${userId}|${d.date}`) : undefined;
+    if (!userId || current === undefined || current === d.status) continue;
+    out.push({ user_id: userId, date: d.date, status: d.status, reason: `من ملف المراجعة: ${d.note?.trim() || (d.status === "mission" ? "مأمورية" : "إجازة")}` });
+  }
+  return out;
 }
