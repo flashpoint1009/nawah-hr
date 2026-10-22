@@ -28,7 +28,8 @@ export function CredentialImport() {
     try {
       const XLSX = await import("xlsx");
       const book = XLSX.read(await file.arrayBuffer(),{type:"array"});
-      const sheet = book.Sheets[book.SheetNames[0]];
+      const firstSheet = book.SheetNames[0];
+      const sheet = firstSheet ? book.Sheets[firstSheet] : undefined;
       if (!sheet) throw new Error("لا توجد ورقة بيانات");
       const data = XLSX.utils.sheet_to_json<Record<string,unknown>>(sheet,{defval:""});
       if (!data.length || data.length > 500) throw new Error("الملف يجب أن يحتوي على ١ إلى ٥٠٠ موظف");

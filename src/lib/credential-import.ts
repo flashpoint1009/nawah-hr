@@ -18,9 +18,9 @@ export function reviewCredentials(rows: Record<string, unknown>[]) {
   const codes = new Set<string>();
   const emails = new Set<string>();
   return rows.map((raw, index) => {
-    const code = String(raw["كود الموظف"] ?? raw.employee_code ?? raw.code ?? "").trim();
-    const email = String(raw["البريد الإلكتروني"] ?? raw.email ?? "").trim().toLowerCase();
-    const password = raw["كلمة المرور"] ?? raw.password;
+    const code = String(raw["كود الموظف"] ?? raw["employee_code"] ?? raw["code"] ?? "").trim();
+    const email = String(raw["البريد الإلكتروني"] ?? raw["email"] ?? "").trim().toLowerCase();
+    const password = raw["كلمة المرور"] ?? raw["password"];
     const parsed = credentialRowSchema.safeParse({code, email, password});
     let error = "";
     if (!code) error = "كود الموظف مطلوب";
