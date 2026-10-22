@@ -1,3 +1,4 @@
+import { cairoToday } from "@/lib/date-range";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -55,4 +56,4 @@ export function distanceMeters(a: [number, number], b: [number, number]) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-export const todayCairo = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+export const todayCairo = () => cairoToday();

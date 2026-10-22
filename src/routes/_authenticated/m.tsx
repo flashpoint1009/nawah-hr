@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
@@ -353,17 +354,20 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
               <option value="permission">إذن</option>
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          {isLeave && (
             <div className="space-y-1.5">
-              <Label>{isLeave ? "من" : "التاريخ"}</Label>
-              <Input type="date" required value={f["start"] ?? ""} onChange={set("start")} className="rounded-xl" />
+              <Label>الفترة (من – إلى)</Label>
+              <DateRangePicker presets={false} align="center" className="w-full rounded-xl" value={f["start"] ? { from: f["start"], to: f["end"] || f["start"] } : null} onChange={(r) => setF((p) => ({ ...p, start: r.from, end: r.to }))} />
             </div>
-            {isLeave ? (
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            {!isLeave && (
               <div className="space-y-1.5">
-                <Label>إلى</Label>
-                <Input type="date" value={f["end"] ?? ""} onChange={set("end")} className="rounded-xl" />
+                <Label>التاريخ</Label>
+                <Input type="date" required value={f["start"] ?? ""} onChange={set("start")} className="rounded-xl" />
               </div>
-            ) : (
+            )}
+            {isLeave ? null : (
               <div className="space-y-1.5">
                 <Label>المدة (دقيقة)</Label>
                 <Input type="number" min={1} required value={f["minutes"] ?? ""} onChange={set("minutes")} className="rounded-xl" />

@@ -6,6 +6,8 @@
 - [x] Fingerprint device export (.xls, No. + Date/Time ص/م) imports directly; plain codes win over EMP- duplicates; Cairo winter/summer offset
 - [x] Unmatched fingerprints are saved and auto-linked when the employee is added
 - [x] Reviewed daily sheet (code, name, in, out, note) imports; mission/leave notes correct recorded days as audited edits
+- [x] From–to range picker on attendance, attendance report and leave forms; report pages past 1000 rows; Cairo "today" follows winter time
+- [ ] Payroll from–to cycle (e.g. 26→25) — waiting for user decision
 - [x] Core schema: tenants, sites, departments (circular-guard trigger), shifts, profiles, roles
 - [x] Sign-in (email + Google); administrator-controlled provisioning, no automatic admin assignment
 - [x] Pure engines merged from both projects with tests (holidays, payroll cycle, pay basis, attendance, factory attendance, shift overtime, pay plans, org structure)
