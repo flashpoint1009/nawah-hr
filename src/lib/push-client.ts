@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { VAPID_PUBLIC_KEY } from "./push-keys";
+import { b64urlToBytes } from "./web-push";
 
 export type PushEnableResult = "on" | "denied" | "unsupported";
 export type PushState = "off" | "on" | "blocked";
@@ -16,12 +17,8 @@ function allowedHere(): boolean {
   return true;
 }
 
-function applicationServerKey(): Uint8Array {
-  const b64 = VAPID_PUBLIC_KEY.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
-  return out;
+function applicationServerKey(): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(b64urlToBytes(VAPID_PUBLIC_KEY));
 }
 
 export function pushSupported(): boolean {

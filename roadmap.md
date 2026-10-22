@@ -60,6 +60,9 @@
 
 ## Phase 9 — Floating demo request & owner email
 - [x] Open the demo form in a branded floating dialog from all demo links; verified desktop and mobile opening/closing.
+- [x] In-app alerts with sound, pop-up and vibration: new leave/advance/permission/overtime requests reach HR and the direct manager, decisions reach the employee, late arrival and early leave reach the manager; amber bell with unread count on desktop and mobile.
+- [x] Lock-screen phone notifications: push_subscriptions table + RLS, Web Push engine (RFC 8291/8292) written from Web Crypto only, messaging-only worker at /push-sw.js, dispatch route guarded by the schedule credential, managed schedule every minute.
+- [x] Push payload verified against an independent ECE reference implementation (the reference decrypts what the engine writes) + 6 engine tests; 124 tests pass, build OK.
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
 ## Open questions
