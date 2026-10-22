@@ -25,9 +25,17 @@ export type PushSendResult = {
   expired: boolean;
 };
 
-const ECDH_P256: EcdhKeyDeriveParams = { name: "ECDH", namedCurve: "P-256" };
+/** Key generation needs a curve; key derivation only needs the other public key. */
+const ECDH_KEY_GEN = { name: "ECDH", namedCurve: "P-256" } as const;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+/** Copies bytes into a fresh ArrayBuffer-backed view, the shape crypto calls expect. */
+function bufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const out = new Uint8Array(bytes.length);
+  out.set(bytes);
+  return out;
+}
 
 export function bytesToB64url(bytes: Uint8Array): string {
   let bin = "";
@@ -58,8 +66,14 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 async function hmacSha256(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    bufferSource(keyBytes),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, bufferSource(data)));
 }
 
 /** RFC 5869 HKDF-Extract: PRK = HMAC(salt, ikm). */
@@ -111,8 +125,8 @@ const NONCE_INFO = encoder.encode("Content-Encoding: nonce\u0000");
 export async function encryptPushPayload(target: PushTarget, payload: string): Promise<Uint8Array> {
   const subscriberPublic = b64urlToBytes(target.p256dh);
   const authSecret = b64urlToBytes(target.auth);
-  const subscriberKey = await crypto.subtle.importKey("raw", subscriberPublic, ECDH_P256, false, []);
-  const senderPair = await crypto.subtle.generateKey(ECDH_P256, true, ["deriveBits"]);
+  const subscriberKey = await crypto.subtle.importKey("raw", bufferSource(subscriberPublic), "ECDH", false, []);
+  const senderPair = (await crypto.subtle.generateKey(ECDH_KEY_GEN, true, ["deriveBits"])) as CryptoKeyPair;
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: subscriberKey }, senderPair.privateKey, 256),
   );
@@ -128,9 +142,9 @@ export async function encryptPushPayload(target: PushTarget, payload: string): P
   // 0x02 "last record" delimiter.
   const plaintext = concatBytes(encoder.encode(payload), new Uint8Array([2]));
   if (plaintext.length > RECORD_SIZE - 17) throw new Error("Push payload is too large to send");
-  const aesKey = await crypto.subtle.importKey("raw", contentKey, "AES-GCM", false, ["encrypt"]);
+  const aesKey = await crypto.subtle.importKey("raw", bufferSource(contentKey), "AES-GCM", false, ["encrypt"]);
   const ciphertext = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plaintext),
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv: bufferSource(nonce) }, aesKey, bufferSource(plaintext)),
   );
 
   // RFC 8188 aes128gcm header: salt, record size, then the sender's public key.
