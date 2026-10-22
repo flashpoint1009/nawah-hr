@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarRange } from "lucide-react";
 import { ar } from "date-fns/locale";
+import type { DateRange as DayRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,8 +23,8 @@ export function DateRangePicker({
   align?: "start" | "end" | "center";
 }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<{ from?: Date; to?: Date } | undefined>(undefined);
-  const selected = draft ?? (value ? { from: toDate(value.from), to: toDate(value.to) } : undefined);
+  const [draft, setDraft] = useState<DayRange | undefined>(undefined);
+  const selected: DayRange | undefined = draft ?? (value ? { from: toDate(value.from), to: toDate(value.to) } : undefined);
 
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setDraft(undefined); }}>
@@ -56,9 +57,9 @@ export function DateRangePicker({
               locale={ar}
               dir="rtl"
               numberOfMonths={1}
-              selected={selected as never}
+              selected={selected}
               defaultMonth={selected?.from}
-              onSelect={(r: { from?: Date; to?: Date } | undefined) => setDraft(r ?? undefined)}
+              onSelect={(r) => setDraft(r)}
               className="pointer-events-auto p-3"
             />
             <div className="flex items-center justify-between gap-2 border-t p-2 text-xs">
