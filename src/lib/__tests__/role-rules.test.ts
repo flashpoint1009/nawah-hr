@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { canManageRole, canRevokeSelf, nextRoles, HR_ACCESS_ROLES } from "../role-rules";
+
+describe("role-rules", () => {
+  it("only admins can grant or revoke the admin role", () => {
+    expect(canManageRole(["admin"], "admin")).toBe(true);
+    expect(canManageRole(["hr_manager"], "admin")).toBe(false);
+    expect(canManageRole(["hr_clerk"], "admin")).toBe(false);
+    expect(canManageRole(["manager"], "admin")).toBe(false);
+  });
+
+  it("HR roles can manage non-admin roles", () => {
+    for (const hr of HR_ACCESS_ROLES) {
+      expect(canManageRole([hr], "hr_clerk")).toBe(true);
+      expect(canManageRole([hr], "manager")).toBe(true);
+      expect(canManageRole([hr], "employee")).toBe(true);
+    }
+  });
+
+  it("plain managers and employees cannot manage any role", () => {
+    expect(canManageRole(["manager"], "employee")).toBe(false);
+    expect(canManageRole(["employee"], "manager")).toBe(false);
+    expect(canManageRole([], "hr_clerk")).toBe(false);
+  });
+
+  it("unknown roles are never assignable", () => {
+    expect(canManageRole(["admin"], "superuser")).toBe(false);
+  });
+
+  it("a user cannot revoke their own admin role", () => {
+    expect(canRevokeSelf("u1", "u1", "admin")).toBe(false);
+    expect(canRevokeSelf("u1", "u2", "admin")).toBe(true);
+    expect(canRevokeSelf("u1", "u1", "manager")).toBe(true);
+  });
+
+  it("nextRoles grants and revokes without duplicates", () => {
+    expect(nextRoles(["employee"], "manager", true).sort()).toEqual(["employee", "manager"]);
+    expect(nextRoles(["employee", "manager"], "manager", true).sort()).toEqual(["employee", "manager"]);
+    expect(nextRoles(["employee", "manager"], "manager", false)).toEqual(["employee"]);
+  });
+});

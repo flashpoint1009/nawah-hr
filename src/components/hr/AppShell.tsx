@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
-  Network, Scale, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
+  Network, Scale, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,6 +60,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { to: "/statutory", label: "الشرائح القانونية", icon: Scale },
       { to: "/devices", label: "الأجهزة", icon: Smartphone, hr: true },
       { to: "/holidays", label: "العطلات الرسمية", icon: CalendarDays },
+      { to: "/hr-permissions", label: "صلاحيات الموارد", icon: ShieldCheck, hr: true },
     ],
   },
 ];
@@ -114,6 +115,23 @@ export function AppShell() {
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
+          {!isPortal && (
+            <header className="sticky top-0 z-40 flex items-center justify-between border-b bg-card/95 px-4 py-2.5 backdrop-blur md:hidden">
+              <Link to="/dashboard" className="flex items-center gap-2">
+                <img src={logo} alt="شعار نواة" width={1024} height={1024} className="h-8 w-8 rounded-lg bg-white/95 object-contain p-0.5" />
+                <span className="font-display text-base font-bold">نواة</span>
+              </Link>
+              <button
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  navigate({ to: "/auth" });
+                }}
+                className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive"
+              >
+                <LogOut className="h-3.5 w-3.5" /> خروج
+              </button>
+            </header>
+          )}
           <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-24 md:p-8 md:pb-8">
             <Outlet />
           </main>

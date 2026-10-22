@@ -22,6 +22,7 @@ import { Route as AuthenticatedDevicesRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedEmployeesRouteImport } from './routes/_authenticated/employees'
 import { Route as AuthenticatedEndOfServiceRouteImport } from './routes/_authenticated/end-of-service'
 import { Route as AuthenticatedHolidaysRouteImport } from './routes/_authenticated/holidays'
+import { Route as AuthenticatedHrPermissionsRouteImport } from './routes/_authenticated/hr-permissions'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedMRouteImport } from './routes/_authenticated/m'
 import { Route as AuthenticatedOrgChartRouteImport } from './routes/_authenticated/org-chart'
@@ -102,6 +103,12 @@ const AuthenticatedHolidaysRoute = AuthenticatedHolidaysRouteImport.update({
   path: '/holidays',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedHrPermissionsRoute =
+  AuthenticatedHrPermissionsRouteImport.update({
+    id: '/hr-permissions',
+    path: '/hr-permissions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
@@ -173,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/employees': typeof AuthenticatedEmployeesRoute
   '/end-of-service': typeof AuthenticatedEndOfServiceRoute
   '/holidays': typeof AuthenticatedHolidaysRoute
+  '/hr-permissions': typeof AuthenticatedHrPermissionsRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/m': typeof AuthenticatedMRoute
   '/org-chart': typeof AuthenticatedOrgChartRoute
@@ -198,6 +206,7 @@ export interface FileRoutesByTo {
   '/employees': typeof AuthenticatedEmployeesRoute
   '/end-of-service': typeof AuthenticatedEndOfServiceRoute
   '/holidays': typeof AuthenticatedHolidaysRoute
+  '/hr-permissions': typeof AuthenticatedHrPermissionsRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/m': typeof AuthenticatedMRoute
   '/org-chart': typeof AuthenticatedOrgChartRoute
@@ -225,6 +234,7 @@ export interface FileRoutesById {
   '/_authenticated/employees': typeof AuthenticatedEmployeesRoute
   '/_authenticated/end-of-service': typeof AuthenticatedEndOfServiceRoute
   '/_authenticated/holidays': typeof AuthenticatedHolidaysRoute
+  '/_authenticated/hr-permissions': typeof AuthenticatedHrPermissionsRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/m': typeof AuthenticatedMRoute
   '/_authenticated/org-chart': typeof AuthenticatedOrgChartRoute
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
     | '/employees'
     | '/end-of-service'
     | '/holidays'
+    | '/hr-permissions'
     | '/inbox'
     | '/m'
     | '/org-chart'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/employees'
     | '/end-of-service'
     | '/holidays'
+    | '/hr-permissions'
     | '/inbox'
     | '/m'
     | '/org-chart'
@@ -303,6 +315,7 @@ export interface FileRouteTypes {
     | '/_authenticated/employees'
     | '/_authenticated/end-of-service'
     | '/_authenticated/holidays'
+    | '/_authenticated/hr-permissions'
     | '/_authenticated/inbox'
     | '/_authenticated/m'
     | '/_authenticated/org-chart'
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHolidaysRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/hr-permissions': {
+      id: '/_authenticated/hr-permissions'
+      path: '/hr-permissions'
+      fullPath: '/hr-permissions'
+      preLoaderRoute: typeof AuthenticatedHrPermissionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inbox': {
       id: '/_authenticated/inbox'
       path: '/inbox'
@@ -506,6 +526,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEmployeesRoute: typeof AuthenticatedEmployeesRoute
   AuthenticatedEndOfServiceRoute: typeof AuthenticatedEndOfServiceRoute
   AuthenticatedHolidaysRoute: typeof AuthenticatedHolidaysRoute
+  AuthenticatedHrPermissionsRoute: typeof AuthenticatedHrPermissionsRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedMRoute: typeof AuthenticatedMRoute
   AuthenticatedOrgChartRoute: typeof AuthenticatedOrgChartRoute
@@ -530,6 +551,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEmployeesRoute: AuthenticatedEmployeesRoute,
   AuthenticatedEndOfServiceRoute: AuthenticatedEndOfServiceRoute,
   AuthenticatedHolidaysRoute: AuthenticatedHolidaysRoute,
+  AuthenticatedHrPermissionsRoute: AuthenticatedHrPermissionsRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedMRoute: AuthenticatedMRoute,
   AuthenticatedOrgChartRoute: AuthenticatedOrgChartRoute,

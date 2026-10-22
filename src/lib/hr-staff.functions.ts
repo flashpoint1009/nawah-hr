@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canManageRole, canRevokeSelf, isAssignableRole } from "@/lib/role-rules";
 
 const PAY_UNLOCK_HOURS = 8;
 
@@ -106,4 +107,88 @@ export const createEmployee = createServerFn({ method: "POST" })
       });
     }
     return { id: created.user.id, employee_code: code, pending: factory };
+  });
+
+/** HR-only: list every profile with its roles and branch for the permissions screen. */
+export const listStaffRoles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const roles = await rolesOf(context.supabase, context.userId);
+    if (!roles.some((r) => HR_ROLES.includes(r))) throw new Error("غير مصرح");
+    const { data: profiles, error } = await context.supabase
+      .from("profiles")
+      .select("id, employee_code, full_name, job_title, site_id, is_active")
+      .order("employee_code");
+    if (error) throw new Error(error.message);
+    const { data: allRoles, error: rErr } = await context.supabase.from("user_roles").select("user_id, role");
+    if (rErr) throw new Error(rErr.message);
+    const byUser = new Map<string, string[]>();
+    for (const r of (allRoles ?? []) as { user_id: string; role: string }[]) {
+      byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.role]);
+    }
+    return (profiles ?? []).map((p) => ({ ...p, roles: byUser.get(p.id) ?? [] }));
+  });
+
+/** HR-only: grant or revoke one role. Admin role changes require an admin actor. */
+export const setUserRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string; role: string; grant: boolean }) => {
+    if (!d.userId || !isAssignableRole(d.role)) throw new Error("دور غير صالح");
+    return { userId: d.userId, role: d.role, grant: !!d.grant };
+  })
+  .handler(async ({ data, context }) => {
+    const actorRoles = await rolesOf(context.supabase, context.userId);
+    if (!canManageRole(actorRoles, data.role)) throw new Error("غير مصرح بإدارة هذا الدور");
+    if (!data.grant && !canRevokeSelf(context.userId, data.userId, data.role)) {
+      throw new Error("لا يمكنك سحب صلاحية مدير النظام من حسابك");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.grant) {
+      const { error } = await supabaseAdmin.from("user_roles").upsert(
+        { user_id: data.userId, role: data.role } as never,
+        { onConflict: "user_id,role" },
+      );
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin
+        .from("user_roles")
+        .delete()
+        .eq("user_id", data.userId)
+        .eq("role", data.role);
+      if (error) throw new Error(error.message);
+    }
+    await supabaseAdmin.from("hr_audit_log").insert({
+      table_name: "user_roles",
+      row_id: data.userId,
+      action: data.grant ? "grant_role" : "revoke_role",
+      actor_id: context.userId,
+      new_data: { role: data.role },
+    } as never);
+    return { ok: true as const };
+  });
+
+/** HR-only: scope a staff member to a branch (site) or clear the scope. */
+export const assignSiteScope = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string; siteId: string | null }) => {
+    if (!d.userId) throw new Error("الموظف مطلوب");
+    return { userId: d.userId, siteId: d.siteId || null };
+  })
+  .handler(async ({ data, context }) => {
+    const actorRoles = await rolesOf(context.supabase, context.userId);
+    if (!actorRoles.some((r) => HR_ROLES.includes(r))) throw new Error("غير مصرح");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ site_id: data.siteId } as never)
+      .eq("id", data.userId);
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("hr_audit_log").insert({
+      table_name: "profiles",
+      row_id: data.userId,
+      action: "assign_site_scope",
+      actor_id: context.userId,
+      new_data: { site_id: data.siteId },
+    } as never);
+    return { ok: true as const };
   });

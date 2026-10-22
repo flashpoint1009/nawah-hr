@@ -15,3 +15,4 @@
 - HR UI lives in `src/components/hr/*`; signed-in screens in `src/routes/_authenticated/*` under a client-only gate. Why: session is in browser storage.
 - Every public table is tenant-scoped via `current_tenant_id()`; writes to org data require `is_hr()`; roles live only in `user_roles`. Why: RLS is the security boundary.
 - New signups get a profile via `handle_new_user` trigger; the first user becomes admin. Why: bootstrap without a separate setup flow.
+- Role and branch-scope changes go through server functions in `src/lib/hr-staff.functions.ts` using supabaseAdmin, guarded by pure rules in `src/lib/role-rules.ts` (admin role only by admins, no self admin-revoke), and are audited to `hr_audit_log`. Why: `user_roles` RLS denies direct writes, so privilege changes must be server-verified.
