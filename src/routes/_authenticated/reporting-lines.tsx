@@ -19,6 +19,8 @@ function Lines() {
   const all = (data ?? []).filter((e) => !e.hr_hidden);
   const setManager = useMutation({
     mutationFn: async ({ id, manager_id }: { id: string; manager_id: string | null }) => {
+      const links = all.map((x) => ({ id: x.id, manager_id: x.manager_id }));
+      if (!canAssignManager(links, id, manager_id)) throw new Error("لا يمكن تعيين مرؤوس (مباشر أو غير مباشر) مديراً لرئيسه — هذا يُنشئ تسلسلاً دائرياً");
       const { error } = await supabase.from("profiles").update({ manager_id }).eq("id", id);
       if (error) throw error;
     },
