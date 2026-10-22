@@ -7,6 +7,7 @@
 - [x] Unmatched fingerprints are saved and auto-linked when the employee is added
 - [x] Reviewed daily sheet (code, name, in, out, note) imports; mission/leave notes correct recorded days as audited edits
 - [x] From–to range picker on attendance, attendance report and leave forms; report pages past 1000 rows; Cairo "today" follows winter time
+- [x] Shared report filters (name/code/phone, branch, department, shift, job, manager + per-screen status/type) on attendance, attendance report, payroll, advances, inbox
 - [ ] Payroll from–to cycle (e.g. 26→25) — waiting for user decision
 - [x] Core schema: tenants, sites, departments (circular-guard trigger), shifts, profiles, roles
 - [x] Sign-in (email + Google); administrator-controlled provisioning, no automatic admin assignment

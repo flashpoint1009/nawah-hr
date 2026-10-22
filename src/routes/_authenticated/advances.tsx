@@ -9,7 +9,9 @@ import { SecretPayField } from "@/components/hr/PayLock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMe } from "@/hooks/use-me";
-import { useNameOf } from "@/hooks/use-hr-data";
+import { useEmployees, useNameOf } from "@/hooks/use-hr-data";
+import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
+import { employeeRowFilter } from "@/lib/report-filters";
 import { buildInstallments } from "@/lib/payroll-engine";
 
 export const Route = createFileRoute("/_authenticated/advances")({
@@ -23,6 +25,9 @@ function Advances() {
   const nameOf = useNameOf();
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
+  const { data: emps } = useEmployees();
+  const { filters, setFilters } = useReportFilters();
+  const [statusFilter, setStatusFilter] = useState("");
   const [firstMonth, setFirstMonth] = useState(() => {
     const d = new Date(); d.setUTCMonth(d.getUTCMonth() + 1);
     return d.toISOString().slice(0, 7);
@@ -51,6 +56,9 @@ function Advances() {
     onError: (e) => toast.error(e.message),
   });
 
+  const keep = employeeRowFilter(emps ?? [], filters);
+  const shown = (data?.advances ?? []).filter((a) => keep(a.user_id) && (!statusFilter || a.status === statusFilter));
+
   return (
     <>
       <PageHeader
@@ -59,9 +67,27 @@ function Advances() {
         pay
         action={me?.isHr && <div className="flex items-center gap-2 text-sm">أول قسط <Input type="month" className="w-40" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} /></div>}
       />
+      <ReportFiltersBar
+        filters={filters}
+        onChange={setFilters}
+        extraCount={statusFilter ? 1 : 0}
+        onReset={() => setStatusFilter("")}
+        resultCount={shown.length}
+        totalCount={data?.advances.length ?? 0}
+        extra={
+          <select className={filterSelectCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="حالة السلفة">
+            <option value="">كل الحالات</option>
+            <option value="pending">قيد المراجعة</option>
+            <option value="approved">معتمدة</option>
+            <option value="disbursed">مصروفة</option>
+            <option value="settled">مسددة</option>
+            <option value="rejected">مرفوضة</option>
+          </select>
+        }
+      />
       <div className="space-y-3">
-        {data?.advances.map((a) => {
-          const inst = data.inst.filter((i) => i.advance_id === a.id);
+        {shown.map((a) => {
+          const inst = (data?.inst ?? []).filter((i) => i.advance_id === a.id);
           const paid = inst.filter((i) => i.status === "deducted").reduce((s, i) => s + Number(i.amount), 0);
           return (
             <Card key={a.id} className="p-4">
@@ -90,7 +116,7 @@ function Advances() {
             </Card>
           );
         })}
-        {data?.advances.length === 0 && <p className="text-sm text-muted-foreground">لا توجد سلف.</p>}
+        {shown.length === 0 && <p className="text-sm text-muted-foreground">{data?.advances.length ? "لا توجد نتائج مطابقة للفلاتر." : "لا توجد سلف."}</p>}
       </div>
     </>
   );

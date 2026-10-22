@@ -12,7 +12,9 @@ import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
-import { useNameOf } from "@/hooks/use-hr-data";
+import { useEmployees, useNameOf } from "@/hooks/use-hr-data";
+import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
+import { employeeRowFilter } from "@/lib/report-filters";
 import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
 import { useSubscription } from "@/hooks/use-subscription";
 import { requestFeature } from "@/lib/subscription-rules";
@@ -80,6 +82,10 @@ function InboxPage() {
   const qc = useQueryClient();
   const { data } = useInbox();
   const uid = me?.user.id;
+  const { data: emps } = useEmployees();
+  const { filters, setFilters } = useReportFilters();
+  const [kindFilter, setKindFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
 
   const decide = useMutation({
     mutationFn: async ({ item, status }: { item: Item; status: "approved" | "rejected" }) => {
@@ -101,7 +107,10 @@ function InboxPage() {
   });
 
   const mine = data?.items.filter((i) => i.user_id === uid) ?? [];
-  const toDecide = data?.items.filter((i) => i.user_id !== uid) ?? [];
+  const allToDecide = data?.items.filter((i) => i.user_id !== uid) ?? [];
+  const keep = employeeRowFilter(emps ?? [], filters);
+  const toDecide = allToDecide.filter((i) => keep(i.user_id) && (!kindFilter || i.title === kindFilter) && (!statusFilter || i.status === statusFilter));
+  const kinds = [...new Set(allToDecide.map((i) => i.title))];
   const clearances = data?.clearances ?? [];
 
   const row = (i: Item, canDecide: boolean) => (
@@ -134,8 +143,31 @@ function InboxPage() {
           <TabsTrigger value="new">طلب جديد</TabsTrigger>
         </TabsList>
         <TabsContent value="decide" className="mt-4 space-y-3">
+          <ReportFiltersBar
+            filters={filters}
+            onChange={setFilters}
+            extraCount={(kindFilter ? 1 : 0) + (statusFilter ? 1 : 0)}
+            onReset={() => { setKindFilter(""); setStatusFilter(""); }}
+            resultCount={toDecide.length}
+            totalCount={allToDecide.length}
+            extra={
+              <>
+                <select className={filterSelectCls} value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label="نوع الطلب">
+                  <option value="">كل أنواع الطلبات</option>
+                  {kinds.map((k) => <option key={k} value={k}>{k}</option>)}
+                </select>
+                <select className={filterSelectCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="حالة الطلب">
+                  <option value="">كل الحالات</option>
+                  <option value="pending">قيد المراجعة</option>
+                  <option value="approved">معتمد</option>
+                  <option value="rejected">مرفوض</option>
+                  <option value="disbursed">مصروفة</option>
+                </select>
+              </>
+            }
+          />
           {toDecide.map((i) => row(i, true))}
-          {toDecide.length === 0 && <p className="text-sm text-muted-foreground">لا توجد طلبات.</p>}
+          {toDecide.length === 0 && <p className="text-sm text-muted-foreground">{allToDecide.length ? "لا توجد نتائج مطابقة للفلاتر." : "لا توجد طلبات."}</p>}
         </TabsContent>
         <TabsContent value="mine" className="mt-4 space-y-3">
           {mine.map((i) => row(i, false))}
