@@ -127,6 +127,13 @@
       "when": 1792704490739,
       "tag": "0017_pending_punches_use_biometric_excel_source",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792705544272,
+      "tag": "0018_fix_notify_event_kind_field",
+      "breakpoints": true
     }
   ]
 }
