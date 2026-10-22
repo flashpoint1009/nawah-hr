@@ -46,7 +46,7 @@ export function b64urlToBytes(value: string): Uint8Array {
   return out;
 }
 
-function concatBytes(...parts: Uint8Array[]): Uint8Array {
+function concatBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;
@@ -57,30 +57,38 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-async function hmacSha256(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+async function hmacSha256(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
 }
 
 /** RFC 5869 HKDF-Extract: PRK = HMAC(salt, ikm). */
-function hkdfExtract(salt: Uint8Array, ikm: Uint8Array): Promise<Uint8Array> {
+function hkdfExtract(salt: Uint8Array, ikm: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
   return hmacSha256(salt, ikm);
 }
 
 /** RFC 5869 HKDF-Expand: the T(1) || T(2) || ... chain. */
-async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
-  const blocks: Uint8Array[] = [];
-  let total = 0;
+async function hkdfExpand(
+  prk: Uint8Array,
+  info: Uint8Array,
+  length: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const out = new Uint8Array(length);
   let previous = new Uint8Array(0);
-  for (let index = 1; total < length; index += 1) {
+  for (let index = 1, written = 0; written < length; index += 1) {
     previous = await hmacSha256(prk, concatBytes(previous, info, new Uint8Array([index])));
-    blocks.push(previous);
-    total += previous.length;
+    out.set(previous.subarray(0, Math.min(previous.length, length - written)), written);
+    written += previous.length;
   }
-  return concatBytes(...blocks).slice(0, length);
+  return out;
 }
 
-async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
+async function hkdf(
+  salt: Uint8Array,
+  ikm: Uint8Array,
+  info: Uint8Array,
+  length: number,
+): Promise<Uint8Array<ArrayBuffer>> {
   return hkdfExpand(await hkdfExtract(salt, ikm), info, length);
 }
 
@@ -90,7 +98,7 @@ function derivePushSecret(
   authSecret: Uint8Array,
   subscriberPublic: Uint8Array,
   senderPublic: Uint8Array,
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
   const info = concatBytes(encoder.encode("WebPush: info\u0000"), subscriberPublic, senderPublic);
   return hkdf(authSecret, shared, info, 32);
 }
