@@ -64,6 +64,13 @@
       "when": 1792654227451,
       "tag": "0008_trusted_account_provisioning",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792654254040,
+      "tag": "0009_bind_provisioning_to_account_id",
+      "breakpoints": true
     }
   ]
 }

@@ -20,18 +20,21 @@ export type Database = {
           expires_at: string
           provisioned_by: string
           tenant_id: string
+          user_id: string
         }
         Insert: {
           email: string
           expires_at?: string
           provisioned_by: string
           tenant_id: string
+          user_id?: string
         }
         Update: {
           email?: string
           expires_at?: string
           provisioned_by?: string
           tenant_id?: string
+          user_id?: string
         }
         Relationships: [
           {
