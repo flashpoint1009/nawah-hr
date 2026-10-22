@@ -66,6 +66,7 @@
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
 ## Open questions
+- [ ] Approved SEO review: install router-derived public sitemap and robots reference, verify exclusions, and record the completed correction.
 - [x] Subscription feature cards and access controls: 25 attendance/mission/permission, company-admin notifications only; 100 adds requests/payroll; 250 all features; six pure-rule tests passed, preview compilation successful.
 - [ ] Verify subscription restrictions end-to-end on signed-in company accounts for 25/100/250 — waiting on a signed-in preview session; do not downgrade Nilco -int below its existing active employee count to test.
 - [x] Excel login import in HR permissions: exact employee-code matching, administrator-only tenant-scoped Auth updates, masked review, row results, secret-free auditing; 15 targeted tests passed and build OK.
