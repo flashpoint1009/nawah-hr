@@ -125,7 +125,13 @@ const NONCE_INFO = encoder.encode("Content-Encoding: nonce\u0000");
 export async function encryptPushPayload(target: PushTarget, payload: string): Promise<Uint8Array> {
   const subscriberPublic = b64urlToBytes(target.p256dh);
   const authSecret = b64urlToBytes(target.auth);
-  const subscriberKey = await crypto.subtle.importKey("raw", bufferSource(subscriberPublic), ECDH_KEY_GEN, false, []);
+  const subscriberKey = await crypto.subtle.importKey(
+    "raw",
+    bufferSource(subscriberPublic),
+    ECDH_KEY_GEN,
+    false,
+    [],
+  );
   const senderPair = (await crypto.subtle.generateKey(ECDH_KEY_GEN, true, ["deriveBits"])) as CryptoKeyPair;
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: subscriberKey }, senderPair.privateKey, 256),
