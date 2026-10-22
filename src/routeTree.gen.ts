@@ -31,6 +31,7 @@ import { Route as AuthenticatedOrgChartRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPayPlansRouteImport } from './routes/_authenticated/pay-plans'
 import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
 import { Route as AuthenticatedReportingLinesRouteImport } from './routes/_authenticated/reporting-lines'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated/shifts'
 import { Route as AuthenticatedSitesRouteImport } from './routes/_authenticated/sites'
 import { Route as AuthenticatedStatutoryRouteImport } from './routes/_authenticated/statutory'
@@ -153,6 +154,11 @@ const AuthenticatedReportingLinesRoute =
     path: '/reporting-lines',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedShiftsRoute = AuthenticatedShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/pay-plans': typeof AuthenticatedPayPlansRoute
   '/payroll': typeof AuthenticatedPayrollRoute
   '/reporting-lines': typeof AuthenticatedReportingLinesRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
   '/statutory': typeof AuthenticatedStatutoryRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/pay-plans': typeof AuthenticatedPayPlansRoute
   '/payroll': typeof AuthenticatedPayrollRoute
   '/reporting-lines': typeof AuthenticatedReportingLinesRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
   '/statutory': typeof AuthenticatedStatutoryRoute
@@ -267,6 +275,7 @@ export interface FileRoutesById {
   '/_authenticated/pay-plans': typeof AuthenticatedPayPlansRoute
   '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
   '/_authenticated/reporting-lines': typeof AuthenticatedReportingLinesRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/shifts': typeof AuthenticatedShiftsRoute
   '/_authenticated/sites': typeof AuthenticatedSitesRoute
   '/_authenticated/statutory': typeof AuthenticatedStatutoryRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/pay-plans'
     | '/payroll'
     | '/reporting-lines'
+    | '/settings'
     | '/shifts'
     | '/sites'
     | '/statutory'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/pay-plans'
     | '/payroll'
     | '/reporting-lines'
+    | '/settings'
     | '/shifts'
     | '/sites'
     | '/statutory'
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pay-plans'
     | '/_authenticated/payroll'
     | '/_authenticated/reporting-lines'
+    | '/_authenticated/settings'
     | '/_authenticated/shifts'
     | '/_authenticated/sites'
     | '/_authenticated/statutory'
@@ -529,6 +541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportingLinesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/shifts': {
       id: '/_authenticated/shifts'
       path: '/shifts'
@@ -593,6 +612,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPayPlansRoute: typeof AuthenticatedPayPlansRoute
   AuthenticatedPayrollRoute: typeof AuthenticatedPayrollRoute
   AuthenticatedReportingLinesRoute: typeof AuthenticatedReportingLinesRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedShiftsRoute: typeof AuthenticatedShiftsRoute
   AuthenticatedSitesRoute: typeof AuthenticatedSitesRoute
   AuthenticatedStatutoryRoute: typeof AuthenticatedStatutoryRoute
@@ -619,6 +639,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPayPlansRoute: AuthenticatedPayPlansRoute,
   AuthenticatedPayrollRoute: AuthenticatedPayrollRoute,
   AuthenticatedReportingLinesRoute: AuthenticatedReportingLinesRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedShiftsRoute: AuthenticatedShiftsRoute,
   AuthenticatedSitesRoute: AuthenticatedSitesRoute,
   AuthenticatedStatutoryRoute: AuthenticatedStatutoryRoute,
