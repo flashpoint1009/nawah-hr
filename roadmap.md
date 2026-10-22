@@ -47,6 +47,11 @@
 - [x] Imported via admin script: 171 employees (auth accounts emp{code}@staff.company.invalid), 21 departments (parent chains), 4 sites, 343 attendance records, 54 permissions, 6 leaves, 3 advances, roles mapped to app_role enum, 153 manager links
 - [x] Skipped: 2 historical leaves violating current monthly-limit trigger, 1 mission request (no matching kind)
 
+## Phase 7 — Permissions & logout (done)
+- [x] /hr-permissions screen (HR-only): grant/revoke roles (admin, hr_manager, hr_clerk, manager, employee) + branch scoping per staff member; every change written to hr_audit_log
+- [x] Server functions listStaffRoles / setUserRole / assignSiteScope in hr-staff.functions.ts (supabaseAdmin writes, guarded by pure src/lib/role-rules.ts — admin role only by admins, no self admin-revoke; 6 tests, 105 total)
+- [x] Mobile top bar with logo + visible logout button on all non-portal screens
+
 ## Open questions
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
