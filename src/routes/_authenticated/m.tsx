@@ -16,6 +16,8 @@ import { useMe } from "@/hooks/use-me";
 import { todayCairo } from "@/hooks/use-hr-data";
 import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import logo from "@/assets/nawah-logo.png";
+import { useSubscription } from "@/hooks/use-subscription";
+import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/m")({
   head: () => pageHead("بوابة الهاتف | نواة", "نواة — بوابة الهاتف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
@@ -30,6 +32,7 @@ const fmtTime = (iso: string | null) =>
 type Tab = "home" | "requests" | "team" | "me";
 
 function MobilePortal() {
+  const subscription = useSubscription();
   const { data: me } = useMe();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("home");
@@ -46,7 +49,7 @@ function MobilePortal() {
         supabase.from("hr_attendance").select("*").eq("user_id", uid!).gte("date", ym + "-01"),
         supabase.from("hr_leave_requests").select("*").eq("user_id", uid!).order("created_at", { ascending: false }),
         supabase.from("hr_requests").select("*").eq("user_id", uid!).order("created_at", { ascending: false }),
-        supabase.from("profiles").select("*").eq("manager_id", uid!),
+        supabase.from("profiles_access").select("*").eq("manager_id", uid!),
         supabase.from("hr_attendance").select("*").eq("date", today),
         supabase.from("hr_leave_requests").select("*").eq("status", "pending"),
         supabase.from("hr_requests").select("*").eq("status", "pending"),
@@ -74,7 +77,7 @@ function MobilePortal() {
     [me, d, today],
   );
   const todayRow = d?.att.find((a) => a.date === today);
-  const teamIds = (d?.team ?? []).map((t) => t.id);
+  const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
   const isManager = teamIds.length > 0;
   const pending = useMemo(
     () => [
@@ -161,7 +164,7 @@ function MobilePortal() {
           </div>
 
           {/* Leave balances */}
-          <div className="grid grid-cols-3 gap-3">
+          {subscription.has("leaves") && <div className="grid grid-cols-3 gap-3">
             <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
               <Palmtree className="mx-auto h-5 w-5 text-gold" />
               <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.annual.remaining}</div>
@@ -177,7 +180,7 @@ function MobilePortal() {
               <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.sick.used}</div>
               <div className="mt-0.5 text-[11px] text-muted-foreground">مرضية مستخدمة</div>
             </div>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -306,19 +309,23 @@ function MobilePortal() {
 }
 
 function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const subscription = useSubscription();
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [kind, setKind] = useState("annual");
+  const [kind, setKind] = useState(subscription.has("leaves") ? "annual" : "permission");
   const [f, setF] = useState<Record<string, string>>({});
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   const submit = useMutation({
     mutationFn: async () => {
-      const uid = me!.user.id;
-      const tenant_id = me!.profile!.tenant_id;
-      const res = ["annual", "casual", "sick"].includes(kind)
-        ? await supabase.from("hr_leave_requests").insert({ user_id: uid, tenant_id, leave_type: kind, start_date: f["start"]!, end_date: f["end"] || f["start"]!, reason: f["reason"] ?? null })
-        : await supabase.from("hr_requests").insert({ user_id: uid, tenant_id, kind, request_date: f["start"]!, minutes: Number(f["minutes"]), reason: f["reason"] ?? null });
+      if (!subscription.has(requestFeature(kind))) throw new Error("نوع الطلب غير مشمول في الباقة");
+      const uid = me?.user.id;
+      const tenant_id = me?.profile?.tenant_id;
+      const start = f['start'];
+      if (!uid || !tenant_id || !start) throw new Error("راجع بيانات الطلب");
+      const res = ["annual", "casual", "sick", "mission"].includes(kind)
+        ? await supabase.from("hr_leave_requests").insert({ user_id: uid, tenant_id, leave_type: kind, start_date: start, end_date: f["end"] || start, reason: f["reason"] ?? null })
+        : await supabase.from("hr_requests").insert({ user_id: uid, tenant_id, kind, request_date: start, minutes: Number(f["minutes"]), reason: f["reason"] ?? null });
       if (res.error) throw res.error;
     },
     onSuccess: () => {
@@ -328,7 +335,7 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
     onError: (e) => toast.error(e.message),
   });
 
-  const isLeave = ["annual", "casual", "sick"].includes(kind);
+  const isLeave = ["annual", "casual", "sick", "mission"].includes(kind);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -340,10 +347,9 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
           <div className="space-y-1.5">
             <Label>نوع الطلب</Label>
             <select className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="annual">إجازة اعتيادية</option>
-              <option value="casual">إجازة عارضة</option>
-              <option value="sick">إجازة مرضية</option>
-              <option value="overtime">عمل إضافي</option>
+              {subscription.has("leaves") && <><option value="annual">إجازة اعتيادية</option><option value="casual">إجازة عارضة</option><option value="sick">إجازة مرضية</option></>}
+              {subscription.has("missions") && <option value="mission">مأمورية</option>}
+              {subscription.has("overtime") && <option value="overtime">عمل إضافي</option>}
               <option value="permission">إذن</option>
             </select>
           </div>
