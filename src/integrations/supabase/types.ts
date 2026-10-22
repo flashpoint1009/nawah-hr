@@ -941,6 +941,70 @@ export type Database = {
           },
         ]
       }
+      hr_pending_punches: {
+        Row: {
+          check_in: string
+          check_out: string | null
+          created_at: string
+          date: string
+          employee_code: string
+          id: string
+          imported_by: string | null
+          punches: number
+          source_file: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          check_in: string
+          check_out?: string | null
+          created_at?: string
+          date: string
+          employee_code: string
+          id?: string
+          imported_by?: string | null
+          punches?: number
+          source_file?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          check_in?: string
+          check_out?: string | null
+          created_at?: string
+          date?: string
+          employee_code?: string
+          id?: string
+          imported_by?: string | null
+          punches?: number
+          source_file?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_pending_punches_imported_by_fkey"
+            columns: ["imported_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_pending_punches_imported_by_fkey"
+            columns: ["imported_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_pending_punches_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_requests: {
         Row: {
           created_at: string
@@ -1764,6 +1828,7 @@ export type Database = {
       }
     }
     Functions: {
+      attach_pending_punches: { Args: { _profile: string }; Returns: number }
       current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
       has_role: {
@@ -1778,12 +1843,14 @@ export type Database = {
         Args: { _employee: string; _manager: string }
         Returns: boolean
       }
+      normalize_employee_code: { Args: { _c: string }; Returns: string }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
       payroll_run_tenant: { Args: { _run: string }; Returns: string }
       plan_notification_allowed: {
         Args: { _tenant: string; _user: string }
         Returns: boolean
       }
+      relink_pending_punches: { Args: never; Returns: number }
       store_demo_request: {
         Args: {
           p_callback: string
@@ -1793,6 +1860,10 @@ export type Database = {
           p_phone: string
         }
         Returns: string
+      }
+      store_pending_punches: {
+        Args: { _file: string; _rows: Json }
+        Returns: number
       }
       tenant_has_feature: {
         Args: { _feature: string; _tenant: string }

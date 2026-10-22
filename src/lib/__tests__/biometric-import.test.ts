@@ -49,7 +49,7 @@ describe("biometric import", () => {
   it("builds attendance rows only for matched codes and skips recorded days", () => {
     const map = new Map([["45", "u1"]]);
     const existing = new Set(["u1|2026-10-02"]);
-    const { rows, unmatchedCodes, alreadyRecorded } = buildAttendanceRows(
+    const { rows, unmatchedCodes, alreadyRecorded, pending } = buildAttendanceRows(
       [
         { code: "45", date: "2026-10-01", check_in: "08:05", check_out: "17:10", punches: 2 },
         { code: "45", date: "2026-10-02", check_in: "08:00", check_out: null, punches: 1 },
@@ -67,11 +67,13 @@ describe("biometric import", () => {
         status: "present",
         check_in_at: "2026-10-01T08:05:00+03:00",
         check_out_at: "2026-10-01T17:10:00+03:00",
-        source: "biometric_import",
+        source: "biometric_excel",
       },
     ]);
     expect(unmatchedCodes).toEqual(["99"]);
     expect(alreadyRecorded).toBe(1);
+    // fingerprints of an unknown employee are kept, not dropped
+    expect(pending).toEqual([{ code: "99", date: "2026-10-01", check_in: "09:00", check_out: null, punches: 1 }]);
   });
 
   it("reads the fingerprint device export: No. + combined Date/Time with ص/م", () => {

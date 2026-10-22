@@ -1,9 +1,9 @@
 import { pageHead } from "@/lib/page-head";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileUp, Upload } from "lucide-react";
+import { FileUp, Link2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ type Preview = {
   unmatchedCodes: string[];
   alreadyRecorded: number;
   insertable: number;
+  pendingDays: number;
 };
 
 function ImportPage() {
@@ -74,6 +75,7 @@ function ImportPage() {
         unmatchedCodes: built.unmatchedCodes,
         alreadyRecorded: built.alreadyRecorded,
         insertable: built.rows.length,
+        pendingDays: built.pending.length,
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذر قراءة الملف");
@@ -93,16 +95,53 @@ function ImportPage() {
         if (error) throw error;
         for (const r of data ?? []) existing.add(`${r.user_id}|${r.date}`);
       }
-      const { rows } = buildAttendanceRows(preview.days, codeMap, me!.profile!.tenant_id, existing);
-      if (rows.length === 0) return 0;
-      const { error } = await supabase.from("hr_attendance").insert(rows as never);
-      if (error) throw error;
-      return rows.length;
+      const { rows, pending } = buildAttendanceRows(preview.days, codeMap, me!.profile!.tenant_id, existing);
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error } = await supabase.from("hr_attendance").insert(rows.slice(i, i + 500) as never);
+        if (error) throw error;
+      }
+      let kept = 0;
+      for (let i = 0; i < pending.length; i += 500) {
+        const { data, error } = await supabase.rpc("store_pending_punches", { _rows: pending.slice(i, i + 500) as never, _file: fileName });
+        if (error) throw error;
+        kept += data ?? 0;
+      }
+      return { imported: rows.length, kept };
     },
-    onSuccess: (n) => {
-      toast.success(`تم استيراد ${n} يوم حضور`);
+    onSuccess: (r) => {
+      toast.success(`تم استيراد ${r?.imported ?? 0} يوم حضور${r?.kept ? ` وحفظ ${r.kept} يوم بانتظار إضافة الموظفين` : ""}`);
+      qc.invalidateQueries({ queryKey: ["pending-punches"] });
       setPreview(null);
       setFileName("");
+      qc.invalidateQueries({ queryKey: ["attendance"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const pendingQ = useQuery({
+    queryKey: ["pending-punches"],
+    enabled: !!me?.isHr,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("hr_pending_punches").select("employee_code, date").order("date");
+      if (error) throw error;
+      const byCode = new Map<string, { days: number; from: string; to: string }>();
+      for (const r of data ?? []) {
+        const g = byCode.get(r.employee_code);
+        byCode.set(r.employee_code, g ? { days: g.days + 1, from: g.from, to: r.date } : { days: 1, from: r.date, to: r.date });
+      }
+      return [...byCode.entries()].map(([code, g]) => ({ code, ...g })).sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }));
+    },
+  });
+
+  const relink = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("relink_pending_punches");
+      if (error) throw error;
+      return data ?? 0;
+    },
+    onSuccess: (n) => {
+      toast.success(n ? `تم ربط ${n} يوم حضور بحسابات الموظفين` : "لا يوجد موظفون جدد مطابقون للبصمات المحفوظة");
+      qc.invalidateQueries({ queryKey: ["pending-punches"] });
       qc.invalidateQueries({ queryKey: ["attendance"] });
     },
     onError: (e) => toast.error(e.message),
@@ -155,7 +194,8 @@ function ImportPage() {
           )}
           {preview.unmatchedCodes.length > 0 && (
             <Card className="mb-4 border-accent/40 bg-gold-soft p-4">
-              <div className="mb-2 text-sm font-semibold">أكواد بلا موظف مطابق — لن تُستورد</div>
+              <div className="mb-1 text-sm font-semibold">أكواد بلا موظف مطابق — {preview.pendingDays} يوم ستُحفظ</div>
+              <p className="mb-2 text-xs text-muted-foreground">البصمات دي مش هتضيع: هتتحفظ، وأول ما تضيف موظف بنفس الكود هتتسجل في حضوره تلقائيًا.</p>
               <div className="num text-sm" dir="ltr">{preview.unmatchedCodes.join(", ")}</div>
             </Card>
           )}
@@ -186,12 +226,33 @@ function ImportPage() {
           </Card>
 
           <div className="flex items-center gap-3">
-            <Button onClick={() => doImport.mutate()} disabled={doImport.isPending || preview.insertable === 0}>
-              <Upload className="h-4 w-4" /> استيراد {preview.insertable} يوم من {fileName}
+            <Button onClick={() => doImport.mutate()} disabled={doImport.isPending || (preview.insertable === 0 && preview.pendingDays === 0)}>
+              <Upload className="h-4 w-4" /> {doImport.isPending ? "جارٍ الاستيراد…" : `استيراد ${preview.insertable} يوم${preview.pendingDays ? ` وحفظ ${preview.pendingDays}` : ""}`}
             </Button>
             <Button variant="outline" onClick={() => { setPreview(null); setFileName(""); }}>إلغاء</Button>
           </div>
         </>
+      )}
+
+      {(pendingQ.data?.length ?? 0) > 0 && (
+        <Card className="mt-6 p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-semibold">بصمات محفوظة بانتظار إضافة الموظف</div>
+              <p className="text-xs text-muted-foreground">بتتربط تلقائيًا لما تضيف موظف بنفس الكود أو تعدّل كوده.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => relink.mutate()} disabled={relink.isPending}>
+              <Link2 className="h-4 w-4" /> {relink.isPending ? "جارٍ الربط…" : "اربط الآن"}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {pendingQ.data!.map((g) => (
+              <span key={g.code} className="rounded-full border bg-muted/40 px-3 py-1 text-xs">
+                <b className="num" dir="ltr">{g.code}</b> · {g.days} يوم <span className="num text-muted-foreground" dir="ltr">({g.from} → {g.to})</span>
+              </span>
+            ))}
+          </div>
+        </Card>
       )}
     </>
   );

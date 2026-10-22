@@ -164,20 +164,25 @@ export type AttendanceInsert = {
   source: string;
 };
 
-/** Build hr_attendance rows for matched codes; unmatched codes are reported, not inserted. */
+/**
+ * Build hr_attendance rows for matched codes. Days for unknown codes are
+ * returned as `pending` so they can be kept until that employee is added.
+ */
 export function buildAttendanceRows(
   days: DayPair[],
   codeToUserId: Map<string, string>,
   tenantId: string,
   existingKeys: Set<string>,
-): { rows: AttendanceInsert[]; unmatchedCodes: string[]; alreadyRecorded: number } {
+): { rows: AttendanceInsert[]; unmatchedCodes: string[]; alreadyRecorded: number; pending: DayPair[] } {
   const rows: AttendanceInsert[] = [];
   const unmatched = new Set<string>();
+  const pending: DayPair[] = [];
   let alreadyRecorded = 0;
   for (const d of days) {
     const userId = codeToUserId.get(d.code);
     if (!userId) {
       unmatched.add(d.code);
+      pending.push(d);
       continue;
     }
     if (existingKeys.has(`${userId}|${d.date}`)) {
@@ -191,8 +196,8 @@ export function buildAttendanceRows(
       status: "present",
       check_in_at: `${d.date}T${d.check_in}:00${cairoOffset(d.date)}`,
       check_out_at: d.check_out ? `${d.date}T${d.check_out}:00${cairoOffset(d.date)}` : null,
-      source: "biometric_import",
+      source: "biometric_excel",
     });
   }
-  return { rows, unmatchedCodes: [...unmatched].sort(), alreadyRecorded };
+  return { rows, unmatchedCodes: [...unmatched].sort(), alreadyRecorded, pending };
 }
