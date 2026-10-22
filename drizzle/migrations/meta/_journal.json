@@ -71,6 +71,13 @@
       "when": 1792654254040,
       "tag": "0009_bind_provisioning_to_account_id",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792654554461,
+      "tag": "0010_preserve_factory_clerk_provisioning",
+      "breakpoints": true
     }
   ]
 }
