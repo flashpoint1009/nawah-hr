@@ -26,9 +26,10 @@
 - [x] Pure engine src/lib/pay-plan-wizard.ts with 7 tests (81 total passing)
 - [x] Plans table rewritten: basis, OT day/night rates, grace, statutory summary
 
-## Phase 4 — Biometric import & branch devices (next, awaiting user go)
-- [ ] Excel fingerprint import wizard: code matching, duplicate detection, error report
-- [ ] Branch device management + geofenced punch
+## Phase 4 — Biometric import & branch devices (done)
+- [x] Excel fingerprint import (/attendance-import, HR-only): code normalization (EMP-/zeros), duplicate punch detection, first=check-in last=check-out pairing, unknown-code and bad-row reports, skips already-recorded days
+- [x] Pure engine src/lib/biometric-import.ts with 6 tests (87 total passing); xlsx loaded via dynamic import
+- [x] hr_devices table (tenant-scoped RLS, is_hr writes) + devices page tabs: employee phones approval / biometric machines per branch with activate/deactivate
 
 ## Phase 5 — Specialized mobile portals (awaiting)
 - [ ] Employee portal: leave balances, month hours progress, + request button
