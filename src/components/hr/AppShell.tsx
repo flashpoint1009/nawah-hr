@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
   Network, Scale, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
@@ -10,8 +10,21 @@ import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean };
+const MOBILE_TABS: NavItem[] = [
+  { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+  { to: "/inbox", label: "الطلبات", icon: Inbox },
+  { to: "/attendance", label: "الحضور", icon: Fingerprint },
+  { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+  { to: "/payroll", label: "الرواتب", icon: Wallet, hr: true },
+];
 const SECTIONS: { title: string; items: NavItem[] }[] = [
-  { title: "الرئيسية", items: [{ to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard }] },
+  {
+    title: "الرئيسية",
+    items: [
+      { to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard },
+      { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+    ],
+  },
   { title: "الطلبات والموافقات", items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },
   {
     title: "الحضور والانصراف",
@@ -54,6 +67,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
 export function AppShell() {
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const isPortal = useRouterState({ select: (s) => s.location.pathname === "/m" });
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => !i.hr || me?.isHr) })).filter((s) => s.items.length);
 
   return (
@@ -100,16 +114,26 @@ export function AppShell() {
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <nav className="flex gap-1 overflow-x-auto border-b bg-card px-3 py-2 md:hidden">
-            {visible.flatMap((s) => s.items).map((n) => (
-              <Link key={n.to} to={n.to} className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm" activeProps={{ className: "bg-primary text-primary-foreground" }}>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <main className="mx-auto w-full max-w-6xl flex-1 p-6 md:p-8">
+          <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-24 md:p-8 md:pb-8">
             <Outlet />
           </main>
+          {!isPortal && (
+            <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
+              <div className="flex">
+                {MOBILE_TABS.filter((t) => !t.hr || me?.isHr).map((t) => (
+                  <Link
+                    key={t.to}
+                    to={t.to}
+                    className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+                    activeProps={{ className: "text-gold" }}
+                  >
+                    <t.icon className="h-5 w-5" />
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          )}
         </div>
       </div>
     </PayLockProvider>
