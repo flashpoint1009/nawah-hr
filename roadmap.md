@@ -63,5 +63,7 @@
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
 ## Open questions
+- [x] Excel login import in HR permissions: exact employee-code matching, administrator-only tenant-scoped Auth updates, masked review, row results, secret-free auditing; 15 targeted tests passed and build OK.
+- [ ] Verify Excel credential update and subsequent sign-in end-to-end — blocked on a signed-in administrator preview session (automatic self-session mint found no matching account); no real employee credentials were changed.
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
