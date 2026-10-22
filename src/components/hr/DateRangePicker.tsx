@@ -58,7 +58,7 @@ export function DateRangePicker({
               dir="rtl"
               numberOfMonths={1}
               selected={selected}
-              defaultMonth={selected?.from}
+              {...(selected?.from ? { defaultMonth: selected.from } : {})}
               onSelect={(r) => setDraft(r)}
               className="pointer-events-auto p-3"
             />
