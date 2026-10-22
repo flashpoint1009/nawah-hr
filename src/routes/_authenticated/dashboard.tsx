@@ -63,7 +63,7 @@ function Dashboard() {
   const actions = [
     { to: "/employees", label: "تعيين موظف", icon: UserPlus },
     { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
-    { to: "/attendance-report", label: "التقرير الشهري", icon: Users },
+    { to: "/attendance-report", label: "تقرير الحضور", icon: Users },
     { to: "/inbox", label: "صندوق الطلبات", icon: Inbox },
     { to: "/advances", label: "السلف", icon: HandCoins },
     ...(me?.isHr ? [{ to: "/payroll", label: "مسير الرواتب", icon: Wallet }] : []),
