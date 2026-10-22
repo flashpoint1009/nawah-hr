@@ -223,10 +223,10 @@ function PayPlansPage() {
                   <Card className="h-fit space-y-3 p-4">
                     <div className="text-sm font-semibold">معاينة لحظية</div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <NumField label="الراتب الأساسي" value={sample.baseSalary} onChange={(v) => setSample({ ...sample, baseSalary: v })} />
-                      <NumField label="أيام غياب" value={sample.absentDays} onChange={(v) => setSample({ ...sample, absentDays: v })} />
-                      <NumField label="دقائق تأخير" value={sample.lateMinutes} onChange={(v) => setSample({ ...sample, lateMinutes: v })} />
-                      <NumField label="دقائق إضافي" value={sample.overtimeMinutes} onChange={(v) => setSample({ ...sample, overtimeMinutes: v })} />
+                      <NumField label="الراتب الأساسي" value={sample.baseSalary} onChange={(v) => setSample({ ...sample, baseSalary: Number(v) || 0 })} />
+                      <NumField label="أيام غياب" value={sample.absentDays} onChange={(v) => setSample({ ...sample, absentDays: Number(v) || 0 })} />
+                      <NumField label="دقائق تأخير" value={sample.lateMinutes} onChange={(v) => setSample({ ...sample, lateMinutes: Number(v) || 0 })} />
+                      <NumField label="دقائق إضافي" value={sample.overtimeMinutes} onChange={(v) => setSample({ ...sample, overtimeMinutes: Number(v) || 0 })} />
                     </div>
                     <dl className="space-y-1 border-t pt-2 text-xs">
                       <Row k="الإجمالي" v={fmt(preview.engine.gross_salary)} />
