@@ -169,7 +169,15 @@ function PayPlansPage() {
                         </label>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <NumField label="سماح التأخير الشهري (دقيقة)" value={draft.monthly_late_grace_minutes} onChange={(v) => set("monthly_late_grace_minutes", v)} />
-                          <NumField label="أذونات التأخير المجانية/شهر (فارغ = بلا حد)" value={draft.late_permissions_per_month ?? ""} onChange={(v) => set("late_permissions_per_month", v === "" ? null : Number(v))} raw />
+                          <div className="space-y-1.5">
+                            <Label className="text-xs">أذونات التأخير المجانية/شهر (فارغ = بلا حد)</Label>
+                            <Input
+                              type="number"
+                              min={0}
+                              value={draft.late_permissions_per_month ?? ""}
+                              onChange={(e) => set("late_permissions_per_month", e.target.value === "" ? null : Number(e.target.value))}
+                            />
+                          </div>
                           <NumField label="معامل خصم التأخير" value={draft.late_deduction_multiplier} onChange={(v) => set("late_deduction_multiplier", v)} step={0.05} />
                           <NumField label="معامل خصم الغياب" value={draft.absence_deduction_multiplier} onChange={(v) => set("absence_deduction_multiplier", v)} step={0.5} />
                         </div>
