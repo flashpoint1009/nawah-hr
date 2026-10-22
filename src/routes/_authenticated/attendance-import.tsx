@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees } from "@/hooks/use-hr-data";
 import {
-  buildAttendanceRows, normalizeCode, pairPunches, parsePunchSheet,
+  buildAttendanceRows, buildCodeMap, pairPunches, parsePunchSheet,
   type DayPair,
 } from "@/lib/biometric-import";
 
@@ -37,7 +37,7 @@ function ImportPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const codeMap = new Map((emps ?? []).map((e) => [normalizeCode(e.employee_code), e.id]));
+  const { map: codeMap } = buildCodeMap((emps ?? []).filter((e) => e.is_active));
 
   const handleFile = async (file: File) => {
     setBusy(true);
@@ -114,13 +114,13 @@ function ImportPage() {
 
   return (
     <>
-      <PageHeader title="استيراد البصمة" subtitle="ملف Excel من جهاز البصمة: كود الموظف، التاريخ، الوقت — الأول دخول والأخير خروج" />
+      <PageHeader title="استيراد البصمة" subtitle="ارفع ملف جهاز البصمة كما هو — أول بصمة في اليوم دخول وآخر بصمة خروج" />
 
       <Card className="mb-6 p-6">
         <label className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center hover:bg-muted/40">
           <FileUp className="h-8 w-8 text-muted-foreground" />
-          <span className="text-sm font-medium">{busy ? "جارٍ التحليل…" : "اختر ملف Excel (.xlsx) أو اسحبه هنا"}</span>
-          <span className="text-xs text-muted-foreground">الأعمدة المطلوبة: كود الموظف، التاريخ، الوقت</span>
+          <span className="text-sm font-medium">{busy ? "جارٍ التحليل…" : "اختر ملف البصمة (.xls أو .xlsx أو .csv)"}</span>
+          <span className="text-xs text-muted-foreground">يقبل ملف الجهاز مباشرة (No. و Date/Time بنظام ص/م)، أو أعمدة: كود الموظف، التاريخ، الوقت</span>
           <input
             type="file"
             accept=".xlsx,.xls,.csv"
