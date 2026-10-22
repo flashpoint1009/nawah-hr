@@ -8,6 +8,14 @@ describe("role-rules", () => {
     expect(canManageRole(["hr_clerk"], "admin")).toBe(false);
     expect(canManageRole(["manager"], "admin")).toBe(false);
   });
+  it("only system admins grant company administrator or HR manager", () => {
+    for (const role of ["company_admin", "hr_manager"]) {
+      expect(canManageRole(["admin"], role)).toBe(true);
+      expect(canManageRole(["company_admin"], role)).toBe(false);
+      expect(canManageRole(["hr_manager"], role)).toBe(false);
+      expect(canManageRole(["hr_clerk"], role)).toBe(false);
+    }
+  });
 
   it("HR roles can manage non-admin roles", () => {
     for (const hr of HR_ACCESS_ROLES) {

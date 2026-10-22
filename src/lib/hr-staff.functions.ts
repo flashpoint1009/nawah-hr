@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canManageRole, canRevokeSelf, isAssignableRole } from "@/lib/role-rules";
+import { sameCompany } from "@/lib/saas-rules";
+import { z } from "zod";
 
 const PAY_UNLOCK_HOURS = 8;
 
@@ -9,6 +11,15 @@ async function rolesOf(supabase: { from: (t: "user_roles") => any }, userId: str
   return ((data ?? []) as { role: string }[]).map((r) => r.role);
 }
 const HR_ROLES = ["admin", "developer", "company_admin", "hr", "hr_manager", "hr_clerk"];
+
+async function staffScope(client: { from: (table: "profiles") => any }, actorId: string, targetId: string) {
+  const [actor, target] = await Promise.all([
+    client.from("profiles").select("tenant_id").eq("id",actorId).single(),
+    client.from("profiles").select("tenant_id").eq("id",targetId).single(),
+  ]);
+  if (actor.error || target.error || !actor.data || !target.data || !sameCompany(actor.data.tenant_id,target.data.tenant_id)) throw new Error("الموظف خارج نطاق شركتك");
+  return actor.data.tenant_id as string;
+}
 
 /** Salary-view PIN is checked on the server, never shipped to the browser. */
 export const verifyPayPin = createServerFn({ method: "POST" })
@@ -55,6 +66,11 @@ export const createEmployee = createServerFn({ method: "POST" })
 
     const { data: me } = await context.supabase.from("profiles").select("tenant_id").eq("id", context.userId).single();
     if (!me) throw new Error("لا يوجد ملف للمستخدم");
+    for (const [table, id] of [["hr_departments", data.department_id], ["hr_sites", data.site_id], ["hr_shifts", data.shift_id], ["profiles", data.manager_id]] as const) {
+      if (!id) continue;
+      const {data: ref,error} = await context.supabase.from(table).select("tenant_id").eq("id",id).single();
+      if (error || !ref || ref.tenant_id !== me.tenant_id) throw new Error("القسم أو الفرع أو المدير خارج نطاق الشركة");
+    }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { count } = await supabaseAdmin.from("profiles").select("id", { count: "exact", head: true });
@@ -68,6 +84,7 @@ export const createEmployee = createServerFn({ method: "POST" })
       email,
       password,
       email_confirm: true,
+      app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
       user_metadata: { full_name: data.full_name },
     });
     if (error || !created.user) throw new Error(error?.message ?? "تعذّر إنشاء الحساب");
@@ -94,7 +111,7 @@ export const createEmployee = createServerFn({ method: "POST" })
       patch["manager_id"] = data.manager_id || null;
     }
     const { error: upErr } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", created.user.id);
-    if (upErr) throw new Error(upErr.message);
+    if (upErr) { await supabaseAdmin.auth.admin.deleteUser(created.user.id); throw new Error(upErr.message); }
 
     if (factory) {
       await supabaseAdmin.from("hr_notifications").insert({
@@ -120,7 +137,7 @@ export const listStaffRoles = createServerFn({ method: "GET" })
       .select("id, employee_code, full_name, job_title, site_id, is_active")
       .order("employee_code");
     if (error) throw new Error(error.message);
-    const { data: allRoles, error: rErr } = await context.supabase.from("user_roles").select("user_id, role");
+    const { data: allRoles, error: rErr } = await context.supabase.from("user_roles").select("user_id, role").in("user_id", (profiles ?? []).map(p => p.id));
     if (rErr) throw new Error(rErr.message);
     const byUser = new Map<string, string[]>();
     for (const r of (allRoles ?? []) as { user_id: string; role: string }[]) {
@@ -133,12 +150,16 @@ export const listStaffRoles = createServerFn({ method: "GET" })
 export const setUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { userId: string; role: string; grant: boolean }) => {
-    if (!d.userId || !isAssignableRole(d.role)) throw new Error("دور غير صالح");
-    return { userId: d.userId, role: d.role, grant: !!d.grant };
+    z.object({userId:z.string().uuid(),role:z.string(),grant:z.boolean()}).parse(d);
+    if (!isAssignableRole(d.role)) throw new Error("دور غير صالح");
+    return d;
   })
   .handler(async ({ data, context }) => {
     const actorRoles = await rolesOf(context.supabase, context.userId);
     if (!canManageRole(actorRoles, data.role)) throw new Error("غير مصرح بإدارة هذا الدور");
+    const tenantId = await staffScope(context.supabase, context.userId, data.userId);
+    const targetRoles = await rolesOf(context.supabase, data.userId);
+    if (targetRoles.includes("admin") && !actorRoles.includes("admin")) throw new Error("مدير النظام فقط يمكنه تعديل حساب مدير النظام");
     if (!data.grant && !canRevokeSelf(context.userId, data.userId, data.role)) {
       throw new Error("لا يمكنك سحب صلاحية مدير النظام من حسابك");
     }
@@ -159,6 +180,7 @@ export const setUserRole = createServerFn({ method: "POST" })
     }
     await supabaseAdmin.from("hr_audit_log").insert({
       table_name: "user_roles",
+      tenant_id: tenantId,
       row_id: data.userId,
       action: data.grant ? "grant_role" : "revoke_role",
       actor_id: context.userId,
@@ -171,12 +193,18 @@ export const setUserRole = createServerFn({ method: "POST" })
 export const assignSiteScope = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { userId: string; siteId: string | null }) => {
-    if (!d.userId) throw new Error("الموظف مطلوب");
-    return { userId: d.userId, siteId: d.siteId || null };
+    return z.object({userId:z.string().uuid(),siteId:z.string().uuid().nullable()}).parse(d);
   })
   .handler(async ({ data, context }) => {
     const actorRoles = await rolesOf(context.supabase, context.userId);
     if (!actorRoles.some((r) => HR_ROLES.includes(r))) throw new Error("غير مصرح");
+    const tenantId = await staffScope(context.supabase, context.userId, data.userId);
+    const targetRoles = await rolesOf(context.supabase,data.userId);
+    if (targetRoles.includes("admin") && !actorRoles.includes("admin")) throw new Error("غير مصرح بتعديل مدير النظام");
+    if (data.siteId) {
+      const {data: site,error} = await context.supabase.from("hr_sites").select("tenant_id").eq("id",data.siteId).single();
+      if (error || !site || site.tenant_id !== tenantId) throw new Error("الفرع خارج نطاق الشركة");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("profiles")
@@ -185,6 +213,7 @@ export const assignSiteScope = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     await supabaseAdmin.from("hr_audit_log").insert({
       table_name: "profiles",
+      tenant_id: tenantId,
       row_id: data.userId,
       action: "assign_site_scope",
       actor_id: context.userId,

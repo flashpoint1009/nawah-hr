@@ -1,0 +1,84 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useSuspenseQuery, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Building2, Plus, Phone, CalendarClock, Check } from "lucide-react";
+import { toast } from "sonner";
+import { listCompaniesAndDemos, provisionCompanyAccount } from "@/lib/saas.functions";
+import { companyAccountSchema } from "@/lib/saas-rules";
+import { useMe } from "@/hooks/use-me";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader, StatusBadge } from "@/components/hr/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const options = queryOptions({ queryKey: ["companies-demos"], queryFn: () => listCompaniesAndDemos() });
+export const Route = createFileRoute("/_authenticated/companies")({
+  head: () => ({ meta: [
+    { title: "الشركات وطلبات الديمو | نواة" },
+    { name: "description", content: "إدارة الشركات ومسؤوليها ومتابعة طلبات ديمو نواة." },
+    { property: "og:title", content: "الشركات وطلبات الديمو | نواة" },
+    { property: "og:description", content: "مساحة مدير النظام لإنشاء الشركات ومتابعة طلبات التواصل." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(options),
+  component: CompaniesPage,
+});
+function CompaniesPage() {
+  const { data } = useSuspenseQuery(options);
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const provision = useServerFn(provisionCompanyAccount);
+  const [open, setOpen] = useState(false);
+  const [tenant, setTenant] = useState("new");
+  const [role, setRole] = useState<"company_admin" | "hr_manager">("company_admin");
+  const [tab, setTab] = useState("demos");
+  const create = useMutation({ mutationFn: provision, onSuccess: () => {
+    setOpen(false); qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم إنشاء الشركة وحساب المسؤول");
+  }, onError: e => toast.error(e instanceof Error ? e.message : "تعذّر الإنشاء") });
+  const contacted = useMutation({mutationFn: async (id: string) => {
+    const {error} = await supabase.from("demo_requests").update({status:"contacted"}).eq("id",id);
+    if(error) throw error;
+  }, onSuccess:()=>qc.invalidateQueries({queryKey:options.queryKey}), onError:()=>toast.error("تعذّر تحديث الطلب")});
+  if (!me?.roles.includes("admin")) return <p className="text-muted-foreground">متاح لمدير النظام فقط.</p>;
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const parsed = companyAccountSchema.safeParse({
+      tenant_id:tenant === "new" ? undefined : tenant,
+      company_name: tenant === "new" ? fields.get("company_name") : data.companies.find(c=>c.id===tenant)?.name,
+      full_name:fields.get("full_name"), email:fields.get("email"), password:fields.get("password"), role,
+    });
+    if(!parsed.success) {toast.error("راجع البيانات؛ كلمة المرور ١٢ حرفًا على الأقل وتشمل حرفًا كبيرًا وصغيرًا ورقمًا."); return;}
+    create.mutate({data:parsed.data});
+  }
+  return <div>
+    <PageHeader title="الشركات وطلبات الديمو" action={<Button onClick={()=>{setTenant("new");setOpen(true);}}><Plus />إنشاء شركة</Button>} />
+    <div className="mb-6 flex gap-2 border-b pb-3">
+      <Button variant={tab==="demos"?"default":"ghost"} onClick={()=>setTab("demos")}>طلبات الديمو ({data.demos.filter(d=>d.status==="pending").length})</Button>
+      <Button variant={tab==="companies"?"default":"ghost"} onClick={()=>setTab("companies")}>الشركات ({data.companies.length})</Button>
+    </div>
+    {tab === "demos" ? <div className="grid gap-4 lg:grid-cols-2">{data.demos.map(d=><article key={d.id} className="rounded-lg border bg-card p-5 shadow-card">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-semibold">{d.company_name}</h2><p className="mt-1 text-sm text-muted-foreground">{d.contact_name} · {d.employee_count.toLocaleString("ar-EG")} موظف</p></div><StatusBadge status={d.status === "contacted" ? "completed" : "pending"} /></div>
+      <a className="mt-4 flex items-center gap-2 text-sm text-primary" href={`tel:${d.phone}`}><Phone className="h-4 w-4"/><span dir="ltr">{d.phone}</span></a>
+      <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4 shrink-0"/>{new Date(d.callback_at).toLocaleString("ar-EG",{timeZone:"Africa/Cairo"})} بتوقيت القاهرة</p>
+      {d.status==="pending" && <Button variant="outline" size="sm" className="mt-4" disabled={contacted.isPending} onClick={()=>contacted.mutate(d.id)}><Check/>تم التواصل</Button>}
+    </article>)}{!data.demos.length && <p className="py-10 text-muted-foreground">لا توجد طلبات ديمو بعد.</p>}</div> : <div className="space-y-4">{data.companies.map(c=><article key={c.id} className="rounded-lg border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Building2 className="h-5 w-5 text-gold"/>{c.name}</h2><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div>
+      <div className="mt-3 divide-y">{data.administrators.filter(p=>p.tenant_id===c.id).map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{p.full_name}</span><span className="text-muted-foreground">{p.roles.includes("company_admin")?"مدير الشركة":"مدير الموارد"}</span><span dir="ltr" className="text-muted-foreground">{p.personal_email}</span></div>)}</div>
+    </article>)}</div>}
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>{tenant==="new"?"شركة جديدة ومسؤولها":"إضافة مسؤول للشركة"}</DialogTitle></DialogHeader>
+      <form onSubmit={submit} className="space-y-4">
+        {tenant==="new" && <div className="space-y-2"><Label htmlFor="company-name">اسم الشركة</Label><Input id="company-name" name="company_name" required minLength={2} maxLength={150}/></div>}
+        <div className="space-y-2"><Label htmlFor="admin-name">اسم المسؤول</Label><Input id="admin-name" name="full_name" required minLength={2} maxLength={100}/></div>
+        <div className="space-y-2"><Label htmlFor="admin-email">البريد الإلكتروني</Label><Input id="admin-email" name="email" type="email" dir="ltr" required maxLength={255} autoComplete="off"/></div>
+        <div className="space-y-2"><Label htmlFor="admin-password">كلمة المرور الأولية</Label><Input id="admin-password" name="password" type="password" dir="ltr" required minLength={12} maxLength={128} autoComplete="new-password"/><p className="text-xs text-muted-foreground">١٢ حرفًا على الأقل، تشمل حرفًا كبيرًا وصغيرًا ورقمًا. سلّمها للمسؤول بطريقة آمنة.</p></div>
+        <div className="space-y-2"><Label>صلاحية المسؤول</Label><Select value={role} onValueChange={v=>{if(v==="company_admin"||v==="hr_manager")setRole(v);}}><SelectTrigger aria-label="صلاحية المسؤول"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="company_admin">مدير الشركة</SelectItem><SelectItem value="hr_manager">مدير الموارد البشرية</SelectItem></SelectContent></Select></div>
+        <Button className="w-full" disabled={create.isPending} type="submit">{create.isPending?"جارٍ الإنشاء…":"إنشاء الحساب وتفعيل الصلاحية"}</Button>
+      </form>
+    </DialogContent></Dialog>
+  </div>;
+}

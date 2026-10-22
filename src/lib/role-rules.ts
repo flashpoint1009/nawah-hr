@@ -3,11 +3,12 @@
  * No React/DOM/DB imports — fully unit-testable.
  */
 
-export const ASSIGNABLE_ROLES = ["admin", "hr_manager", "hr_clerk", "manager", "employee"] as const;
+export const ASSIGNABLE_ROLES = ["admin", "company_admin", "hr_manager", "hr_clerk", "manager", "employee"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const ROLE_LABELS: Record<AssignableRole, string> = {
   admin: "مدير النظام",
+  company_admin: "مدير الشركة",
   hr_manager: "مدير موارد بشرية",
   hr_clerk: "موظف موارد بشرية",
   manager: "مدير مباشر",
@@ -15,7 +16,7 @@ export const ROLE_LABELS: Record<AssignableRole, string> = {
 };
 
 /** Roles that count as HR access (must stay in sync with hr-staff.functions.ts HR_ROLES). */
-export const HR_ACCESS_ROLES: AssignableRole[] = ["admin", "hr_manager", "hr_clerk"];
+export const HR_ACCESS_ROLES: AssignableRole[] = ["admin", "company_admin", "hr_manager", "hr_clerk"];
 
 export function isAssignableRole(r: string): r is AssignableRole {
   return (ASSIGNABLE_ROLES as readonly string[]).includes(r);
@@ -30,7 +31,7 @@ export function canManageRole(actorRoles: string[], targetRole: string): boolean
   if (!isAssignableRole(targetRole)) return false;
   const isAdmin = actorRoles.includes("admin");
   const isHr = actorRoles.some((r) => HR_ACCESS_ROLES.includes(r as AssignableRole));
-  if (targetRole === "admin") return isAdmin;
+  if (["admin", "company_admin", "hr_manager"].includes(targetRole)) return isAdmin;
   return isHr;
 }
 

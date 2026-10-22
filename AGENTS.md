@@ -13,6 +13,8 @@
 - Pure domain engines live in `src/lib/*.ts` with zero React/DOM/DB imports, tested in `src/lib/__tests__`. Why: payroll and attendance math must be fully testable.
 - Engines were merged from the Nawah HR Suite and Sales Navigator Pro projects; port further logic the same way (copy pure file + its test). Why: keep the best-proven rules from both.
 - HR UI lives in `src/components/hr/*`; signed-in screens in `src/routes/_authenticated/*` under a client-only gate. Why: session is in browser storage.
-- Every public table is tenant-scoped via `current_tenant_id()`; writes to org data require `is_hr()`; roles live only in `user_roles`. Why: RLS is the security boundary.
-- New signups get a profile via `handle_new_user` trigger; the first user becomes admin. Why: bootstrap without a separate setup flow.
+- Organization tables are tenant-scoped via `current_tenant_id()`; public demo leads are system-admin-only and rate-limited through a service-only database function; roles live only in `user_roles`. Why: RLS is the security boundary.
+- Accounts are provisioned server-side with trusted app metadata (`tenant_id`, `provisioned_by`), verified by `handle_new_user`; never bootstrap admin or accept client-supplied tenant membership. Why: public signup must not join an existing company or elevate privileges.
+- Company creation and initial company/HR administrator accounts use `saas.functions.ts`, authorize the existing `admin` system role before loading privileged clients, and compensate failed provisioning. Why: company administrators must never gain platform authority.
+- Every service-role staff mutation checks actor/target company and related branch/department/shift company before writing. Why: privileged clients bypass tenant RLS.
 - Role and branch-scope changes go through server functions in `src/lib/hr-staff.functions.ts` using supabaseAdmin, guarded by pure rules in `src/lib/role-rules.ts` (admin role only by admins, no self admin-revoke), and are audited to `hr_audit_log`. Why: `user_roles` RLS denies direct writes, so privilege changes must be server-verified.
