@@ -54,7 +54,7 @@ export const createEmployee = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: NewEmployee) => {
     if (!d.full_name?.trim() || !d.job_title?.trim() || !d.hire_date) throw new Error("الاسم والوظيفة وتاريخ التعيين مطلوبة");
-    return d;
+    return {userId:d.userId,role:d.role,grant:d.grant};
   })
   .handler(async ({ data, context }) => {
     const roles = await rolesOf(context.supabase, context.userId);
