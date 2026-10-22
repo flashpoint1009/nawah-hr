@@ -117,21 +117,23 @@ export function AppShell() {
           <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-24 md:p-8 md:pb-8">
             <Outlet />
           </main>
-          <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
-            <div className="flex">
-              {MOBILE_TABS.filter((t) => !t.hr || me?.isHr).map((t) => (
-                <Link
-                  key={t.to}
-                  to={t.to}
-                  className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
-                  activeProps={{ className: "text-gold" }}
-                >
-                  <t.icon className="h-5 w-5" />
-                  {t.label}
-                </Link>
-              ))}
-            </div>
-          </nav>
+          {!isPortal && (
+            <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
+              <div className="flex">
+                {MOBILE_TABS.filter((t) => !t.hr || me?.isHr).map((t) => (
+                  <Link
+                    key={t.to}
+                    to={t.to}
+                    className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+                    activeProps={{ className: "text-gold" }}
+                  >
+                    <t.icon className="h-5 w-5" />
+                    {t.label}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          )}
         </div>
       </div>
     </PayLockProvider>
