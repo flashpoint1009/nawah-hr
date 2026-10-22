@@ -1,5 +1,5 @@
 /** Monthly payroll entry computation for one employee. Pure. */
-import { calculateMonthlyIncomeTax, calculateSocialInsurance, EGYPT_2026_STATUTORY } from "./egypt-statutory";
+import { calculateMonthlyIncomeTax, calculateSocialInsurance } from "./egypt-statutory";
 
 export type PlanToggles = {
   overtime_rate: number;
@@ -50,7 +50,10 @@ export function computePayrollEntry(i: PayrollInput) {
   const minuteRate = dayRate / HOURS_PER_DAY / 60;
 
   const exempt = p.attendance_exempt;
-  const absence = exempt ? 0 : r2(Math.min(gross, (i.absentDays + i.penaltyDays) * dayRate * p.absence_deduction_multiplier + (i.unpaidLeaveDays + (i.unpaidDays ?? 0)) * dayRate));
+  const absenceRaw = exempt ? 0 : i.absentDays * dayRate * p.absence_deduction_multiplier + (i.unpaidLeaveDays + (i.unpaidDays ?? 0)) * dayRate;
+  const absence = r2(Math.min(gross, absenceRaw));
+  // Forgotten-punch penalty days are shown separately as «جزاءات».
+  const penalties = exempt ? 0 : r2(Math.min(gross - absence, i.penaltyDays * dayRate * p.absence_deduction_multiplier));
   const chargeableLate = Math.max(0, i.lateMinutes - p.monthly_late_grace_minutes);
   const late = exempt || !p.late_deduction_enabled ? 0 : r2(chargeableLate * minuteRate * p.late_deduction_multiplier);
   const overtime = exempt ? 0 : r2(i.overtimeMinutes * minuteRate * p.overtime_rate);
@@ -59,19 +62,21 @@ export function computePayrollEntry(i: PayrollInput) {
   const insEmp = ins?.employeeShare ?? 0;
   const insComp = ins?.employerShare ?? 0;
 
-  const taxableMonthly = Math.max(0, i.baseSalary + overtime - absence - late);
+  const taxableMonthly = Math.max(0, i.baseSalary + overtime - absence - penalties - late);
   const tax = p.income_tax_enabled ? calculateMonthlyIncomeTax(taxableMonthly * 12, insEmp * 12) : 0;
-  const martyrs = r2(gross * EGYPT_2026_STATUTORY.martyrsFundRate);
-  const emergency = r2(i.baseSalary * EGYPT_2026_STATUTORY.emergencyFundRate);
+  // Martyrs and emergency funds are not deducted (company decision); columns stay 0.
+  const martyrs = 0;
+  const emergency = 0;
   const advance = r2(i.advanceDue);
 
-  const net = r2(gross + overtime - absence - late - insEmp - tax - martyrs - emergency - advance);
+  const net = r2(gross + overtime - absence - penalties - late - insEmp - tax - advance);
   return {
     base_salary: r2(i.baseSalary),
     non_taxable_salary: r2(i.nonTaxableSalary),
     gross_salary: gross,
     overtime_earnings: overtime,
     absence_deductions: absence,
+    penalty_deductions: penalties,
     late_deductions: late,
     advance_deduction: advance,
     social_insurance_emp: insEmp,
