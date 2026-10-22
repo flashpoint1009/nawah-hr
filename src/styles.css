@@ -5,10 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Nawah (نواة) design system — Industrial Slate: charcoal neutrals with warm
- * amber accents, Arabic-first (RTL). Built for operations-heavy screens:
- * long tables, payroll runs, attendance boards. All colors in oklch.
- * Register new tokens in @theme inline.
+ * Nawah (نواة) design system — brand direction 2: deep navy ink, teal as the
+ * primary action color and coral as the warm highlight, on airy cool-white
+ * canvases. Arabic-first (RTL). The "gold" token family carries the coral
+ * highlight. All colors in oklch. Register new tokens in @theme inline.
  */
 
 @theme inline {
@@ -59,51 +59,52 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  /* light slate canvas — easy on the eye for long data tables */
-  --background: oklch(0.972 0.004 247);
-  --foreground: oklch(0.25 0.02 260);
+  --radius: 0.875rem;
+  /* cool white canvas — calm for long data tables */
+  --background: oklch(0.977 0.005 215);
+  --foreground: oklch(0.335 0.054 228);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.25 0.02 260);
+  --card-foreground: oklch(0.335 0.054 228);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.25 0.02 260);
-  /* charcoal — the operations anchor */
-  --primary: oklch(0.3 0.025 260);
-  --primary-foreground: oklch(0.97 0.005 90);
-  --secondary: oklch(0.94 0.006 250);
-  --secondary-foreground: oklch(0.3 0.025 260);
-  --muted: oklch(0.945 0.005 250);
-  --muted-foreground: oklch(0.5 0.015 260);
-  /* warm amber — highlights warnings, states, and key actions */
-  --accent: oklch(0.945 0.045 90);
-  --accent-foreground: oklch(0.35 0.06 70);
-  --gold: oklch(0.72 0.14 80);
-  --gold-foreground: oklch(0.24 0.02 260);
-  --gold-soft: oklch(0.945 0.045 90);
-  --success: oklch(0.58 0.12 155);
+  --popover-foreground: oklch(0.335 0.054 228);
+  /* teal — primary actions */
+  --primary: oklch(0.537 0.087 187);
+  --primary-foreground: oklch(0.99 0.004 190);
+  --secondary: oklch(0.958 0.018 178);
+  --secondary-foreground: oklch(0.335 0.054 228);
+  --muted: oklch(0.955 0.007 215);
+  --muted-foreground: oklch(0.536 0.025 222);
+  /* soft coral — pending states and warm highlights */
+  --accent: oklch(0.966 0.022 45);
+  --accent-foreground: oklch(0.5 0.13 40);
+  --gold: oklch(0.72 0.155 41);
+  --gold-foreground: oklch(0.335 0.054 228);
+  --gold-soft: oklch(0.966 0.022 45);
+  --success: oklch(0.58 0.11 170);
   --destructive: oklch(0.577 0.215 27.325);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.905 0.008 255);
-  --input: oklch(0.905 0.008 255);
-  --ring: oklch(0.72 0.14 80);
-  --chart-1: oklch(0.3 0.025 260);
-  --chart-2: oklch(0.72 0.14 80);
-  --chart-3: oklch(0.55 0.05 250);
-  --chart-4: oklch(0.58 0.12 155);
-  --chart-5: oklch(0.63 0.14 40);
-  /* deep charcoal sidebar */
-  --sidebar: oklch(0.26 0.02 260);
-  --sidebar-foreground: oklch(0.87 0.008 250);
-  --sidebar-primary: oklch(0.72 0.14 80);
-  --sidebar-primary-foreground: oklch(0.24 0.02 260);
-  --sidebar-accent: oklch(0.33 0.025 260);
-  --sidebar-accent-foreground: oklch(0.97 0.005 90);
-  --sidebar-border: oklch(0.37 0.02 260);
-  --sidebar-ring: oklch(0.72 0.14 80);
+  --border: oklch(0.929 0.012 215);
+  --input: oklch(0.91 0.014 215);
+  --ring: oklch(0.651 0.112 181);
+  --chart-1: oklch(0.537 0.087 187);
+  --chart-2: oklch(0.72 0.155 41);
+  --chart-3: oklch(0.335 0.054 228);
+  --chart-4: oklch(0.651 0.112 181);
+  --chart-5: oklch(0.8 0.1 60);
+  /* light sidebar — the logo reads on white */
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.45 0.04 225);
+  --sidebar-primary: oklch(0.537 0.087 187);
+  --sidebar-primary-foreground: oklch(0.99 0.004 190);
+  --sidebar-accent: oklch(0.958 0.018 178);
+  --sidebar-accent-foreground: oklch(0.335 0.054 228);
+  --sidebar-border: oklch(0.929 0.012 215);
+  --sidebar-ring: oklch(0.651 0.112 181);
 
-  --gradient-hero: linear-gradient(150deg, oklch(0.24 0.02 260) 0%, oklch(0.3 0.025 260) 60%, oklch(0.36 0.03 258) 100%);
-  --shadow-card: 0 1px 2px oklch(0.3 0.025 260 / 5%), 0 8px 24px -10px oklch(0.3 0.025 260 / 12%);
-  --shadow-gold: 0 8px 24px -10px oklch(0.72 0.14 80 / 55%);
+  --gradient-hero: linear-gradient(140deg, oklch(0.3 0.05 230) 0%, oklch(0.36 0.06 222) 55%, oklch(0.45 0.08 195) 100%);
+  --gradient-auth: linear-gradient(to top left, oklch(0.25 0.05 230 / 94%), oklch(0.3 0.055 225 / 70%) 50%, oklch(0.4 0.08 195 / 40%));
+  --shadow-card: 0 1px 2px oklch(0.335 0.054 228 / 4%), 0 12px 32px -14px oklch(0.335 0.054 228 / 16%);
+  --shadow-gold: 0 10px 26px -12px oklch(0.72 0.155 41 / 60%);
 }
 
 @layer base {
@@ -122,6 +123,9 @@
 
 @utility bg-hero {
   background-image: var(--gradient-hero);
+}
+@utility bg-auth-overlay {
+  background-image: var(--gradient-auth);
 }
 @utility shadow-card {
   box-shadow: var(--shadow-card);

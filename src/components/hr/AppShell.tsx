@@ -83,23 +83,23 @@ export function AppShell() {
     <PayLockProvider>
       {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-          <div className="flex items-center gap-2.5 border-b border-sidebar-border px-5 py-5">
-            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-12 w-28 rounded-md bg-card object-contain p-2" />
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-l border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
+          <div className="flex flex-col items-start gap-1 px-5 pb-4 pt-6">
+            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-12 w-28 object-contain" />
             <div>
-              <div className="text-[10px] font-medium tracking-wide text-sidebar-primary/80">الموارد البشرية والرواتب</div>
+              <div className="text-[10px] font-medium tracking-wide text-muted-foreground">الموارد البشرية والرواتب</div>
             </div>
           </div>
           <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
             {visible.map((s) => (
               <div key={s.title}>
-                <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-sidebar-primary/80">{s.title}</div>
+                <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80">{s.title}</div>
                 {s.items.map((n) => (
                   <Link
                     key={n.to}
                     to={n.to}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold shadow-[inset_3px_0_0_var(--color-sidebar-primary)]" }}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-sidebar-accent-foreground"
+                    activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold" }}
                   >
                     <n.icon className="h-4 w-4" />
                     {n.label}
@@ -108,7 +108,7 @@ export function AppShell() {
               </div>
             ))}
           </nav>
-          <div className="border-t border-sidebar-border p-4 text-sm">
+          <div className="m-3 rounded-2xl border border-sidebar-border bg-background p-4 text-sm">
             <div className="font-medium text-sidebar-accent-foreground">{me?.profile?.full_name ?? "…"}</div>
             <div className="text-xs opacity-70">{me?.profile?.job_title}</div>
             <button
@@ -152,7 +152,7 @@ export function AppShell() {
                     key={t.to}
                     to={t.to}
                     className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
-                    activeProps={{ className: "text-gold" }}
+                    activeProps={{ className: "text-primary" }}
                   >
                     <t.icon className="h-5 w-5" />
                     {t.label}
