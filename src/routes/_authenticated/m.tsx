@@ -18,6 +18,7 @@ import { todayCairo } from "@/hooks/use-hr-data";
 import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
+import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/m")({
@@ -75,8 +76,8 @@ function MobilePortal() {
   const shiftMin = myShift ? shiftMinutes(myShift.start_time, myShift.end_time, myShift.is_overnight) : 8 * 60;
   const hours = useMemo(() => monthHours(d?.att ?? [], shiftMin, ym, today), [d, shiftMin, ym, today]);
   const balances = useMemo(
-    () => leaveBalances(me?.profile?.hire_date ?? today, d?.leaves ?? [], today),
-    [me, d, today],
+    () => leaveBalances(me?.profile?.hire_date ?? today, d?.leaves ?? [], today, policy),
+    [me, d, today, policy],
   );
   const todayRow = d?.att.find((a) => a.date === today);
   const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
