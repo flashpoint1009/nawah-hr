@@ -82,5 +82,6 @@
 - [ ] Verify subscription restrictions end-to-end on signed-in company accounts for 25/100/250 — waiting on a signed-in preview session; do not downgrade Nilco -int below its existing active employee count to test.
 - [x] Excel login import in HR permissions: exact employee-code matching, administrator-only tenant-scoped Auth updates, masked review, row results, secret-free auditing; 15 targeted tests passed and build OK.
 - [ ] Verify Excel credential update and subsequent sign-in end-to-end — blocked on a signed-in administrator preview session (automatic self-session mint found no matching account); no real employee credentials were changed.
-- [ ] Emergency fund 1% employee deduction — awaiting user confirmation
+- [x] Martyrs and emergency funds removed from payroll (user decision)
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
+- [x] Payroll screen rebuilt on the Sales Navigator sheet layout (same items, expandable earnings/deductions, review, bank export, insurance report, slips, daily attendance)

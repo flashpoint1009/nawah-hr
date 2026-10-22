@@ -326,7 +326,7 @@ function Payroll() {
             )}
             {run.data && <StatusBadge status={run.data.status} />}
           </div>
-          <div className="grid gap-2 lg:grid-cols-[1fr_1fr_auto]">
+          <div className="grid gap-2 sm:grid-cols-2">
             <select className={filterSelectCls} value={scopeDept} onChange={(e) => { setScopeDept(e.target.value); if (e.target.value !== "all") setScopeEmp("all"); }} aria-label="إدارة التوليد">
               <option value="all">كل الإدارات</option>
               {(depts ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -335,7 +335,7 @@ function Payroll() {
               <option value="all">كل الموظفين</option>
               {staffAll.map((e) => <option key={e.id} value={e.id}>{e.full_name}{e.employee_code ? ` — ${e.employee_code}` : ""}</option>)}
             </select>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
               {me?.isHr && isDraft && (
                 <Button onClick={() => generate.mutate()} disabled={generate.isPending}>{generate.isPending ? "جارٍ التوليد..." : runId ? "إعادة توليد" : "توليد الكشف"}</Button>
               )}
