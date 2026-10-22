@@ -17,6 +17,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
       { to: "/attendance-report", label: "التقرير الشهري", icon: CalendarDays },
+      { to: "/attendance-import", label: "استيراد البصمة", icon: FileUp, hr: true },
       { to: "/shifts", label: "الورديات ورمضان", icon: Clock },
     ],
   },
