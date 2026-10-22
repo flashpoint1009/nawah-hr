@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Fingerprint, ShieldCheck, Scale } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,10 +52,6 @@ function AuthPage() {
     }
   }
 
-  async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-    if (r.error) toast.error("تعذّر الدخول بحساب جوجل");
-  }
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -114,14 +109,6 @@ function AuthPage() {
               {busy ? "…" : "دخول"}
             </Button>
           </form>
-          <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            أو
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <Button variant="outline" className="w-full rounded-xl py-5" onClick={google}>
-            المتابعة بحساب Google
-          </Button>
           <p className="mt-6 text-center text-sm text-muted-foreground">الحسابات تُنشأ بواسطة مدير النظام.</p>
           <Button asChild variant="link" className="mt-2 w-full"><Link to="/" hash="demo">اطلب ديمو الآن</Link></Button>
         </div>
