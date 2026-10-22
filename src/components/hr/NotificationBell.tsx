@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Volume2, VolumeX } from "lucide-react";
+import { Bell, Smartphone, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { disablePush, enablePush, readPushState, type PushState } from "@/lib/push-client";
 
 type Notif = { id: string; title: string; body: string | null; is_read: boolean; created_at: string };
 
@@ -33,6 +34,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
+  const [pushState, setPushState] = useState<PushState>("off");
 
   useEffect(() => {
     const m = localStorage.getItem("nawah-notif-muted") === "1";
