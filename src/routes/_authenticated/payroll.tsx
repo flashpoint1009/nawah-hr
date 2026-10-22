@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees, useNameOf, usePayPlans } from "@/hooks/use-hr-data";
 import { computePayrollEntry } from "@/lib/payroll-engine";
+import { ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
+import { matchingIds } from "@/lib/report-filters";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   staticData: { sitemap: false },
@@ -34,6 +36,7 @@ function Payroll() {
   const qc = useQueryClient();
   const [ym, setYm] = useState(new Date().toISOString().slice(0, 7));
   const { start, end } = monthBounds(ym);
+  const { filters, setFilters } = useReportFilters();
 
   const run = useQuery({
     queryKey: ["payroll_run", start],
@@ -146,20 +149,21 @@ function Payroll() {
           <span>صافي: <SecretPayField value={run.data.total_net} /></span>
         </div>
       )}
+      <ReportFiltersBar filters={filters} onChange={setFilters} resultCount={shownEntries.length} totalCount={entries.data?.length ?? 0} />
       <Card className="overflow-x-auto">
         <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr><th className="px-3 py-3 text-start font-medium">الموظف</th>{cols.map(([l]) => <th key={l} className="px-3 py-3 text-start font-medium">{l}</th>)}<th /></tr>
           </thead>
           <tbody className="divide-y">
-            {entries.data?.map((r) => (
+            {shownEntries.map((r) => (
               <tr key={r.id} className="hover:bg-muted/40">
                 <td className="px-3 py-2 font-medium">{nameOf(r.user_id)}</td>
                 {cols.map(([l, k]) => <td key={l} className={`px-3 py-2 ${k === "net_salary" ? "font-semibold text-primary" : ""}`}><SecretPayField value={r[k] as number} suffix="" /></td>)}
                 <td className="px-2"><Link to="/payslip/$id" params={{ id: r.id }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><FileText className="h-3 w-3" /> قسيمة</Link></td>
               </tr>
             ))}
-            {!entries.data?.length && <tr><td colSpan={cols.length + 2} className="px-4 py-10 text-center text-muted-foreground">لم يُولَّد مسير لهذا الشهر بعد.</td></tr>}
+            {!shownEntries.length && <tr><td colSpan={cols.length + 2} className="px-4 py-10 text-center text-muted-foreground">{entries.data?.length ? "لا توجد نتائج مطابقة للفلاتر." : "لم يُولَّد مسير لهذا الشهر بعد."}</td></tr>}
           </tbody>
         </table>
       </Card>

@@ -6,12 +6,11 @@ import { Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
 import { filterEmployees } from "@/lib/report-filters";
 import { monthRange, rangeDays, type DateRange } from "@/lib/date-range";
-import { useEmployees, useSites, todayCairo } from "@/hooks/use-hr-data";
+import { useEmployees, todayCairo } from "@/hooks/use-hr-data";
 import { dailySeries, reportCsv, summarizeRange } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
@@ -22,7 +21,6 @@ export const Route = createFileRoute("/_authenticated/attendance-report")({
 
 function AttendanceReport() {
   const { data: emps } = useEmployees();
-  const { data: sites } = useSites();
   const [range, setRange] = useState<DateRange>(() => ({ from: monthRange(todayCairo().slice(0, 7)).from, to: todayCairo() }));
   const { filters, setFilters } = useReportFilters();
 

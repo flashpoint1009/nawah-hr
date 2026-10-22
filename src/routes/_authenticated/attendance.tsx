@@ -9,6 +9,8 @@ import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
+import { filterEmployees } from "@/lib/report-filters";
 import { isSingleDay, type DateRange } from "@/lib/date-range";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,6 +34,8 @@ function AttendancePage() {
   const date = range.from;
   const [editing, setEditing] = useState<{ userId: string; date: string; rowId?: string; status: string } | null>(null);
   const [reason, setReason] = useState("");
+  const { filters, setFilters } = useReportFilters();
+  const [statusFilter, setStatusFilter] = useState("");
   const { data: emps } = useEmployees();
   const { data: sites } = useSites();
 
@@ -83,11 +87,13 @@ function AttendancePage() {
     onError: (e) => toast.error(e.message),
   });
 
-  const list = (emps ?? []).filter((e) => e.is_active && !e.hr_hidden);
+  const activeEmps = (emps ?? []).filter((e) => e.is_active && !e.hr_hidden);
+  const list = filterEmployees(activeEmps, filters);
   const byId = new Map(list.map((e) => [e.id, e]));
   const lines = single
     ? list.map((e) => ({ e, day: date, r: rows.data?.find((x) => x.user_id === e.id && x.date === date) }))
     : (rows.data ?? []).flatMap((r) => { const e = byId.get(r.user_id); return e ? [{ e, day: r.date, r }] : []; });
+  const shown = lines.filter((l) => !statusFilter || (statusFilter === "none" ? !l.r : l.r?.status === statusFilter));
   const geo = (lat: number | null, lng: number | null, siteId: string | null) => {
     if (lat == null || lng == null) return null;
     const s = sites?.find((x) => x.id === siteId);
@@ -112,13 +118,27 @@ function AttendancePage() {
           </div>
         }
       />
+      <ReportFiltersBar
+        filters={filters}
+        onChange={setFilters}
+        extraCount={statusFilter ? 1 : 0}
+        onReset={() => setStatusFilter("")}
+        resultCount={shown.length}
+        extra={
+          <select className={filterSelectCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="الحالة">
+            <option value="">كل الحالات</option>
+            {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {single && <option value="none">لا يوجد تسجيل</option>}
+          </select>
+        }
+      />
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>{[...(single ? [] : ["التاريخ"]), "الموظف", "الحالة", "دخول", "خروج", "تأخير", "إضافي", "الموقع", "ملاحظة", ""].map((h) => <th key={h} className="px-3 py-3 text-start font-medium">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y">
-            {lines.map(({ e, r, day }) => {
+            {shown.map(({ e, r, day }) => {
               const g = r ? geo(r.check_in_lat, r.check_in_lng, e.site_id) : null;
               const locked = lockedMonths.has(day.slice(0, 7));
               return (
@@ -148,7 +168,7 @@ function AttendancePage() {
                 </tr>
               );
             })}
-            {!lines.length && <tr><td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">لا توجد تسجيلات في هذه الفترة.</td></tr>}
+            {!shown.length && <tr><td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">لا توجد تسجيلات في هذه الفترة.</td></tr>}
           </tbody>
         </table>
       </Card>
