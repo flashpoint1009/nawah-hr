@@ -59,5 +59,10 @@
 - [ ] Disable provider-level signup in hosted Auth settings (current HIBP setting unavailable; database already rejects unapproved signup).
 
 ## Open questions
+## Phase 9 — Floating demo request & owner email
+- [ ] Open the demo form in a branded floating dialog from all demo links.
+- [ ] Email each submitted demo request to fpoint1009@gmail.com (requires verified sender domain).
+
+## Open questions
 - [ ] Emergency fund 1% employee deduction — awaiting user confirmation
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
