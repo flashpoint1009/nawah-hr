@@ -28,7 +28,8 @@ export const verifyPayPin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const roles = await rolesOf(context.supabase, context.userId);
     const allowed = roles.some((r) => HR_ROLES.includes(r) || r === "manager");
-    if (!allowed || data.pin !== "1001") return { ok: false as const };
+    const { data: feature } = await context.supabase.rpc("tenant_has_feature", { _tenant: (await context.supabase.from("profiles").select("tenant_id").eq("id", context.userId).single()).data?.tenant_id ?? "00000000-0000-0000-0000-000000000000", _feature: "payroll" });
+    if (!allowed || !feature || data.pin !== "1001") return { ok: false as const };
     return { ok: true as const, expiresAt: Date.now() + PAY_UNLOCK_HOURS * 3600_000 };
   });
 
@@ -66,6 +67,8 @@ export const createEmployee = createServerFn({ method: "POST" })
 
     const { data: me } = await context.supabase.from("profiles").select("tenant_id").eq("id", context.userId).single();
     if (!me) throw new Error("لا يوجد ملف للمستخدم");
+    const { data: payrollAllowed } = await context.supabase.rpc("tenant_has_feature", { _tenant: me.tenant_id, _feature: "payroll" });
+    if (!payrollAllowed && [data.base_salary, data.non_taxable_salary, data.insurance_wage].some(value => Number(value ?? 0) !== 0)) throw new Error("الرواتب غير مشمولة في باقة الشركة");
     for (const [table, id] of [["hr_departments", data.department_id], ["hr_sites", data.site_id], ["hr_shifts", data.shift_id], ["profiles", data.manager_id]] as const) {
       if (!id) continue;
       const {data: ref,error} = await context.supabase.from(table).select("tenant_id").eq("id",id).single();
@@ -111,12 +114,13 @@ export const createEmployee = createServerFn({ method: "POST" })
       hr_file_pending: factory,
       is_active: !factory,
     };
-    if (!factory) {
+    if (!factory && payrollAllowed) {
       patch["base_salary"] = Number(data.base_salary ?? 0);
       patch["non_taxable_salary"] = Number(data.non_taxable_salary ?? 0);
       patch["insurance_wage"] = Number(data.insurance_wage ?? 0);
       patch["manager_id"] = data.manager_id || null;
     }
+    if (!factory) patch["manager_id"] = data.manager_id || null;
     const { error: upErr } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", created.user.id);
     if (upErr) { await supabaseAdmin.auth.admin.deleteUser(created.user.id); throw new Error(upErr.message); }
 

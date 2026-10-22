@@ -1,0 +1,1 @@
+CREATE OR REPLACE FUNCTION public.guard_plan_notification() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF NOT tenant_has_feature(NEW.tenant_id,'notifications') THEN RETURN NULL; END IF; IF tenant_plan_limit(NEW.tenant_id)=25 THEN NEW.recipient_id:=NULL; NEW.audience:='hr'; END IF; RETURN NEW; END $$;

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 export type AppRole = "admin" | "company_admin" | "hr_manager" | "hr_clerk" | "manager" | "employee";
 
@@ -16,7 +17,7 @@ export function useMe() {
       const r = (roles ?? []).map((x) => x.role as AppRole);
       return {
         user: u.user,
-        profile,
+        profile: profile as Database["public"]["Tables"]["profiles"]["Row"] | null,
         roles: r,
         isHr: r.some((x) => x === "admin" || x === "company_admin" || x === "hr_manager" || x === "hr_clerk"),
       };
