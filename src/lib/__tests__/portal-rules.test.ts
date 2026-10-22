@@ -43,11 +43,11 @@ describe("monthHours", () => {
 
 describe("leaveBalances", () => {
   const leaves = [
-    { user_id: "u1", leave_type: "annual", days: 5, paid_days: 5, status: "approved", start_date: "2026-03-01" },
-    { user_id: "u1", leave_type: "casual", days: 2, paid_days: 2, status: "approved", start_date: "2026-05-10" },
-    { user_id: "u1", leave_type: "sick", days: 3, paid_days: 3, status: "approved", start_date: "2026-06-01" },
-    { user_id: "u1", leave_type: "annual", days: 4, paid_days: 4, status: "pending", start_date: "2026-11-01" },
-    { user_id: "u1", leave_type: "annual", days: 7, paid_days: 7, status: "approved", start_date: "2025-08-01" },
+    { user_id: "u1", leave_type: "annual", days: 5, paid_days: 5, status: "approved", start_date: "2026-03-01", end_date: "2026-03-05" },
+    { user_id: "u1", leave_type: "casual", days: 2, paid_days: 2, status: "approved", start_date: "2026-05-10", end_date: "2026-05-11" },
+    { user_id: "u1", leave_type: "sick", days: 3, paid_days: 3, status: "approved", start_date: "2026-06-01", end_date: "2026-06-03" },
+    { user_id: "u1", leave_type: "annual", days: 4, paid_days: 4, status: "pending", start_date: "2026-11-01", end_date: "2026-11-04" },
+    { user_id: "u1", leave_type: "annual", days: 7, paid_days: 7, status: "approved", start_date: "2025-08-01", end_date: "2025-08-07" },
   ];
   it("computes annual remaining from tenure minus approved paid days of this year", () => {
     const b = leaveBalances("2020-01-01", leaves, "2026-10-22");
