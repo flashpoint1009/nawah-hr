@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { isSingleDay, type DateRange } from "@/lib/date-range";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
@@ -25,21 +27,39 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("ar
 function AttendancePage() {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [date, setDate] = useState(todayCairo());
-  const [editing, setEditing] = useState<{ userId: string; rowId?: string; status: string } | null>(null);
+  const [range, setRange] = useState<DateRange>(() => ({ from: todayCairo(), to: todayCairo() }));
+  const single = isSingleDay(range);
+  const date = range.from;
+  const [editing, setEditing] = useState<{ userId: string; date: string; rowId?: string; status: string } | null>(null);
   const [reason, setReason] = useState("");
   const { data: emps } = useEmployees();
   const { data: sites } = useSites();
 
   const rows = useQuery({
-    queryKey: ["attendance", date],
-    queryFn: async () => (await supabase.from("hr_attendance").select("*").eq("date", date)).data ?? [],
+    queryKey: ["attendance", range.from, range.to],
+    queryFn: async () => {
+      type Row = Awaited<ReturnType<typeof fetchPage>>[number];
+      const fetchPage = async (from: number) => {
+        const { data, error } = await supabase.from("hr_attendance").select("*").gte("date", range.from).lte("date", range.to).order("date").order("id").range(from, from + 999);
+        if (error) throw error;
+        return data ?? [];
+      };
+      const out: Row[] = [];
+      for (let from = 0; ; from += 1000) {
+        const page = await fetchPage(from);
+        out.push(...page);
+        if (page.length < 1000) break;
+      }
+      return out;
+    },
   });
   const month = date.slice(0, 7) + "-01";
-  const lock = useQuery({
-    queryKey: ["lock", month],
-    queryFn: async () => (await supabase.from("attendance_month_locks").select("*").eq("month_date", month).maybeSingle()).data,
+  const locks = useQuery({
+    queryKey: ["locks", range.from.slice(0, 7), range.to.slice(0, 7)],
+    queryFn: async () => (await supabase.from("attendance_month_locks").select("month_date").gte("month_date", range.from.slice(0, 7) + "-01").lte("month_date", range.to.slice(0, 7) + "-01")).data ?? [],
   });
+  const lockedMonths = new Set((locks.data ?? []).map((l) => l.month_date.slice(0, 7)));
+  const lock = { data: lockedMonths.has(month.slice(0, 7)) };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -47,10 +67,10 @@ function AttendancePage() {
       if (reason.trim().length < 3) throw new Error("سبب التعديل إلزامي");
       const res = editing.rowId
         ? await supabase.from("hr_attendance").update({ status: editing.status, edit_reason: reason }).eq("id", editing.rowId)
-        : await supabase.from("hr_attendance").insert({ user_id: editing.userId, tenant_id: me!.profile!.tenant_id, date, status: editing.status, source: "manual_override", edit_reason: reason });
+        : await supabase.from("hr_attendance").insert({ user_id: editing.userId, tenant_id: me!.profile!.tenant_id, date: editing.date, status: editing.status, source: "manual_override", edit_reason: reason });
       if (res.error) throw res.error;
     },
-    onSuccess: () => { toast.success("تم التعديل"); setEditing(null); setReason(""); qc.invalidateQueries({ queryKey: ["attendance", date] }); },
+    onSuccess: () => { toast.success("تم التعديل"); setEditing(null); setReason(""); qc.invalidateQueries({ queryKey: ["attendance"] }); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -59,11 +79,15 @@ function AttendancePage() {
       const { error } = await supabase.from("attendance_month_locks").insert({ tenant_id: me!.profile!.tenant_id, month_date: month, locked_by: me!.user.id });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["lock", month] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["locks"] }),
     onError: (e) => toast.error(e.message),
   });
 
   const list = (emps ?? []).filter((e) => e.is_active && !e.hr_hidden);
+  const byId = new Map(list.map((e) => [e.id, e]));
+  const lines = single
+    ? list.map((e) => ({ e, day: date, r: rows.data?.find((x) => x.user_id === e.id && x.date === date) }))
+    : (rows.data ?? []).flatMap((r) => { const e = byId.get(r.user_id); return e ? [{ e, day: r.date, r }] : []; });
   const geo = (lat: number | null, lng: number | null, siteId: string | null) => {
     if (lat == null || lng == null) return null;
     const s = sites?.find((x) => x.id === siteId);
@@ -76,11 +100,11 @@ function AttendancePage() {
     <>
       <PageHeader
         title="الحضور والانصراف"
-        subtitle="الشبكة اليومية — أي تعديل يتطلب سبباً ويُحفظ الأصل في السجل"
+        subtitle={single ? "الشبكة اليومية — أي تعديل يتطلب سبباً ويُحفظ الأصل في السجل" : "كل تسجيلات الفترة — أي تعديل يتطلب سبباً ويُحفظ الأصل في السجل"}
         action={
           <div className="flex items-center gap-2">
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" />
-            {me?.isHr && (lock.data ? (
+            <DateRangePicker value={range} onChange={setRange} />
+            {me?.isHr && single && (lock.data ? (
               <span className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground"><Lock className="h-3 w-3" /> الشهر مقفل</span>
             ) : (
               <Button variant="outline" size="sm" onClick={() => lockMonth.mutate()}><Lock className="h-4 w-4" /> قفل الشهر</Button>
@@ -91,14 +115,15 @@ function AttendancePage() {
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
-            <tr>{["الموظف", "الحالة", "دخول", "خروج", "تأخير", "إضافي", "الموقع", "ملاحظة", ""].map((h) => <th key={h} className="px-3 py-3 text-start font-medium">{h}</th>)}</tr>
+            <tr>{[...(single ? [] : ["التاريخ"]), "الموظف", "الحالة", "دخول", "خروج", "تأخير", "إضافي", "الموقع", "ملاحظة", ""].map((h) => <th key={h} className="px-3 py-3 text-start font-medium">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y">
-            {list.map((e) => {
-              const r = rows.data?.find((x) => x.user_id === e.id);
+            {lines.map(({ e, r, day }) => {
               const g = r ? geo(r.check_in_lat, r.check_in_lng, e.site_id) : null;
+              const locked = lockedMonths.has(day.slice(0, 7));
               return (
-                <tr key={e.id} className="hover:bg-muted/40">
+                <tr key={`${e.id}|${day}`} className="hover:bg-muted/40">
+                  {!single && <td className="num whitespace-nowrap px-3 py-2" dir="ltr">{day}</td>}
                   <td className="px-3 py-2"><div className="font-medium">{e.full_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{e.employee_code}</div></td>
                   <td className="px-3 py-2">{r ? STATUS[r.status] : <span className="text-muted-foreground">لا يوجد تسجيل</span>}</td>
                   <td className="num px-3 py-2">{time(r?.check_in_at ?? null)}</td>
@@ -114,8 +139,8 @@ function AttendancePage() {
                   </td>
                   <td className="max-w-40 truncate px-3 py-2 text-xs text-muted-foreground">{r?.edit_reason ? `${r.original_status ? STATUS[r.original_status] + " ← " : ""}${r.edit_reason}` : ""}</td>
                   <td className="px-2">
-                    {me?.isHr && !lock.data && (
-                      <Button variant="ghost" size="icon" aria-label="تعديل" onClick={() => setEditing({ userId: e.id, ...(r ? { rowId: r.id } : {}), status: r?.status ?? "present" })}>
+                    {me?.isHr && !locked && (
+                      <Button variant="ghost" size="icon" aria-label="تعديل" onClick={() => setEditing({ userId: e.id, date: day, ...(r ? { rowId: r.id } : {}), status: r?.status ?? "present" })}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                     )}
@@ -123,13 +148,14 @@ function AttendancePage() {
                 </tr>
               );
             })}
+            {!lines.length && <tr><td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">لا توجد تسجيلات في هذه الفترة.</td></tr>}
           </tbody>
         </table>
       </Card>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent dir="rtl">
-          <DialogHeader><DialogTitle>تعديل يوم الحضور</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>تعديل يوم الحضور {editing ? <span className="num text-sm text-muted-foreground" dir="ltr">{editing.date}</span> : null}</DialogTitle></DialogHeader>
           {editing && (
             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
               <div className="space-y-1.5">
