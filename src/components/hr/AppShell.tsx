@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
-  Building2, CalendarDays, Calculator, Clock, FileText, Inbox, LayoutDashboard, LogOut, MapPin,
+  Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
   Network, Scale, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
 } from "lucide-react";
 import type { ReactNode } from "react";
