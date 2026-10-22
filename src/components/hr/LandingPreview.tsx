@@ -70,6 +70,14 @@ const views: View[] = [
   },
 ];
 
+const sideNav: { icon: typeof Users; label: string; tab: number; badge?: string }[] = [
+  { icon: LayoutDashboard, label: "لوحة القيادة", tab: -1 },
+  { icon: Users, label: "الموظفون", tab: -1 },
+  { icon: Fingerprint, label: "الحضور والورديات", tab: 0 },
+  { icon: CalendarDays, label: "الموافقات", tab: 1, badge: "٤" },
+  { icon: Wallet, label: "الرواتب", tab: 2 },
+];
+
 const days = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
 function AreaChart({ points }: { points: number[] }) {
@@ -98,10 +106,7 @@ export function LandingPreview() {
         <aside className="pv-side">
           <img src={logo} alt="نواة" className="pv-logo" />
           <span className="pv-side-label">القائمة</span>
-          {[[LayoutDashboard, "لوحة القيادة", 0], [Users, "الموظفون", -1], [Fingerprint, "الحضور والورديات", 0], [CalendarDays, "الموافقات", 1], [Wallet, "الرواتب", 2]].map(([Icon, label, idx], i) => {
-            const I = Icon as typeof Users; const on = i === 0 ? false : idx === active && i > 1;
-            return <div key={String(label)} className={on || (i === 0 && false) ? "pv-nav pv-nav-on" : "pv-nav"}><I />{String(label)}{label === "الموافقات" && <b>٤</b>}</div>;
-          })}
+          {sideNav.map(item => <div key={item.label} className={item.tab === active ? "pv-nav pv-nav-on" : "pv-nav"}><item.icon />{item.label}{item.badge && <b>{item.badge}</b>}</div>)}
           <div className="pv-company"><span>ن</span><div><strong>شركة النموذج</strong><small>٣ فروع · ١٦٨ موظفًا</small></div></div>
         </aside>
         <div className="pv-main">
