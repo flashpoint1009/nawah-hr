@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAttendanceRows, buildCodeMap, cairoOffset, normalizeCode, pairPunches, parsePunchSheet, toHmTime, toIsoDate } from "../biometric-import";
+import { buildAttendanceRows, buildCodeMap, buildCorrections, cairoOffset, noteToStatus, readAttendanceSheet, normalizeCode, pairPunches, parsePunchSheet, toHmTime, toIsoDate } from "../biometric-import";
 
 describe("biometric import", () => {
   it("normalizes employee codes", () => {
@@ -115,5 +115,39 @@ describe("biometric import", () => {
   it("uses Cairo summer time until late October and winter time after", () => {
     expect(cairoOffset("2026-10-21")).toBe("+03:00");
     expect(cairoOffset("2026-12-01")).toBe("+02:00");
+  });
+
+  it("reads a reviewed daily sheet without header: missions, leaves, missing checkout", () => {
+    const day = (iso: string, hm: string) => { const [h, m] = hm.split(":").map(Number); return (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 86_400_000 + (h! * 60 + m!) / 1440; };
+    const { days, format, errors } = readAttendanceSheet([
+      [190, "ابانوب", null, null, day("2026-09-02", "08:49"), day("2026-09-02", "17:00"), "بدون بصمه انصراف"],
+      [190, "ابانوب", null, null, day("2026-09-03", "09:00"), day("2026-09-03", "18:00"), "ماموريه عمل 20812"],
+      [190, "ابانوب", null, null, day("2026-09-13", "00:00"), day("2026-09-13", "00:00"), "اجازه باذن 11080"],
+      [],
+    ]);
+    expect(format).toBe("daily");
+    expect(errors).toEqual([]);
+    expect(days.map((d) => [d.date, d.check_in, d.check_out, d.status])).toEqual([
+      ["2026-09-02", "08:49", "17:00", "present"],
+      ["2026-09-03", "09:00", "18:00", "mission"],
+      ["2026-09-13", null, null, "leave"],
+    ]);
+  });
+
+  it("maps review notes to mission / leave", () => {
+    expect(noteToStatus("مأمورية عمل")).toBe("mission");
+    expect(noteToStatus("اجازه أ عماد")).toBe("leave");
+    expect(noteToStatus("اذن تاخير 5")).toBe("present");
+  });
+
+  it("corrects recorded days only where the sheet names a different status", () => {
+    const map = new Map([["190", "u1"]]);
+    const existing = new Map([["u1|2026-09-03", "present"], ["u1|2026-09-13", "leave"]]);
+    const fixes = buildCorrections([
+      { code: "190", date: "2026-09-03", check_in: "09:00", check_out: "18:00", punches: 2, status: "mission", note: "ماموريه عمل 20812" },
+      { code: "190", date: "2026-09-13", check_in: null, check_out: null, punches: 0, status: "leave" },
+      { code: "190", date: "2026-09-04", check_in: "09:00", check_out: "17:00", punches: 2, status: "present" },
+    ], map, existing);
+    expect(fixes).toEqual([{ user_id: "u1", date: "2026-09-03", status: "mission", reason: "من ملف المراجعة: ماموريه عمل 20812" }]);
   });
 });
