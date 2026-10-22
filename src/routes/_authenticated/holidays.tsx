@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 
 export const Route = createFileRoute("/_authenticated/holidays")({
+  staticData: { sitemap: false },
   head: () => pageHead("العطلات الرسمية | نواة", "نواة — العطلات الرسمية لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Holidays,
 });

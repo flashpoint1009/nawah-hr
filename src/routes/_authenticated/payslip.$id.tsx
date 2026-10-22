@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useEmployees } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/payslip/$id")({
+  staticData: { sitemap: false },
   head: () => pageHead("قسيمة راتب | نواة", "نواة — قسيمة راتب لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Payslip,
 });

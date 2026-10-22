@@ -17,6 +17,7 @@ import { calculateSocialInsurance } from "@/lib/egypt-statutory";
 import { useSubscription } from "@/hooks/use-subscription";
 
 export const Route = createFileRoute("/_authenticated/employees_/$id")({
+  staticData: { sitemap: false },
   head: () => pageHead("ملف الموظف | نواة", "نواة — ملف الموظف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: Dossier,
 });

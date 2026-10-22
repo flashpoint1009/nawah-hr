@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useEmployees, type Profile } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/org-chart")({
+  staticData: { sitemap: false },
   head: () => pageHead("الهيكل التنظيمي | نواة", "نواة — الهيكل التنظيمي لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: OrgChart,
 });

@@ -20,6 +20,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/m")({
+  staticData: { sitemap: false },
   head: () => pageHead("بوابة الهاتف | نواة", "نواة — بوابة الهاتف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
   component: MobilePortal,
 });

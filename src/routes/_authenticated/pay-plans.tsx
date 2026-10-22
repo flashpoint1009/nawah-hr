@@ -19,6 +19,7 @@ import {
 import type { PayPlanItem } from "@/lib/pay-plan-rules";
 
 export const Route = createFileRoute("/_authenticated/pay-plans")({
+  staticData: { sitemap: false },
   head: () => pageHead("خطط الأجور | نواة", "معالج خطط الأجور بخمس خطوات مع معاينة لحظية للحسابات"),
   component: PayPlansPage,
 });
