@@ -148,6 +148,13 @@
       "when": 1792706492333,
       "tag": "0020_payroll_sheet_columns_bank_account",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792707380081,
+      "tag": "0021_company_policy_settings",
+      "breakpoints": true
     }
   ]
 }
