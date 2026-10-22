@@ -17,8 +17,8 @@ function allowedHere(): boolean {
   return true;
 }
 
-function applicationServerKey(): Uint8Array {
-  return b64urlToBytes(VAPID_PUBLIC_KEY);
+function applicationServerKey(): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(b64urlToBytes(VAPID_PUBLIC_KEY));
 }
 
 export function pushSupported(): boolean {
