@@ -4,7 +4,7 @@ import { useSuspenseQuery, queryOptions, useMutation, useQueryClient } from "@ta
 import { useState } from "react";
 import { Building2, Plus, Phone, CalendarClock, Check } from "lucide-react";
 import { toast } from "sonner";
-import { listCompaniesAndDemos, provisionCompanyAccount } from "@/lib/saas.functions";
+import { listCompaniesAndDemos, provisionCompanyAccount, assignCompanyPlan } from "@/lib/saas.functions";
 import { companyAccountSchema } from "@/lib/saas-rules";
 import { useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +44,10 @@ function CompaniesPage() {
     const {error} = await supabase.from("demo_requests").update({status:"contacted"}).eq("id",id);
     if(error) throw error;
   }, onSuccess:()=>qc.invalidateQueries({queryKey:options.queryKey}), onError:()=>toast.error("تعذّر تحديث الطلب")});
+  const assignPlan = useServerFn(assignCompanyPlan);
+  const planMutation = useMutation({ mutationFn: (input: {tenant_id: string; plan_id: string}) => assignPlan({data: input}),
+    onSuccess: () => { qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم ربط الباقة بالشركة"); },
+    onError: e => toast.error(e instanceof Error ? e.message : "تعذّر ربط الباقة") });
   if (!me?.roles.includes("admin")) return <p className="text-muted-foreground">متاح لمدير النظام فقط.</p>;
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,16 +65,41 @@ function CompaniesPage() {
     <div className="mb-6 flex gap-2 border-b pb-3">
       <Button variant={tab==="demos"?"default":"ghost"} onClick={()=>setTab("demos")}>طلبات الديمو ({data.demos.filter(d=>d.status==="pending").length})</Button>
       <Button variant={tab==="companies"?"default":"ghost"} onClick={()=>setTab("companies")}>الشركات ({data.companies.length})</Button>
+      <Button variant={tab==="plans"?"default":"ghost"} onClick={()=>setTab("plans")}>الباقات ({data.plans.length})</Button>
     </div>
     {tab === "demos" ? <div className="grid gap-4 lg:grid-cols-2">{data.demos.map(d=><article key={d.id} className="rounded-lg border bg-card p-5 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-semibold">{d.company_name}</h2><p className="mt-1 text-sm text-muted-foreground">{d.contact_name} · {d.employee_count.toLocaleString("ar-EG")} موظف</p></div><StatusBadge status={d.status === "contacted" ? "completed" : "pending"} /></div>
       <a className="mt-4 flex items-center gap-2 text-sm text-primary" href={`tel:${d.phone}`}><Phone className="h-4 w-4"/><span dir="ltr">{d.phone}</span></a>
       <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4 shrink-0"/>{new Date(d.callback_at).toLocaleString("ar-EG",{timeZone:"Africa/Cairo"})} بتوقيت القاهرة</p>
       {d.status==="pending" && <Button variant="outline" size="sm" className="mt-4" disabled={contacted.isPending} onClick={()=>contacted.mutate(d.id)}><Check/>تم التواصل</Button>}
-    </article>)}{!data.demos.length && <p className="py-10 text-muted-foreground">لا توجد طلبات ديمو بعد.</p>}</div> : <div className="space-y-4">{data.companies.map(c=><article key={c.id} className="rounded-lg border bg-card p-5">
+    </article>)}{!data.demos.length && <p className="py-10 text-muted-foreground">لا توجد طلبات ديمو بعد.</p>}</div> : tab === "companies" ? <div className="space-y-4">{data.companies.map(c=><article key={c.id} className="rounded-lg border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Building2 className="h-5 w-5 text-gold"/>{c.name}</h2><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div>
       <div className="mt-3 divide-y">{data.administrators.filter(p=>p.tenant_id===c.id).map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{p.full_name}</span><span className="text-muted-foreground">{p.roles.includes("company_admin")?"مدير الشركة":"مدير الموارد"}</span><span dir="ltr" className="text-muted-foreground">{p.personal_email}</span></div>)}</div>
-    </article>)}</div>}
+    </article>)}</div> : <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">{data.plans.map(p=><article key={p.id} className="rounded-lg border bg-card p-5 text-center shadow-card">
+        <p className="font-display text-3xl font-bold text-gold">{p.max_employees.toLocaleString("ar-EG")}</p>
+        <p className="mt-1 font-semibold">{p.name}</p>
+        <p className="mt-1 text-xs text-muted-foreground">حتى {p.max_employees.toLocaleString("ar-EG")} موظف نشط</p>
+      </article>)}</div>
+      {data.companies.map(c=>{
+        const sub = data.subscriptions.find(s=>s.tenant_id===c.id);
+        const count = data.employeeCounts[c.id] ?? 0;
+        return <article key={c.id} className="rounded-lg border bg-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 font-semibold"><Building2 className="h-5 w-5 text-gold"/>{c.name}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{count.toLocaleString("ar-EG")} موظف نشط{sub ? ` · ${data.plans.find(p=>p.id===sub.plan_id)?.name ?? ""}` : " · بدون باقة"}</p>
+            </div>
+            <div className="w-56">
+              <Select value={sub?.plan_id ?? ""} disabled={planMutation.isPending} onValueChange={v=>planMutation.mutate({tenant_id:c.id, plan_id:v})}>
+                <SelectTrigger aria-label={`باقة ${c.name}`}><SelectValue placeholder="اختر الباقة"/></SelectTrigger>
+                <SelectContent>{data.plans.map(p=><SelectItem key={p.id} value={p.id} disabled={count > p.max_employees}>{p.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+        </article>;
+      })}
+    </div>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>{tenant==="new"?"شركة جديدة ومسؤولها":"إضافة مسؤول للشركة"}</DialogTitle></DialogHeader>
       <form onSubmit={submit} className="space-y-4">
         {tenant==="new" && <div className="space-y-2"><Label htmlFor="company-name">اسم الشركة</Label><Input id="company-name" name="company_name" required minLength={2} maxLength={150}/></div>}

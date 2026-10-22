@@ -1369,6 +1369,72 @@ export type Database = {
           },
         ]
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          id: string
+          max_employees: number
+          name: string
+          sort: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          max_employees: number
+          name: string
+          sort?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_employees?: number
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
+      tenant_subscriptions: {
+        Row: {
+          created_at: string
+          id: string
+          plan_id: string
+          starts_at: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          plan_id: string
+          starts_at?: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan_id?: string
+          starts_at?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_subscriptions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           created_at: string
