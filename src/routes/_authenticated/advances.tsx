@@ -87,7 +87,7 @@ function Advances() {
       />
       <div className="space-y-3">
         {shown.map((a) => {
-          const inst = data.inst.filter((i) => i.advance_id === a.id);
+          const inst = (data?.inst ?? []).filter((i) => i.advance_id === a.id);
           const paid = inst.filter((i) => i.status === "deducted").reduce((s, i) => s + Number(i.amount), 0);
           return (
             <Card key={a.id} className="p-4">
