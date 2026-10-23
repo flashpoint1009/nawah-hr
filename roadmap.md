@@ -113,3 +113,4 @@
 ## Next — sales & distribution module (waiting for the user)
 - [ ] Customers and routes import — blocked: needs a real customer sheet / route sheet sample from the user
 - [ ] Rep, supervisor, manager, storekeeper and driver screens
+- [x] Report center: employees, attendance, payroll, leaves, advances, requests — chosen columns, filters, totals, company-branded print/PDF and Excel, saved layouts
