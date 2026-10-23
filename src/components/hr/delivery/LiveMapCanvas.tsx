@@ -25,7 +25,7 @@ function courierIcon(c: MapCourier) {
   });
 }
 function stopIcon(s: MapStop) {
-  const tone = s.status === "out_for_delivery" ? "bg-gold" : s.status === "failed" ? "bg-destructive" : "bg-accent";
+  const tone = s.status === "out_for_delivery" ? "bg-gold" : s.status === "failed" ? "bg-destructive" : "bg-foreground";
   return L.divIcon({
     className: "",
     iconSize: [14, 14],
