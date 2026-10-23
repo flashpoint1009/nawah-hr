@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Plus, Trash2, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil, Plus, Trash2, Users, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
-import { usePayPlans } from "@/hooks/use-hr-data";
+import { useEmployees, usePayPlans } from "@/hooks/use-hr-data";
+import { PlanMembersDialog } from "./PlanMembersDialog";
 import { PageHeader, Card } from "@/components/hr/AppShell";
 import {
-  draftToPlanRow, emptyDraft, previewPayslip, validateStep, WIZARD_STEPS,
+  draftToItemRows, draftToPlanRow, emptyDraft, planToDraft, previewPayslip, validateStep, WIZARD_STEPS,
   type WizardDraft,
 } from "@/lib/pay-plan-wizard";
 import type { PayPlanItem } from "@/lib/pay-plan-rules";
@@ -27,24 +28,57 @@ export function PayPlansPanel() {
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<WizardDraft>(() => emptyDraft(1));
   const [sample, setSample] = useState({ baseSalary: 6000, absentDays: 1, lateMinutes: 90, overtimeMinutes: 120 });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [membersOf, setMembersOf] = useState<{ id: string; plan_no: number; name: string } | null>(null);
+  const { data: emps } = useEmployees();
+  const memberCount = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of emps ?? []) if (e.is_active && e.pay_plan_id) m.set(e.pay_plan_id, (m.get(e.pay_plan_id) ?? 0) + 1);
+    return m;
+  }, [emps]);
 
   const openWizard = () => {
     const nextNo = (plans.data ?? []).reduce((m, p) => Math.max(m, Number(p.plan_no) || 0), 0) + 1;
     setDraft(emptyDraft(nextNo));
+    setEditingId(null);
+    setStep(0);
+    setOpen(true);
+  };
+  const openEdit = async (plan: NonNullable<typeof plans.data>[number]) => {
+    const { data, error } = await supabase.from("hr_pay_plan_items").select("kind,label,amount,is_percent").eq("plan_id", plan.id);
+    if (error) { toast.error(error.message); return; }
+    setDraft(planToDraft(plan, (data ?? []) as PayPlanItem[]));
+    setEditingId(plan.id);
     setStep(0);
     setOpen(true);
   };
 
   const errors = validateStep(draft, step);
+  const allErrors = WIZARD_STEPS.flatMap((label, i) => validateStep(draft, i).map((e) => `${label}: ${e}`));
   const preview = useMemo(() => previewPayslip(draft, sample), [draft, sample]);
 
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("hr_pay_plans").insert(draftToPlanRow(draft, me!.profile!.tenant_id) as never);
-      if (error) throw error;
+      const row = draftToPlanRow(draft, me!.profile!.tenant_id);
+      let id = editingId;
+      if (id) {
+        const { error } = await supabase.from("hr_pay_plans").update(row as never).eq("id", id);
+        if (error) throw error;
+        const del = await supabase.from("hr_pay_plan_items").delete().eq("plan_id", id);
+        if (del.error) throw del.error;
+      } else {
+        const { data, error } = await supabase.from("hr_pay_plans").insert(row as never).select("id").single();
+        if (error) throw error;
+        id = data.id;
+      }
+      const items = draftToItemRows(draft, id!);
+      if (items.length) {
+        const { error } = await supabase.from("hr_pay_plan_items").insert(items);
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
-      toast.success("تم حفظ الخطة");
+      toast.success(editingId ? "تم حفظ تعديلات الخطة — بتسري على الكشوف اللي هتتولد من دلوقتي" : "تم حفظ الخطة");
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["hr_pay_plans"] });
     },
@@ -53,10 +87,12 @@ export function PayPlansPanel() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
+      const unlink = await supabase.from("profiles").update({ pay_plan_id: null }).eq("pay_plan_id", id);
+      if (unlink.error) throw unlink.error;
       const { error } = await supabase.from("hr_pay_plans").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["hr_pay_plans"] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hr_pay_plans"] }); qc.invalidateQueries({ queryKey: ["employees"] }); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -71,12 +107,13 @@ export function PayPlansPanel() {
         subtitle="معالج بخمس خطوات: أساس الدفع، البدلات، الخصومات، الحسابات، الوقت الإضافي — مع معاينة لحظية"
         action={
           me?.isHr && (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={openWizard}><Wand2 className="h-4 w-4" /> معالج خطة جديدة</Button>
-              </DialogTrigger>
+            <Button onClick={openWizard}><Wand2 className="h-4 w-4" /> معالج خطة جديدة</Button>
+          )
+        }
+      />
+      <Dialog open={open} onOpenChange={setOpen}>
               <DialogContent dir="rtl" className="max-w-4xl">
-                <DialogHeader><DialogTitle>خطة أجور جديدة — {WIZARD_STEPS[step]}</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{editingId ? `تعديل خطة ${draft.plan_no} — ${draft.name}` : "خطة أجور جديدة"} — {WIZARD_STEPS[step]}</DialogTitle></DialogHeader>
 
                 {/* Stepper */}
                 <ol className="flex flex-wrap gap-1 border-b pb-3">
@@ -132,6 +169,20 @@ export function PayPlansPanel() {
                               {label}
                             </label>
                           ))}
+                          {draft.medical_insurance_enabled && (
+                            <div className="mt-2 grid grid-cols-[1fr_150px] items-end gap-2 rounded-md bg-muted/50 p-2">
+                              <NumField label={draft.medical_insurance_is_percent ? "نسبة التأمين الطبي %" : "قيمة التأمين الطبي (ج.م / شهر)"} value={draft.medical_insurance_amount} step={draft.medical_insurance_is_percent ? 0.25 : 10} onChange={(v) => set("medical_insurance_amount", v)} />
+                              <div className="space-y-1.5">
+                                <Label className="text-xs">النوع</Label>
+                                <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={draft.medical_insurance_is_percent ? "percent" : "fixed"}
+                                  onChange={(e) => set("medical_insurance_is_percent", e.target.value === "percent")}>
+                                  <option value="fixed">مبلغ ثابت</option>
+                                  <option value="percent">% من الأساسي</option>
+                                </select>
+                              </div>
+                              <p className="col-span-2 text-[11px] text-muted-foreground">بيتخصم من صافي الراتب ويظهر في عمود «تامين طبي» في كشف الرواتب.</p>
+                            </div>
+                          )}
                         </div>
                       </>
                     )}
@@ -223,11 +274,12 @@ export function PayPlansPanel() {
                     </div>
                     <dl className="space-y-1 border-t pt-2 text-xs">
                       <Row k="الإجمالي" v={fmt(preview.engine.gross_salary)} />
-                      <Row k="بدلات الخطة" v={`+ ${fmt(preview.items.earnings)}`} />
+                      <Row k="بدلات الخطة" v={`+ ${fmt(preview.engine.bonuses)}`} />
                       <Row k="إضافي" v={`+ ${fmt(preview.engine.overtime_earnings)}`} />
                       <Row k="خصم غياب" v={`− ${fmt(preview.engine.absence_deductions)}`} />
                       <Row k="خصم تأخير" v={`− ${fmt(preview.engine.late_deductions)}`} />
-                      <Row k="خصومات الخطة" v={`− ${fmt(preview.items.deductions)}`} />
+                      <Row k="خصومات الخطة" v={`− ${fmt(preview.engine.other_deductions)}`} />
+                      <Row k="تأمين طبي" v={`− ${fmt(preview.engine.medical_insurance)}`} />
                       <Row k="تأمينات (موظف)" v={`− ${fmt(preview.engine.social_insurance_emp)}`} />
                       <Row k="ضريبة الدخل" v={`− ${fmt(preview.engine.income_tax)}`} />
                     </dl>
@@ -248,16 +300,20 @@ export function PayPlansPanel() {
                       التالي <ArrowLeft className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button type="button" disabled={errors.length > 0 || save.isPending} onClick={() => save.mutate()}>
-                      حفظ الخطة
+                    <Button type="button" disabled={allErrors.length > 0 || save.isPending} onClick={() => save.mutate()}>
+                      {editingId ? "حفظ التعديلات" : "حفظ الخطة"}
                     </Button>
                   )}
                 </div>
+                {step === WIZARD_STEPS.length - 1 && allErrors.length > 0 && (
+                  <p className="text-xs text-destructive">لازم تصلّح الأول: {allErrors[0]}</p>
+                )}
+                {editingId && (
+                  <p className="text-xs text-muted-foreground">تقدر تنقل بين الخطوات من فوق، والحفظ متاح من آخر خطوة.</p>
+                )}
               </DialogContent>
-            </Dialog>
-          )
-        }
-      />
+      </Dialog>
+      <PlanMembersDialog plan={membersOf} plans={(plans.data ?? []).map((p) => ({ id: p.id, plan_no: p.plan_no, name: p.name }))} onClose={() => setMembersOf(null)} />
 
       <div className="overflow-x-auto rounded-lg border bg-card shadow-card">
         <table className="w-full text-sm">
@@ -269,7 +325,8 @@ export function PayPlansPanel() {
               <th className="px-4 py-3 text-start font-medium">الإضافي</th>
               <th className="px-4 py-3 text-start font-medium">خصم التأخير</th>
               <th className="px-4 py-3 text-start font-medium">اللائحة القانونية</th>
-              {me?.isHr && <th className="w-12" />}
+              <th className="px-4 py-3 text-start font-medium">الموظفون</th>
+              {me?.isHr && <th className="w-32" />}
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -281,19 +338,32 @@ export function PayPlansPanel() {
                 <td className="num px-4 py-3">×{p.overtime_rate} / ليلي ×{p.overtime_night_rate}</td>
                 <td className="num px-4 py-3">{p.late_deduction_enabled ? `× ${p.late_deduction_multiplier}` : "متوقف"}</td>
                 <td className="px-4 py-3 text-xs">
-                  {[p.social_insurance_enabled && "تأمينات", p.income_tax_enabled && "ضريبة", p.medical_insurance_enabled && "طبي"].filter(Boolean).join(" · ") || "—"}
+                  {[p.social_insurance_enabled && "تأمينات", p.income_tax_enabled && "ضريبة",
+                    p.medical_insurance_enabled && `طبي ${p.medical_insurance_is_percent ? `${p.medical_insurance_amount}%` : `${fmt(Number(p.medical_insurance_amount))} ج.م`}`].filter(Boolean).join(" · ") || "—"}
+                </td>
+                <td className="px-4 py-3">
+                  <button type="button" onClick={() => setMembersOf(p)} className="num inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary hover:bg-secondary/70">
+                    <Users className="h-3.5 w-3.5" /> {fmt(memberCount.get(p.id) ?? 0)}
+                  </button>
                 </td>
                 {me?.isHr && (
                   <td className="px-2">
-                    <Button variant="ghost" size="icon" aria-label="حذف" onClick={() => remove.mutate(p.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button variant="ghost" size="icon" aria-label={`تعديل خطة ${p.name}`} onClick={() => openEdit(p)}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`موظفو خطة ${p.name}`} onClick={() => setMembersOf(p)}><Users className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`حذف خطة ${p.name}`} onClick={() => {
+                        const n = memberCount.get(p.id) ?? 0;
+                        if (confirm(n ? `الخطة عليها ${n} موظف — هيتشالوا من الخطة. متأكد؟` : "حذف الخطة؟")) remove.mutate(p.id);
+                      }}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
                   </td>
                 )}
               </tr>
             ))}
             {plans.data?.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">لا توجد خطط بعد — ابدأ بمعالج خطة جديدة.</td></tr>
+              <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">لا توجد خطط بعد — ابدأ بمعالج خطة جديدة.</td></tr>
             )}
           </tbody>
         </table>
@@ -304,15 +374,15 @@ export function PayPlansPanel() {
 
 function NumField({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium">{label}</span>
       <Input
         type="number"
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
       />
-    </div>
+    </label>
   );
 }
 

@@ -64,3 +64,30 @@ describe("pay plan wizard", () => {
     expect(p.engine.absence_deductions).toBe(200); // day=100 × 2
   });
 });
+
+import { planToDraft, draftToItemRows } from "../pay-plan-wizard";
+import { computePayrollEntry, planMedicalInsurance } from "../payroll-engine";
+import { departmentWithChildren } from "../pay-plan-rules";
+
+describe("editing plans, medical insurance and linking", () => {
+  it("a saved plan opens again in the wizard with its lines", () => {
+    const d = planToDraft({ plan_no: 3, name: "إنتاج", overtime_rate: "1.5", medical_insurance_enabled: true, medical_insurance_amount: "150" },
+      [{ kind: "earning", label: "مواصلات", amount: 300, is_percent: false }, { kind: "deduction", label: "زي", amount: 50, is_percent: false }]);
+    expect(d).toMatchObject({ plan_no: 3, name: "إنتاج", overtime_rate: 1.5, medical_insurance_amount: 150 });
+    expect(d.allowances).toHaveLength(1);
+    expect(draftToItemRows(d, "p1").map((r) => r.kind)).toEqual(["earning", "deduction"]);
+  });
+
+  it("medical insurance reaches the salary: 150 fixed or 2% of 6000 = 120", () => {
+    expect(planMedicalInsurance({ medical_insurance_enabled: true, medical_insurance_amount: 150 }, 6000)).toBe(150);
+    expect(planMedicalInsurance({ medical_insurance_enabled: true, medical_insurance_amount: 2, medical_insurance_is_percent: true }, 6000)).toBe(120);
+    expect(planMedicalInsurance({ medical_insurance_enabled: false, medical_insurance_amount: 150 }, 6000)).toBe(0);
+    const e = computePayrollEntry({ baseSalary: 6000, nonTaxableSalary: 0, insuranceWage: 0, absentDays: 0, unpaidLeaveDays: 0, penaltyDays: 0, lateMinutes: 0, overtimeMinutes: 0, advanceDue: 0, medicalInsurance: 150, planEarnings: 300, planDeductions: 50, plan: { income_tax_enabled: false } });
+    expect(e).toMatchObject({ medical_insurance: 150, bonuses: 300, other_deductions: 50, net_salary: 6100 });
+  });
+
+  it("linking a department includes its sub-departments", () => {
+    const depts = [{ id: "a", parent_id: null }, { id: "b", parent_id: "a" }, { id: "c", parent_id: "b" }, { id: "x", parent_id: null }];
+    expect([...departmentWithChildren("a", depts)].sort()).toEqual(["a", "b", "c"]);
+  });
+});

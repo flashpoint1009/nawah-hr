@@ -40,6 +40,11 @@ export type PayrollInput = {
   hoursPerDay?: number;
   /** Company lateness policy result (chargeableLateness): replaces lateMinutes − plan monthly grace. */
   lateCharge?: { minutes: number; tierDays: number } | null;
+  /** Pay plan fixed lines (planItemTotals): allowances are added (taxable), deductions go to «خصومات أخرى». */
+  planEarnings?: number;
+  planDeductions?: number;
+  /** Monthly medical insurance from the pay plan (planMedicalInsurance). */
+  medicalInsurance?: number;
   plan?: Partial<PlanToggles> | null;
 };
 
@@ -68,14 +73,17 @@ export function computePayrollEntry(i: PayrollInput) {
   const insEmp = ins?.employeeShare ?? 0;
   const insComp = ins?.employerShare ?? 0;
 
-  const taxableMonthly = Math.max(0, i.baseSalary + overtime - absence - penalties - late);
+  const bonuses = r2(Math.max(0, i.planEarnings ?? 0));
+  const otherDed = r2(Math.max(0, i.planDeductions ?? 0));
+  const medical = r2(Math.max(0, i.medicalInsurance ?? 0));
+  const taxableMonthly = Math.max(0, i.baseSalary + bonuses + overtime - absence - penalties - late);
   const tax = p.income_tax_enabled ? calculateMonthlyIncomeTax(taxableMonthly * 12, insEmp * 12) : 0;
   // Martyrs and emergency funds are not deducted (company decision); columns stay 0.
   const martyrs = 0;
   const emergency = 0;
   const advance = r2(i.advanceDue);
 
-  const net = r2(gross + overtime - absence - penalties - late - insEmp - tax - advance);
+  const net = r2(gross + bonuses + overtime - absence - penalties - late - insEmp - tax - advance - medical - otherDed);
   return {
     base_salary: r2(i.baseSalary),
     non_taxable_salary: r2(i.nonTaxableSalary),
@@ -90,8 +98,21 @@ export function computePayrollEntry(i: PayrollInput) {
     income_tax: tax,
     martyrs_fund: martyrs,
     emergency_fund: emergency,
+    bonuses,
+    medical_insurance: medical,
+    other_deductions: otherDed,
     net_salary: net,
   };
+}
+
+/** Monthly medical insurance of a plan: off → 0, percent → % of the basic salary, else the fixed amount. */
+export function planMedicalInsurance(
+  plan: { medical_insurance_enabled?: boolean | null; medical_insurance_amount?: number | string | null; medical_insurance_is_percent?: boolean | null } | null | undefined,
+  baseSalary: number,
+): number {
+  if (!plan?.medical_insurance_enabled) return 0;
+  const amount = Math.max(0, Number(plan.medical_insurance_amount) || 0);
+  return r2(plan.medical_insurance_is_percent ? (baseSalary * amount) / 100 : amount);
 }
 
 /** Equal installments; the last one absorbs rounding. */

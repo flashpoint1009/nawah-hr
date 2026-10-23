@@ -2,7 +2,7 @@
  * Pay plan wizard: 5-step draft model + live preview. Pure — no React/DOM/DB.
  * Steps: 1) pay basis  2) allowances  3) deductions  4) attendance calculations  5) overtime.
  */
-import { computePayrollEntry, type PayrollInput } from "./payroll-engine";
+import { computePayrollEntry, planMedicalInsurance, type PayrollInput } from "./payroll-engine";
 import { planItemTotals, type PayPlanItem } from "./pay-plan-rules";
 
 export type WizardDraft = {
@@ -11,6 +11,8 @@ export type WizardDraft = {
   pay_basis: "attendance" | "monthly" | "hourly";
   social_insurance_enabled: boolean;
   medical_insurance_enabled: boolean;
+  medical_insurance_amount: number;
+  medical_insurance_is_percent: boolean;
   income_tax_enabled: boolean;
   allowances: PayPlanItem[];
   deductions: PayPlanItem[];
@@ -38,6 +40,8 @@ export function emptyDraft(nextPlanNo: number): WizardDraft {
     pay_basis: "attendance",
     social_insurance_enabled: true,
     medical_insurance_enabled: false,
+    medical_insurance_amount: 0,
+    medical_insurance_is_percent: false,
     income_tax_enabled: true,
     allowances: [],
     deductions: [],
@@ -63,6 +67,10 @@ export function validateStep(draft: WizardDraft, step: number): string[] {
   if (step === 0) {
     if (!draft.name.trim()) errors.push("اسم الخطة مطلوب");
     if (!Number.isInteger(draft.plan_no) || draft.plan_no < 1) errors.push("رقم الخطة يجب أن يكون عدداً صحيحاً موجباً");
+    if (draft.medical_insurance_enabled) {
+      if (!(draft.medical_insurance_amount > 0)) errors.push("قيمة التأمين الطبي يجب أن تكون أكبر من صفر");
+      if (draft.medical_insurance_is_percent && draft.medical_insurance_amount > 100) errors.push("نسبة التأمين الطبي لا تزيد عن 100%");
+    }
   }
   if (step === 1 || step === 2) {
     const items = step === 1 ? draft.allowances : draft.deductions;
@@ -81,7 +89,7 @@ export function validateStep(draft: WizardDraft, step: number): string[] {
   return errors;
 }
 
-/** Payload for the hr_pay_plans table; allowance/deduction lines stay in the draft (preview only). */
+/** Payload for the hr_pay_plans table; allowance/deduction lines are saved separately (draftToItemRows). */
 export function draftToPlanRow(draft: WizardDraft, tenantId: string) {
   return {
     tenant_id: tenantId,
@@ -90,6 +98,8 @@ export function draftToPlanRow(draft: WizardDraft, tenantId: string) {
     pay_basis: draft.pay_basis,
     social_insurance_enabled: draft.social_insurance_enabled,
     medical_insurance_enabled: draft.medical_insurance_enabled,
+    medical_insurance_amount: draft.medical_insurance_enabled ? draft.medical_insurance_amount : 0,
+    medical_insurance_is_percent: draft.medical_insurance_is_percent,
     income_tax_enabled: draft.income_tax_enabled,
     attendance_exempt: draft.attendance_exempt,
     monthly_late_grace_minutes: draft.monthly_late_grace_minutes,
@@ -105,6 +115,28 @@ export function draftToPlanRow(draft: WizardDraft, tenantId: string) {
     overtime_rate: draft.overtime_rate,
     overtime_night_rate: draft.overtime_night_rate,
   };
+}
+
+/** Plan lines for hr_pay_plan_items. */
+export function draftToItemRows(draft: WizardDraft, planId: string) {
+  return [...draft.allowances.map((i) => ({ ...i, kind: "earning" as const })), ...draft.deductions.map((i) => ({ ...i, kind: "deduction" as const }))]
+    .map((i) => ({ plan_id: planId, kind: i.kind, label: i.label.trim(), amount: Number(i.amount), is_percent: i.is_percent }));
+}
+
+type PlanRowLike = Partial<Record<keyof WizardDraft, unknown>> & { plan_no?: unknown; name?: unknown };
+/** Load a saved plan (+ its lines) back into the wizard for editing. */
+export function planToDraft(plan: PlanRowLike, items: PayPlanItem[]): WizardDraft {
+  const d = emptyDraft(Number(plan.plan_no) || 1);
+  const out = { ...d } as Record<string, unknown>;
+  for (const k of Object.keys(d) as (keyof WizardDraft)[]) {
+    if (k === "allowances" || k === "deductions") continue;
+    const v = plan[k];
+    if (v === undefined || v === null) { if (k === "late_permissions_per_month") out[k] = null; continue; }
+    out[k] = typeof d[k] === "number" ? Number(v) : v;
+  }
+  out["allowances"] = items.filter((i) => i.kind === "earning").map((i) => ({ ...i, amount: Number(i.amount) }));
+  out["deductions"] = items.filter((i) => i.kind === "deduction").map((i) => ({ ...i, amount: Number(i.amount) }));
+  return out as WizardDraft;
 }
 
 export type PreviewSample = {
@@ -126,6 +158,8 @@ export function previewPayslip(draft: WizardDraft, sample: PreviewSample) {
     lateMinutes: sample.lateMinutes,
     overtimeMinutes: sample.overtimeMinutes,
     advanceDue: 0,
+    ...(() => { const t = planItemTotals([...draft.allowances, ...draft.deductions], sample.baseSalary); return { planEarnings: t.earnings, planDeductions: t.deductions }; })(),
+    medicalInsurance: planMedicalInsurance(draft, sample.baseSalary),
     plan: {
       overtime_rate: draft.overtime_rate,
       absence_deduction_multiplier: draft.absence_deduction_multiplier,
@@ -138,6 +172,5 @@ export function previewPayslip(draft: WizardDraft, sample: PreviewSample) {
     } satisfies Partial<PayrollInput["plan"]>,
   });
   const items = planItemTotals([...draft.allowances, ...draft.deductions], sample.baseSalary);
-  const net = Math.round((engine.net_salary + items.earnings - items.deductions) * 100) / 100;
-  return { engine, items, net };
+  return { engine, items, net: engine.net_salary };
 }

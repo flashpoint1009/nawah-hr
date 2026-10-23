@@ -131,3 +131,14 @@ export function tieredOvertimePay(dailyMinutes: number[], minuteRate: number, ti
   }
   return Math.round(total * 100) / 100;
 }
+
+/** A department and every department under it (any depth); safe against cycles. */
+export function departmentWithChildren(rootId: string, depts: { id: string; parent_id: string | null }[]): Set<string> {
+  const out = new Set([rootId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const d of depts) if (d.parent_id && out.has(d.parent_id) && !out.has(d.id)) { out.add(d.id); grew = true; }
+  }
+  return out;
+}
