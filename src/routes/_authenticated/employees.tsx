@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { useDepartments, useEmployees, useShifts, useSites } from "@/hooks/use-hr-data";
 import { createEmployee } from "@/lib/hr-staff.functions";
 import { useSubscription } from "@/hooks/use-subscription";
+import { EmployeeImport } from "@/components/hr/EmployeeImport";
 
 export const Route = createFileRoute("/_authenticated/employees")({
   staticData: { sitemap: false },
@@ -47,7 +48,7 @@ function Employees() {
 
   return (
     <>
-      <PageHeader title="دليل الموظفين" pay={payroll} action={canHire && <NewHire />} />
+      <PageHeader title="دليل الموظفين" pay={payroll} action={canHire && <div className="flex flex-wrap gap-2">{me?.isHr && <EmployeeImport existingCodes={(emps ?? []).map((e) => e.employee_code)} />}<NewHire /></div>} />
       <div className="mb-4 grid gap-2 sm:grid-cols-4">
         <Input placeholder="بحث بالاسم أو الكود" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className={sel} value={dept} onChange={(e) => setDept(e.target.value)}>

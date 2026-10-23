@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarCheck, CalendarX, Clock, Plane, Timer, Briefcase
 import logo from "@/assets/nawah-logo.png";
 import { SecretPayField } from "@/components/hr/PayLock";
 import { DED_COLS, sheetRow, type SheetEntry } from "@/lib/payroll-sheet";
+import { payslipExplain } from "@/lib/payslip-explain";
 import { cairoToday, rangeDays } from "@/lib/date-range";
 import { daysLeftInCycle } from "@/lib/payroll-cycle";
 
@@ -25,6 +26,7 @@ export function PayslipCard({ entry, emp, department, period, status }: {
   entry: SlipEntry; emp: SlipEmployee; department?: string | null | undefined; period: { from: string; to: string }; status?: string | null | undefined;
 }) {
   const c = sheetRow(entry);
+  const explainSteps = payslipExplain(entry);
   const earnings: [string, number][] = [["الأجر", c.basic], ["العمل الإضافي", c.extra], ["مكافآت وبدلات", c.bonus]];
   const deductions = DED_COLS.map(([l, k]) => [l, c[k]] as [string, number]).filter(([, v]) => v !== 0);
   const info: [string, ReactNode][] = [
@@ -98,6 +100,22 @@ export function PayslipCard({ entry, emp, department, period, status }: {
         <SlipTable title="المستحقات" rows={earnings} total={c.earnings} tone="earn" />
         <SlipTable title="الاستقطاعات" rows={deductions} total={c.deductions} tone="ded" empty="لا توجد استقطاعات" />
       </div>
+
+      {explainSteps.length > 0 && (
+        <details className="group mx-6 mb-5 overflow-hidden rounded-2xl border print:open">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary/5">
+            كيف حُسبت هذه القسيمة؟ <span className="text-xs font-normal text-muted-foreground">— خطوات الحساب بالأرقام</span>
+          </summary>
+          <dl className="divide-y border-t text-sm">
+            {explainSteps.map((s) => (
+              <div key={s.label} className="flex items-center justify-between gap-3 px-4 py-2">
+                <dt>{s.label}<span className="block text-[11px] text-muted-foreground">{s.formula}</span></dt>
+                <dd className="shrink-0"><SecretPayField value={s.value} /></dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
 
       <div className="mx-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary px-5 py-4">
         <div>
