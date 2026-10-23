@@ -308,6 +308,46 @@ function Payroll() {
     printHtml(`قسائم الرواتب ${start} إلى ${end}`, data.map(({ r, e }) => slipHtml(r, e)).join(""));
   };
 
+  const companyName = me?.profile?.tenant_id ? (tenants.data ?? "—") : "—";
+  const formHeader = (formNo: string, title: string) =>
+    `<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+      <div><b>${esc(companyName)}</b><br><small>نموذج رقم (${formNo}) — الهيئة العامة للتأمينات الاجتماعية</small></div>
+      <div style="text-align:left"><small>عن شهر: ${esc(payMonth)}</small><br><small>الفترة: ${start} إلى ${end}</small></div>
+    </div><h1>${esc(title)}</h1>`;
+  const sigBlock = `<div style="display:flex;justify-content:space-between;margin-top:24px;font-size:12px"><div>مسؤول شؤون العاملين<br><br>التوقيع: ………………</div><div>المدير المالي<br><br>التوقيع: ………………</div><div>اعتماد الإدارة<br><br>التوقيع: ………………</div></div>`;
+
+  /** نموذج (1): بيان بأجور العاملين الخاضعين للتأمينات. */
+  const printForm1 = () => {
+    if (!requireUnlocked()) return;
+    const head = ["م", "الرقم التأميني", "الاسم", "الوظيفة", "تاريخ التعيين", "الأجر التأميني الشهري"];
+    const insuredRows = data.filter(({ r }) => Number(r.social_insurance_emp) > 0 || Number(r.social_insurance_comp) > 0);
+    const rows = insuredRows.map(({ e }, i) => [i + 1, e?.insurance_number || "—", e?.full_name, e?.job_title ?? "—", e?.hire_date ?? "—", fmt(Number(e?.insurance_wage ?? 0))]);
+    const tot = ["", "", "الإجمالي", "", "", fmt(insuredRows.reduce((a, x) => a + Number(x.e?.insurance_wage ?? 0), 0))];
+    printHtml(`نموذج 1 — بيان أجور العاملين ${payMonth}`,
+      `${formHeader("1", "بيان بأجور العاملين الخاضعين لأحكام قانون التأمينات الاجتماعية رقم 148 لسنة 2019")}
+      <table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody>
+      <tfoot><tr>${tot.map((v) => `<th>${esc(v)}</th>`).join("")}</tr></tfoot></table>${sigBlock}`);
+  };
+
+  /** نموذج (2): بيان الاشتراكات الشهرية المستحقة. */
+  const printForm2 = () => {
+    if (!requireUnlocked()) return;
+    const head = ["م", "الرقم التأميني", "الاسم", "الأجر التأميني", "حصة العامل 11%", "حصة صاحب العمل 18.75%", "إجمالي الاشتراك"];
+    const insuredRows = data.filter(({ r }) => Number(r.social_insurance_emp) > 0 || Number(r.social_insurance_comp) > 0);
+    const rows = insuredRows.map(({ r, e }, i) => [i + 1, e?.insurance_number || "—", e?.full_name, fmt(Number(e?.insurance_wage ?? 0)), fmt(Number(r.social_insurance_emp)), fmt(Number(r.social_insurance_comp)), fmt(Number(r.social_insurance_emp) + Number(r.social_insurance_comp))]);
+    const w = insuredRows.reduce((a, x) => a + Number(x.e?.insurance_wage ?? 0), 0);
+    const se = insuredRows.reduce((a, x) => a + Number(x.r.social_insurance_emp), 0);
+    const sr = insuredRows.reduce((a, x) => a + Number(x.r.social_insurance_comp), 0);
+    const tot = ["", "", "الإجمالي", fmt(w), fmt(se), fmt(sr), fmt(se + sr)];
+    printHtml(`نموذج 2 — بيان الاشتراكات الشهرية ${payMonth}`,
+      `${formHeader("2", "بيان بالاشتراكات الشهرية المستحقة عن العاملين — قانون 148 لسنة 2019")}
+      <table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody>
+      <tfoot><tr>${tot.map((v) => `<th>${esc(v)}</th>`).join("")}</tr></tfoot></table>
+      <p style="font-size:12px;margin-top:8px">ملاحظة: نموذج (6) أُلغي بقانون العمل رقم 14 لسنة 2025 ولم يعد مطلوبًا.</p>${sigBlock}`);
+  };
+
   const th = "whitespace-nowrap border-x p-2 text-start font-medium";
   const td = "num whitespace-nowrap border-x p-2";
   const toggleTh = `${th} cursor-pointer select-none bg-primary/10 text-primary hover:bg-primary/20`;
@@ -412,7 +452,13 @@ function Payroll() {
                   </button>
                 ))}
               </div>
-              {sheetView === "insurance" && <Button variant="outline" size="sm" onClick={printInsurance}><Printer className="h-4 w-4" /> طباعة تقرير التأمينات</Button>}
+              {sheetView === "insurance" && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={printInsurance}><Printer className="h-4 w-4" /> طباعة تقرير التأمينات</Button>
+                  <Button variant="outline" size="sm" onClick={printForm1}><Printer className="h-4 w-4" /> نموذج (1) أجور العاملين</Button>
+                  <Button variant="outline" size="sm" onClick={printForm2}><Printer className="h-4 w-4" /> نموذج (2) الاشتراكات الشهرية</Button>
+                </div>
+              )}
             </div>
 
             <ReportFiltersBar
