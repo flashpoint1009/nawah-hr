@@ -31,7 +31,7 @@ export type PaidDaysInput = {
   rows: { date: string; status: string }[];
   /** Approved leave / mission requests covering days with no attendance row. */
   approvedLeave: { start: string; end: string }[];
-  /** Official holiday dates (actual day off). */
+  /** Company-approved official holiday dates — always paid, never deducted. */
   holidays: string[];
   /** 5 = Friday (Egyptian weekly rest). */
   weekendDays?: number[];
@@ -45,6 +45,8 @@ export type PaidDaysResult = {
   /** Leave days (recorded leave or covered by an approved request). */
   leaveDays: number;
   absentDays: number;
+  /** Approved official holidays in the cycle (paid even if marked absent or not recorded). */
+  holidayDays: number;
   /** Days with no record at all — unpaid, one day each. */
   unrecordedDays: number;
   /** Days before hire — not employed yet, unpaid. */
@@ -59,11 +61,13 @@ export function attendancePaidDays(i: PaidDaysInput): PaidDaysResult {
   const holidays = new Set(i.holidays);
   const byDate = new Map(i.rows.map((r) => [r.date, r.status]));
   const coveredByLeave = (d: string) => i.approvedLeave.some((l) => d >= l.start && d <= l.end);
-  const out: PaidDaysResult = { cycleDays: 0, paidDays: 0, workedDays: 0, leaveDays: 0, absentDays: 0, unrecordedDays: 0, beforeHireDays: 0, pendingDays: 0 };
+  const out: PaidDaysResult = { cycleDays: 0, paidDays: 0, workedDays: 0, leaveDays: 0, absentDays: 0, holidayDays: 0, unrecordedDays: 0, beforeHireDays: 0, pendingDays: 0 };
   for (const d of rangeDays(i.cycle)) {
     out.cycleDays++;
     if (i.hireDate && d < i.hireDate) { out.beforeHireDays++; continue; }
     const status = byDate.get(d);
+    // Rule: an approved official holiday is a paid day off — never absence, never unpaid.
+    if (holidays.has(d) && (!status || status === "absent" || status === "holiday" || status === "off")) { out.paidDays++; out.holidayDays++; continue; }
     if (status === "absent") { out.absentDays++; continue; }
     if (status && PAID_STATUSES.has(status)) {
       out.paidDays++;
@@ -71,10 +75,16 @@ export function attendancePaidDays(i: PaidDaysInput): PaidDaysResult {
       if (status === "leave") out.leaveDays++;
       continue;
     }
-    if (weekend.has(new Date(`${d}T00:00:00Z`).getUTCDay()) || holidays.has(d)) { out.paidDays++; continue; }
+    if (weekend.has(new Date(`${d}T00:00:00Z`).getUTCDay())) { out.paidDays++; continue; }
     if (coveredByLeave(d)) { out.paidDays++; out.leaveDays++; continue; }
     if (d > i.today) { out.pendingDays++; continue; }
     out.unrecordedDays++;
   }
   return out;
+}
+
+/** Rows dated on an approved official holiday never carry lateness or forgotten-punch charges. */
+export function withoutHolidays<T extends { date: string }>(rows: T[], holidays: Iterable<string>): T[] {
+  const set = new Set(holidays);
+  return rows.filter((r) => !set.has(r.date));
 }
