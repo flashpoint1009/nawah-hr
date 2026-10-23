@@ -204,6 +204,13 @@
       "when": 1792745853877,
       "tag": "0028_work_policies_per_department_branch_employee",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792746308173,
+      "tag": "0029_move_work_rules_into_pay_plans",
+      "breakpoints": true
     }
   ]
 }
