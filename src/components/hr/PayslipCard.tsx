@@ -26,6 +26,7 @@ export function PayslipCard({ entry, emp, department, period, status }: {
   entry: SlipEntry; emp: SlipEmployee; department?: string | null | undefined; period: { from: string; to: string }; status?: string | null | undefined;
 }) {
   const c = sheetRow(entry);
+  const explainSteps = payslipExplain(entry);
   const earnings: [string, number][] = [["الأجر", c.basic], ["العمل الإضافي", c.extra], ["مكافآت وبدلات", c.bonus]];
   const deductions = DED_COLS.map(([l, k]) => [l, c[k]] as [string, number]).filter(([, v]) => v !== 0);
   const info: [string, ReactNode][] = [
