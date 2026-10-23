@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { useMe } from "@/hooks/use-me";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
-import { usePolicyFor } from "@/hooks/use-work-policies";
+import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { todayCairo, useEmployees } from "@/hooks/use-hr-data";
 import { payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { WEEKDAY_LABELS } from "@/lib/company-policy";
