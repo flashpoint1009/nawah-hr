@@ -232,6 +232,13 @@
       "when": 1792749713101,
       "tag": "0032_delivery_status_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1792750150371,
+      "tag": "0033_delivery_function_search_path",
+      "breakpoints": true
     }
   ]
 }
