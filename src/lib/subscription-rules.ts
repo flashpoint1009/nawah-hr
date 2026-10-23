@@ -13,6 +13,18 @@ export const FEATURE_LABELS = {
 } as const;
 export type PlanFeature = keyof typeof FEATURE_LABELS;
 export const ALL_FEATURES = Object.keys(FEATURE_LABELS) as PlanFeature[];
+/** Optional business modules a system admin switches on per company, on top of the package. */
+export const MODULE_LABELS = {
+  courier: "توصيل الطلبات والتحصيل",
+} as const;
+export type ModuleKey = keyof typeof MODULE_LABELS;
+export const ALL_MODULES = Object.keys(MODULE_LABELS) as ModuleKey[];
+export type Entitlement = PlanFeature | ModuleKey;
+export const ALL_ENTITLEMENTS: Entitlement[] = [...ALL_FEATURES, ...ALL_MODULES];
+export const ENTITLEMENT_LABELS: Record<Entitlement, string> = { ...FEATURE_LABELS, ...MODULE_LABELS };
+export function isModuleKey(v: string): v is ModuleKey {
+  return (ALL_MODULES as string[]).includes(v);
+}
 export function featuresForLimit(limit: number): PlanFeature[] {
   const basic: PlanFeature[] = ["attendance", "missions", "permissions", "notifications"];
   if (limit === 25) return basic;
@@ -28,7 +40,8 @@ export function requestFeature(kind: string): PlanFeature {
   if (kind === "clearance") return "clearance";
   return "leaves";
 }
-export function routeFeature(path: string): PlanFeature | undefined {
+export function routeFeature(path: string): Entitlement | undefined {
+  if (path === "/delivery" || path === "/courier") return "courier";
   if (path === "/payroll" || path.startsWith("/payslip/")) return "payroll";
   if (path === "/pay-plans") return "pay_plans";
   if (path === "/advances") return "advances";

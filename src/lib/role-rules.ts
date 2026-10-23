@@ -3,7 +3,9 @@
  * No React/DOM/DB imports — fully unit-testable.
  */
 
-export const ASSIGNABLE_ROLES = ["admin", "company_admin", "hr_manager", "hr_clerk", "manager", "employee"] as const;
+export const ASSIGNABLE_ROLES = ["admin", "company_admin", "hr_manager", "hr_clerk", "manager", "employee", "delivery_manager", "courier"] as const;
+/** Roles that only make sense when the company has the delivery module. */
+export const DELIVERY_ROLES: AssignableRole[] = ["delivery_manager", "courier"];
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const ROLE_LABELS: Record<AssignableRole, string> = {
@@ -13,6 +15,8 @@ export const ROLE_LABELS: Record<AssignableRole, string> = {
   hr_clerk: "موظف موارد بشرية",
   manager: "مدير مباشر",
   employee: "موظف",
+  delivery_manager: "مسؤول التوصيل",
+  courier: "مندوب توصيل",
 };
 
 /** Roles that count as HR access (must stay in sync with hr-staff.functions.ts HR_ROLES). */

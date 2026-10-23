@@ -139,6 +139,318 @@ export type Database = {
         }
         Relationships: []
       }
+      dl_location_pings: {
+        Row: {
+          accuracy: number | null
+          id: string
+          latitude: number
+          longitude: number
+          recorded_at: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          accuracy?: number | null
+          id?: string
+          latitude: number
+          longitude: number
+          recorded_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Update: {
+          accuracy?: number | null
+          id?: string
+          latitude?: number
+          longitude?: number
+          recorded_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dl_location_pings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_location_pings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_location_pings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dl_order_events: {
+        Row: {
+          actor_id: string | null
+          courier_id: string | null
+          created_at: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          note: string | null
+          order_id: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          courier_id?: string | null
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          note?: string | null
+          order_id: string
+          status: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          courier_id?: string | null
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          note?: string | null
+          order_id?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dl_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "dl_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_order_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dl_orders: {
+        Row: {
+          address: string
+          alt_phone: string | null
+          area: string | null
+          assigned_at: string | null
+          cod_amount: number
+          collected_amount: number | null
+          courier_id: string | null
+          courier_note: string | null
+          created_at: string
+          created_by: string | null
+          customer_name: string
+          delivered_at: string | null
+          fail_reason: string | null
+          id: string
+          last_lat: number | null
+          last_lng: number | null
+          latitude: number | null
+          longitude: number | null
+          notes: string | null
+          phone: string
+          picked_at: string | null
+          postponed_to: string | null
+          proof_path: string | null
+          ref: string | null
+          scheduled_date: string
+          seq: number
+          settlement_id: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          alt_phone?: string | null
+          area?: string | null
+          assigned_at?: string | null
+          cod_amount?: number
+          collected_amount?: number | null
+          courier_id?: string | null
+          courier_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_name: string
+          delivered_at?: string | null
+          fail_reason?: string | null
+          id?: string
+          last_lat?: number | null
+          last_lng?: number | null
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          phone: string
+          picked_at?: string | null
+          postponed_to?: string | null
+          proof_path?: string | null
+          ref?: string | null
+          scheduled_date?: string
+          seq?: number
+          settlement_id?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          alt_phone?: string | null
+          area?: string | null
+          assigned_at?: string | null
+          cod_amount?: number
+          collected_amount?: number | null
+          courier_id?: string | null
+          courier_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string
+          delivered_at?: string | null
+          fail_reason?: string | null
+          id?: string
+          last_lat?: number | null
+          last_lng?: number | null
+          latitude?: number | null
+          longitude?: number | null
+          notes?: string | null
+          phone?: string
+          picked_at?: string | null
+          postponed_to?: string | null
+          proof_path?: string | null
+          ref?: string | null
+          scheduled_date?: string
+          seq?: number
+          settlement_id?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dl_orders_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_orders_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_orders_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "dl_settlements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dl_settlements: {
+        Row: {
+          courier_id: string
+          created_at: string
+          difference: number
+          expected_amount: number
+          id: string
+          notes: string | null
+          orders_count: number
+          received_amount: number
+          returned_count: number
+          settled_by: string
+          tenant_id: string
+        }
+        Insert: {
+          courier_id: string
+          created_at?: string
+          difference?: number
+          expected_amount?: number
+          id?: string
+          notes?: string | null
+          orders_count?: number
+          received_amount?: number
+          returned_count?: number
+          settled_by: string
+          tenant_id: string
+        }
+        Update: {
+          courier_id?: string
+          created_at?: string
+          difference?: number
+          expected_amount?: number
+          id?: string
+          notes?: string | null
+          orders_count?: number
+          received_amount?: number
+          returned_count?: number
+          settled_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dl_settlements_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_settlements_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_settlements_settled_by_fkey"
+            columns: ["settled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_settlements_settled_by_fkey"
+            columns: ["settled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dl_settlements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_advance_installments: {
         Row: {
           advance_id: string
@@ -2045,6 +2357,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          modules: string[]
           plan_id: string
           starts_at: string
           status: string
@@ -2053,6 +2366,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          modules?: string[]
           plan_id: string
           starts_at?: string
           status?: string
@@ -2061,6 +2375,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          modules?: string[]
           plan_id?: string
           starts_at?: string
           status?: string
@@ -2289,6 +2604,35 @@ export type Database = {
       }
       current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
+      dl_can_access_order_path: { Args: { _order: string }; Returns: boolean }
+      dl_couriers: {
+        Args: never
+        Returns: {
+          balance: number
+          cash_in_hand: number
+          employee_code: string
+          full_name: string
+          id: string
+          last_lat: number
+          last_lng: number
+          last_seen: string
+          open_orders: number
+          phone: string
+        }[]
+      }
+      dl_settle: {
+        Args: { _courier: string; _notes: string; _received: number }
+        Returns: string
+      }
+      dl_status_label: { Args: { _s: string }; Returns: string }
+      dl_transition_ok: {
+        Args: { _dispatcher: boolean; _from: string; _to: string }
+        Returns: boolean
+      }
+      dl_valid_courier: {
+        Args: { _tenant: string; _user: string }
+        Returns: boolean
+      }
       effective_settings: {
         Args: { _tenant: string; _user: string }
         Returns: {
@@ -2362,6 +2706,8 @@ export type Database = {
         }
         Returns: string
       }
+      is_courier: { Args: { _user: string }; Returns: boolean }
+      is_dispatcher: { Args: { _user: string }; Returns: boolean }
       is_hr: { Args: { _user_id: string }; Returns: boolean }
       is_manager_of: {
         Args: { _employee: string; _manager: string }
@@ -2411,6 +2757,8 @@ export type Database = {
         | "hr"
         | "factory_clerk"
         | "supervisor"
+        | "delivery_manager"
+        | "courier"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2549,6 +2897,8 @@ export const Constants = {
         "hr",
         "factory_clerk",
         "supervisor",
+        "delivery_manager",
+        "courier",
       ],
     },
   },

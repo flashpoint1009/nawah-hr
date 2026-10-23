@@ -100,3 +100,15 @@
 - [x] Martyrs and emergency funds removed from payroll (user decision)
 - [ ] HR roles not unified (hr-staff.functions.ts HR_ROLES vs user_roles enum)
 - [x] Payroll screen rebuilt on the Sales Navigator sheet layout (same items, expandable earnings/deductions, review, bank export, insurance report, slips, daily attendance)
+
+## Business modules — order delivery (done)
+- [x] Per-company add-on modules switched by the system admin on the companies page (delivery on for Nilco -int); sales & distribution shown as coming soon
+- [x] Roles «مسؤول التوصيل» and «مندوب توصيل» in the permissions tab (only when the company has the module)
+- [x] Dispatcher board /delivery: orders (create, edit, bulk assign/cancel, search, status chips, KPIs, from–to dates), Excel import with template and row errors, order sheet with history and proof photo
+- [x] Live map of couriers (online/offline, 12h trail, open stops) and end-of-day cash settlement with courier shortage/surplus balance
+- [x] Courier screen /courier: run sheet (now / later / done), call, WhatsApp, maps, nearest-first order, pick up → delivered (amount, note, photo) / postponed / failed (reason), offline-safe updates, on-duty location sharing
+- [x] Database guards: company isolation, module wall, status flow, courier-only fields, settled orders locked; assignment alert to the courier
+
+## Next — sales & distribution module (waiting for the user)
+- [ ] Customers and routes import — blocked: needs a real customer sheet / route sheet sample from the user
+- [ ] Rep, supervisor, manager, storekeeper and driver screens

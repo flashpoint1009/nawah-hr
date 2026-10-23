@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Building2, Plus, Phone, CalendarClock, Check } from "lucide-react";
+import { Building2, Plus, Phone, CalendarClock, Check, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { listCompaniesAndDemos, provisionCompanyAccount, assignCompanyPlan } from "@/lib/saas.functions";
+import { listCompaniesAndDemos, provisionCompanyAccount, assignCompanyPlan, setCompanyModules } from "@/lib/saas.functions";
 import { companyAccountSchema } from "@/lib/saas-rules";
-import { ALL_FEATURES, FEATURE_LABELS } from "@/lib/subscription-rules";
+import { ALL_FEATURES, ALL_MODULES, FEATURE_LABELS, MODULE_LABELS, type ModuleKey } from "@/lib/subscription-rules";
+import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, StatusBadge } from "@/components/hr/AppShell";
@@ -50,6 +51,10 @@ function CompaniesPage() {
   const planMutation = useMutation({ mutationFn: (input: {tenant_id: string; plan_id: string}) => assignPlan({data: input}),
     onSuccess: () => { qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم ربط الباقة بالشركة"); },
     onError: e => toast.error(e instanceof Error ? e.message : "تعذّر ربط الباقة") });
+  const saveModules = useServerFn(setCompanyModules);
+  const modulesMutation = useMutation({ mutationFn: (input: {tenant_id: string; modules: ModuleKey[]}) => saveModules({data: input}),
+    onSuccess: () => { qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم تحديث موديولات الشركة"); },
+    onError: e => toast.error(e instanceof Error ? e.message : "تعذّر تحديث الموديولات") });
   if (!me?.roles.includes("admin")) return <p className="text-muted-foreground">متاح لمدير النظام فقط.</p>;
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,6 +107,20 @@ function CompaniesPage() {
                 <SelectContent>{data.plans.map(p=><SelectItem key={p.id} value={p.id} disabled={count > p.max_employees}>{p.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="mt-4 border-t pt-4">
+            <p className="mb-3 text-xs font-semibold text-muted-foreground">موديولات إضافية للشركة</p>
+            <div className="flex flex-wrap gap-3">{ALL_MODULES.map(m => {
+              const on = (sub?.modules ?? []).includes(m);
+              return <label key={m} className={`flex items-center gap-3 rounded-xl border px-3 py-2 text-sm ${on ? "border-primary/40 bg-primary/5" : ""}`}>
+                <Truck className="h-4 w-4 text-primary" /> {MODULE_LABELS[m]}
+                <Switch checked={on} disabled={!sub || modulesMutation.isPending} aria-label={`${MODULE_LABELS[m]} — ${c.name}`}
+                  onCheckedChange={v => modulesMutation.mutate({tenant_id:c.id, modules: v ? [...(sub?.modules ?? []).filter((x): x is ModuleKey => (ALL_MODULES as string[]).includes(x)), m] : (sub?.modules ?? []).filter((x): x is ModuleKey => x !== m && (ALL_MODULES as string[]).includes(x))})} />
+              </label>;
+            })}
+            <span className="flex items-center rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">المبيعات والتوزيع — قريبًا</span>
+            </div>
+            {!sub && <p className="mt-2 text-xs text-muted-foreground">اختر الباقة أولًا لتفعيل الموديولات.</p>}
           </div>
         </article>;
       })}

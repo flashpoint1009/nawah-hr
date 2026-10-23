@@ -7,7 +7,8 @@ import { PageHeader, Card } from "@/components/hr/AppShell";
 import { useMe } from "@/hooks/use-me";
 import { useSites } from "@/hooks/use-hr-data";
 import { listStaffRoles, setUserRole, assignSiteScope } from "@/lib/hr-staff.functions";
-import { ASSIGNABLE_ROLES, ROLE_LABELS, canManageRole, type AssignableRole } from "@/lib/role-rules";
+import { ASSIGNABLE_ROLES, DELIVERY_ROLES, ROLE_LABELS, canManageRole, type AssignableRole } from "@/lib/role-rules";
+import { useSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CredentialImport } from "@/components/hr/CredentialImport";
@@ -20,6 +21,9 @@ export function HrPermissionsPanel() {
   const qc = useQueryClient();
   const { data: sites } = useSites();
   const [q, setQ] = useState("");
+  const subscription = useSubscription();
+  // Delivery roles appear only for companies with the delivery module.
+  const roleChoices = ASSIGNABLE_ROLES.filter((r) => !DELIVERY_ROLES.includes(r) || subscription.has("courier"));
 
   const { data: staff, isLoading } = useQuery({
     queryKey: ["staff-roles"],
@@ -117,7 +121,7 @@ export function HrPermissionsPanel() {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {ASSIGNABLE_ROLES.map((role) => {
+                  {roleChoices.map((role) => {
                     const has = p.roles.includes(role);
                     const disabled =
                       locked ||

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  CalendarDays, Check, Clock, FileText, Home, LayoutDashboard, LogOut, Palmtree, Plus, Stethoscope, User, Users, X, Zap,
+  CalendarDays, Check, Clock, FileText, Home, Truck, LayoutDashboard, LogOut, Palmtree, Plus, Stethoscope, User, Users, X, Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -131,6 +131,12 @@ function MobilePortal() {
 
       {tab === "home" && (
         <div className="space-y-4">
+          {me?.isCourier && subscription.has("courier") && (
+            <Link to="/courier" className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 p-4 shadow-card">
+              <span className="flex items-center gap-3"><Truck className="h-6 w-6 text-primary" /><span><span className="block font-semibold">مهامي في التوصيل</span><span className="text-xs text-muted-foreground">الطلبات والتسليم والتحصيل</span></span></span>
+              <span className="text-primary">←</span>
+            </Link>
+          )}
           {/* Today card */}
           <div className="rounded-2xl border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between">

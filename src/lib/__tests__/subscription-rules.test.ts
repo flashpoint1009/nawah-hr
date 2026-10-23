@@ -23,4 +23,8 @@ it("requests and direct page URLs map to the same entitlements", () => {
   expect(requestFeature("advance")).toBe("advances");
   expect(routeFeature("/payslip/123")).toBe("payroll");
   expect(routeFeature("/attendance-report")).toBe("advanced_reports");
+});it("delivery module is an add-on, never part of a package", () => {
+  for (const limit of [25, 100, 250]) expect(featuresForLimit(limit)).not.toContain("courier");
+  expect(routeFeature("/delivery")).toBe("courier");
+  expect(routeFeature("/courier")).toBe("courier");
 });
