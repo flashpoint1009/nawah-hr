@@ -42,6 +42,11 @@ export function PayslipCard({ entry, emp, department, period, status }: {
     ["تأخير وانصراف (د)", num(entry.late_minutes) + num(entry.early_leave_minutes), Clock, "text-gold"],
     ["إضافي (د)", num(entry.overtime_minutes), Timer, "text-primary"],
   ];
+  // Rule: days after the generation date are not judged yet — a draft made early shows them as pending, not paid or deducted.
+  const generatedOn = entry.created_at ? cairoToday(new Date(entry.created_at)) : null;
+  const isDraft = !status || status === "draft";
+  const pendingDates = isDraft && generatedOn && period.from && period.to ? rangeDays(period).filter((d) => d > generatedOn) : [];
+  const pending = pendingDates.length ? daysLeftInCycle(period, generatedOn!) : 0;
 
   return (
     <article className="overflow-hidden rounded-3xl border bg-card shadow-card print:rounded-none print:border-0 print:shadow-none">
@@ -77,6 +82,17 @@ export function PayslipCard({ entry, emp, department, period, status }: {
           </div>
         ))}
       </div>
+
+      {pending > 0 && (
+        <div role="status" className="mx-6 mt-4 flex items-start gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <p>
+            <b>قسيمة مبدئية.</b> اتعملت يوم <span className="num" dir="ltr">{generatedOn}</span>، وفاضل {pending.toLocaleString("ar-EG")} يوم في الدورة
+            {" "}(<span className="num" dir="ltr">{pendingDates.length === 1 ? pendingDates[0] : `${pendingDates[0]} → ${pendingDates[pendingDates.length - 1]}`}</span>)
+            {" "}لسه ما اتحسبش — لا مدفوع ولا مخصوم، فالأجر ظاهر كامل مؤقتًا. بعد نهاية الدورة اضغط «إعادة توليد» علشان يتحسب حضوره الفعلي.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-5 px-6 py-5 md:grid-cols-2">
         <SlipTable title="المستحقات" rows={earnings} total={c.earnings} tone="earn" />
