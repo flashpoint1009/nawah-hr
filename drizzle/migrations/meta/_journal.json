@@ -246,6 +246,13 @@
       "when": 1792755022436,
       "tag": "0034_company_official_holidays",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1792776600437,
+      "tag": "0035_lateness_counts_after_daily_grace",
+      "breakpoints": true
     }
   ]
 }
