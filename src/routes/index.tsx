@@ -16,10 +16,10 @@ export const Route = createFileRoute("/")({
     { property: "og:description", content: "موظفوك، حضورك، ورواتبك في مساحة عمل واحدة. اكتشف نواة واطلب ديمو لشركتك." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { property: "og:url", content: "https://nawah.storhup.com/" },
-    { property: "og:image", content: "https://nawah.storhup.com/og-nawah.jpg" },
+    { property: "og:image", content: "https://nawah.storhup.com/og-nawah-v2.jpg" },
     { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" },
     { property: "og:image:alt", content: "نواة — قلب شركتك ينبض في نواة" },
-    { name: "twitter:image", content: "https://nawah.storhup.com/og-nawah.jpg" },
+    { name: "twitter:image", content: "https://nawah.storhup.com/og-nawah-v2.jpg" },
   ], links: [{ rel: "canonical", href: "https://nawah.storhup.com/" }] }), component: Index,
 });
 const modules = [
