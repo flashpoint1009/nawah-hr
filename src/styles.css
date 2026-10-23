@@ -137,6 +137,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Operational dashboard uses workspace tokens; public brand styles stay isolated. */
+.operations-dashboard { letter-spacing: 0; }
+.operations-total { background: var(--foreground); color: var(--card); border-color: var(--foreground); box-shadow: var(--shadow-card); }
+.operations-budget { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.operations-budget > span { max-width: 100%; }
+
 /* Public Nawah brand: isolated from operational workspace tokens. */
 .nawah-landing {
   --landing-ink: #15384a;
