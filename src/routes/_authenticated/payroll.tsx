@@ -54,6 +54,11 @@ function Payroll() {
   const { data: plans } = usePayPlans();
   const { unlocked } = usePayLock();
   const qc = useQueryClient();
+  const tenants = useQuery({
+    queryKey: ["tenant_name", me?.profile?.tenant_id],
+    enabled: !!me?.profile?.tenant_id,
+    queryFn: async () => (await supabase.from("tenants").select("name").eq("id", me!.profile!.tenant_id!).single()).data?.name ?? "—",
+  });
 
   const { policy } = useCompanyPolicy();
   const { policyFor } = usePolicyFor();
