@@ -20,7 +20,7 @@ import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
 import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
-import { attendancePaidDays, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
+import { attendancePaidDays, daysLeftInCycle, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
 import { employeeRowFilter } from "@/lib/report-filters";
 import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
 import { rangeDays, type DateRange } from "@/lib/date-range";
@@ -232,7 +232,14 @@ function Payroll() {
   const data = view.map((r) => ({ r, c: sheetRow(r), e: empById.get(r.user_id) }));
   const totals = sheetTotals(view);
   const sum = (k: keyof SheetRow) => data.reduce((a, x) => a + x.c[k], 0);
-  const issues = useMemo(() => reviewSheet(all, empById), [all, empById]);
+  // Rule: days after today are not judged, so a sheet made before the cycle ends cannot be finalized.
+  const daysLeft = daysLeftInCycle({ from: start, to: end }, todayCairo());
+  const runDaysLeft = run.data?.created_at ? daysLeftInCycle({ from: start, to: end }, String(run.data.created_at).slice(0, 10)) : 0;
+  const issues = useMemo(() => {
+    const base = reviewSheet(all, empById);
+    if (daysLeft > 0) base.unshift({ severity: "blocker", user_id: null, message: `الدورة لسه مخلصتش — فاضل ${daysLeft} يوم لحد ${end}. الأيام دي لسه ما اتحسبتش (لا راحة ولا خصم)، اعتمد بعد نهاية الدورة وأعد التوليد.` } as (typeof base)[number]);
+    return base;
+  }, [all, empById, daysLeft, end]);
   const blockers = issues.filter((i) => i.severity === "blocker").length;
 
   const requireUnlocked = () => { if (!unlocked) { toast.error("أظهر الرواتب أولًا بالرمز السري"); return false; } return true; };
