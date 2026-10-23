@@ -39,7 +39,7 @@ type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/settings")({
   staticData: { sitemap: false },
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TABS.includes(s.tab as Tab) ? { tab: s.tab as Tab } : {}),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TABS.includes(s["tab"] as Tab) ? { tab: s["tab"] as Tab } : {}),
   head: () => pageHead("إعدادات الشركة | نواة", "مركز واحد لكل إعدادات الشركة: الحضور والتأخير والورديات والجزاءات والإجازات والرواتب والأجهزة والصلاحيات."),
   component: SettingsPage,
 });

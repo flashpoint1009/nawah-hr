@@ -93,7 +93,7 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[], d: T): T => (
 function normalizeTiers(v: unknown): LateTier[] {
   if (!Array.isArray(v) || !v.length) return DEFAULT_LATE_TIERS;
   return v.map((t) => {
-    const r = (t ?? {}) as Record<string, unknown>;
+    const r = (t ?? {}) as { up_to?: unknown; days?: unknown };
     return { up_to: r.up_to === null || r.up_to === undefined || r.up_to === "" ? null : Number(r.up_to), days: num(r.days, 0) };
   });
 }
