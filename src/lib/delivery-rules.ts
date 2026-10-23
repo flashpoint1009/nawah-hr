@@ -39,7 +39,7 @@ const DISPATCH: Record<DeliveryStatus, DeliveryStatus[]> = {
   out_for_delivery: ["delivered", "postponed", "failed"],
   postponed: ["assigned", "new", "out_for_delivery", "cancelled"],
   failed: ["assigned", "out_for_delivery", "returned"],
-  returned: ["new", "cancelled"],
+  returned: ["new", "assigned", "cancelled"],
   delivered: [],
   cancelled: [],
 };
