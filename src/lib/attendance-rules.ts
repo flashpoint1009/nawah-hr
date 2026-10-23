@@ -37,13 +37,13 @@ export function computeDayStatus(input: {
   return "absent";
 }
 
-/** دقائق التأخير من وقت الحضور المحلي وبداية الوردية بعد فترة السماح */
+/** دقائق التأخير تُحسب من بعد نهاية فترة السماح (09:00 + 15 ← 09:17 = دقيقتان) */
 export function lateFrom(checkInHHMM: string, shiftStart: string | null, grace: number): number {
   if (!shiftStart) return 0;
   const [h = 0, m = 0] = checkInHHMM.split(":").map(Number);
   const [sh = 0, sm = 0] = shiftStart.split(":").map(Number);
   const diff = h * 60 + m - (sh * 60 + sm);
-  return diff > grace ? diff : 0;
+  return Math.max(0, diff - Math.max(0, grace));
 }
 
 /** وقت محلي (القاهرة +03:00) إلى ISO */

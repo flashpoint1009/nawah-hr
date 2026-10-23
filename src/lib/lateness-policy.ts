@@ -7,7 +7,7 @@ const toMin = (hhmm: string) => {
   return h * 60 + m;
 };
 
-/** Late/early minutes for one day (local Cairo HH:MM). With a daily grace mode, lateness within the shift grace is 0. */
+/** Late/early minutes for one day (local Cairo HH:MM). With a daily grace mode, lateness counts only after the shift grace ends. */
 export function dayLateness(
   checkIn: string | null,
   checkOut: string | null,
@@ -17,7 +17,7 @@ export function dayLateness(
   if (!checkIn || !shift) return { late: 0, early: 0 };
   const raw = Math.max(0, toMin(checkIn) - toMin(shift.start_time));
   const grace = mode === "daily" || mode === "daily_monthly" ? shift.grace_minutes || 0 : 0;
-  const late = raw > grace ? raw : 0;
+  const late = Math.max(0, raw - grace);
   const early = checkOut && !shift.is_overnight ? Math.max(0, toMin(shift.end_time) - toMin(checkOut)) : 0;
   return { late, early };
 }

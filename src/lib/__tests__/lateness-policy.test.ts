@@ -14,9 +14,10 @@ describe("company lateness policy", () => {
     expect(chargeableLateness(days([3]), p({ late_grace_mode: "none" })).minutes).toBe(3);
   });
 
-  it("daily grace: within the shift grace is 0, beyond it the whole lateness counts", () => {
+  it("daily grace: within the shift grace is 0, beyond it lateness counts from 09:15", () => {
     expect(dayLateness("09:15", null, shift, "daily").late).toBe(0);
-    expect(dayLateness("09:20", null, shift, "daily").late).toBe(20);
+    expect(dayLateness("09:17", null, shift, "daily").late).toBe(2);
+    expect(dayLateness("10:05", null, shift, "daily_monthly").late).toBe(50);
   });
 
   it("monthly pool 120: nothing deducted up to 120, then every minute (even one)", () => {
