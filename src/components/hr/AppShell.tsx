@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import {
   Settings2, PencilLine,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
-  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
+  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, Menu } from "lucide-react";
@@ -15,15 +15,16 @@ import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
 import { NotificationBell } from "./NotificationBell";
 import { useSubscription } from "@/hooks/use-subscription";
-import { routeFeature, FEATURE_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
+import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 
-type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean };
+type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
 const MOBILE_TABS: NavItem[] = [
   { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
   { to: "/inbox", label: "الطلبات", icon: Inbox },
   { to: "/attendance", label: "الحضور", icon: Fingerprint },
   { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+  { to: "/courier", label: "توصيلاتي", icon: Truck, courier: true },
   { to: "/payroll", label: "الرواتب", icon: Wallet, hr: true },
 ];
 const SECTIONS: NavSection[] = [
@@ -62,6 +63,14 @@ const SECTIONS: NavSection[] = [
     ],
   },
   {
+    // Optional company module: shown only when the company has it and the user has a delivery role.
+    title: "توصيل الطلبات", icon: Truck,
+    items: [
+      { to: "/delivery", label: "لوحة التوصيل والتسويات", icon: PackageCheck, dispatch: true },
+      { to: "/courier", label: "مهامي في التوصيل", icon: Truck, courier: true },
+    ],
+  },
+  {
     // Every company rule lives in the one settings center; add new settings as a tab there, not as a menu item.
     title: "الإعدادات", icon: Settings2,
     items: [
@@ -84,7 +93,8 @@ export function AppShell() {
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
-  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && allowedPath(i.to)) })).filter((s) => s.items.length);
+  const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
+  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter(canSee) })).filter((s) => s.items.length);
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
@@ -180,13 +190,13 @@ export function AppShell() {
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
           {subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
-            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{FEATURE_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
+            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
           ) : <Outlet />}
         </main>
         {!isPortal && (
           <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
             <div className="flex">
-              {MOBILE_TABS.filter((t) => (!t.hr || me?.isHr) && allowedPath(t.to)).map((t) => (
+              {MOBILE_TABS.filter(canSee).map((t) => (
                 <Link key={t.to} to={t.to}
                   className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
                   activeProps={{ className: "text-primary" }}>
