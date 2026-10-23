@@ -54,6 +54,7 @@ export function PayPlansPanel() {
   };
 
   const errors = validateStep(draft, step);
+  const allErrors = WIZARD_STEPS.flatMap((label, i) => validateStep(draft, i).map((e) => `${label}: ${e}`));
   const preview = useMemo(() => previewPayslip(draft, sample), [draft, sample]);
 
   const save = useMutation({
@@ -299,11 +300,14 @@ export function PayPlansPanel() {
                       التالي <ArrowLeft className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button type="button" disabled={errors.length > 0 || save.isPending} onClick={() => save.mutate()}>
+                    <Button type="button" disabled={allErrors.length > 0 || save.isPending} onClick={() => save.mutate()}>
                       {editingId ? "حفظ التعديلات" : "حفظ الخطة"}
                     </Button>
                   )}
                 </div>
+                {step === WIZARD_STEPS.length - 1 && allErrors.length > 0 && (
+                  <p className="text-xs text-destructive">لازم تصلّح الأول: {allErrors[0]}</p>
+                )}
                 {editingId && (
                   <p className="text-xs text-muted-foreground">تقدر تنقل بين الخطوات من فوق، والحفظ متاح من آخر خطوة.</p>
                 )}
@@ -370,15 +374,15 @@ export function PayPlansPanel() {
 
 function NumField({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium">{label}</span>
       <Input
         type="number"
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
       />
-    </div>
+    </label>
   );
 }
 
