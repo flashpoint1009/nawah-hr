@@ -197,6 +197,13 @@
       "when": 1792745181253,
       "tag": "0027_pay_plan_medical_insurance_and_plan_link_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1792745853877,
+      "tag": "0028_work_policies_per_department_branch_employee",
+      "breakpoints": true
     }
   ]
 }
