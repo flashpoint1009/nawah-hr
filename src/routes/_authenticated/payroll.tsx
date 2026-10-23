@@ -21,7 +21,6 @@ import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { attendancePaidDays, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
-import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { employeeRowFilter } from "@/lib/report-filters";
 import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
 import { rangeDays, type DateRange } from "@/lib/date-range";
