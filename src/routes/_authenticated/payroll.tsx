@@ -517,6 +517,8 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
     queryKey: ["payroll_attendance", entry.user_id, range.from, range.to],
     queryFn: async () => (await supabase.from("hr_attendance").select("date,status,check_in_at,check_out_at,late_minutes,early_leave_minutes").eq("user_id", entry.user_id).gte("date", range.from).lte("date", range.to).order("date")).data ?? [],
   });
+  const { policyFor } = usePolicyFor();
+  const weekend = policyFor(emp).weekend_days;
   const byDate = new Map((rows.data ?? []).map((r) => [r.date, r]));
   const list = rangeDays(range).map((d) => ({ d, r: byDate.get(d) }));
   const present = list.filter((x) => x.r && ["present", "late", "mission"].includes(x.r.status)).length;
@@ -539,7 +541,7 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
               {list.map(({ d, r }) => (
                 <tr key={d} className={!r ? "text-muted-foreground" : ""}>
                   <td className="num p-2" dir="ltr">{d}</td>
-                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : new Date(`${d}T00:00:00Z`).getUTCDay() === 5 ? "جمعة" : "بلا تسجيل"}</td>
+                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : weekend.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "راحة أسبوعية" : "بلا تسجيل"}</td>
                   <td className="num p-2">{timeAr(r?.check_in_at ?? null)}</td>
                   <td className="num p-2">{timeAr(r?.check_out_at ?? null)}</td>
                   <td className="num p-2">{r?.late_minutes ?? 0}</td>
