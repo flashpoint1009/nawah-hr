@@ -2624,6 +2624,7 @@ export type Database = {
         Args: { _courier: string; _notes: string; _received: number }
         Returns: string
       }
+      dl_status_label: { Args: { _s: string }; Returns: string }
       dl_transition_ok: {
         Args: { _dispatcher: boolean; _from: string; _to: string }
         Returns: boolean
