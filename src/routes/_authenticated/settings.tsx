@@ -431,7 +431,9 @@ function LeaveTab({ draft, set, canEdit }: TabProps) {
           <NumberField label="الإخطار المسبق" unit="يوم قبل الإجازة" hint="0 = ممكن يطلب لنفس اليوم" value={draft.annual_notice_days} def={DEFAULT_POLICY.annual_notice_days} disabled={!canEdit} onChange={(v) => set("annual_notice_days", v)} />
         </div>
         <p className="mt-4 rounded-xl bg-muted/50 p-3 text-sm">
-          الطلب الواحد {draft.annual_min_days_per_request === (unlimited ? -1 : draft.annual_max_days_per_request) ? <>يوم واحد بس</> : <>من <b className="num">{fmt(draft.annual_min_days_per_request)}</b> {unlimited ? "يوم فأكثر" : <>إلى <b className="num">{fmt(draft.annual_max_days_per_request)}</b> يوم</>}</>}
+          الطلب الواحد {!unlimited && draft.annual_min_days_per_request === draft.annual_max_days_per_request
+            ? (draft.annual_max_days_per_request === 1 ? <>يوم واحد بس</> : <><b className="num">{fmt(draft.annual_max_days_per_request)}</b> يوم بالظبط</>)
+            : <>من <b className="num">{fmt(draft.annual_min_days_per_request)}</b> {unlimited ? "يوم فأكثر" : <>إلى <b className="num">{fmt(draft.annual_max_days_per_request)}</b> يوم</>}</>}
           {draft.annual_notice_days > 0 ? <>، ويتقدم قبلها بـ <b className="num">{fmt(draft.annual_notice_days)}</b> يوم.</> : "، ومن غير إخطار مسبق."}
         </p>
       </Section>

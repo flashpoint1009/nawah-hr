@@ -1,8 +1,8 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Settings2, PencilLine,
-  Building2, CalendarDays, Calculator, Clock, FileText, FileUp, Inbox, LayoutDashboard, LogOut, MapPin,
-  Network, Scale, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
+  Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
+  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,16 +31,6 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   },
   { title: "الطلبات والموافقات", items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },
   {
-    title: "الحضور والانصراف",
-    items: [
-      { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
-      { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays },
-      { to: "/attendance-edit", label: "تعديل بأثر رجعي", icon: PencilLine, hr: true },
-      { to: "/attendance-import", label: "استيراد البصمة", icon: FileUp, hr: true },
-      { to: "/shifts", label: "الورديات ورمضان", icon: Clock },
-    ],
-  },
-  {
     title: "الموظفون",
     items: [
       { to: "/employees", label: "دليل الموظفين", icon: Users },
@@ -50,23 +40,27 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "الحضور والانصراف",
+    items: [
+      { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
+      { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays },
+      { to: "/attendance-edit", label: "تعديل بأثر رجعي", icon: PencilLine, hr: true },
+      { to: "/attendance-import", label: "استيراد البصمة", icon: FileUp, hr: true },
+    ],
+  },
+  {
     title: "الرواتب والمستحقات",
     items: [
       { to: "/payroll", label: "مسير الرواتب", icon: Wallet, hr: true },
-      { to: "/pay-plans", label: "خطط الأجور", icon: FileText, hr: true },
       { to: "/advances", label: "السلف والأقساط", icon: HandCoins },
       { to: "/end-of-service", label: "مكافأة نهاية الخدمة", icon: Calculator },
     ],
   },
   {
-    title: "الإعدادات والسياسات",
+    // Every company rule lives in the one settings center; add new settings as a tab there, not as a menu item.
+    title: "الإعدادات",
     items: [
       { to: "/settings", label: "إعدادات الشركة", icon: Settings2, hr: true },
-      { to: "/sites", label: "المواقع والنطاق الجغرافي", icon: MapPin },
-      { to: "/statutory", label: "الشرائح القانونية", icon: Scale },
-      { to: "/devices", label: "الأجهزة", icon: Smartphone, hr: true },
-      { to: "/holidays", label: "العطلات الرسمية", icon: CalendarDays },
-      { to: "/hr-permissions", label: "صلاحيات الموارد", icon: ShieldCheck, hr: true },
       { to: "/companies", label: "الشركات وطلبات الديمو", icon: Building2, admin: true },
     ],
   },
