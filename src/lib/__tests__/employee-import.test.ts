@@ -12,12 +12,12 @@ const validRow = {
 describe("reviewEmployeeRows", () => {
   it("accepts a fully filled row", () => {
     const [r] = reviewEmployeeRows([validRow], new Set());
-    expect(r.error).toBeUndefined();
-    expect(r.employee?.code).toBe("312");
-    expect(r.employee?.base).toBe(9500);
-    expect(r.employee?.nonTaxable).toBe(5500);
-    expect(r.employee?.insuranceWage).toBe(7300);
-    expect(r.employee?.hireDate).toBe("2023-05-01");
+    expect(r!.error).toBeUndefined();
+    expect(r!.employee?.code).toBe("312");
+    expect(r!.employee?.base).toBe(9500);
+    expect(r!.employee?.nonTaxable).toBe(5500);
+    expect(r!.employee?.insuranceWage).toBe(7300);
+    expect(r!.employee?.hireDate).toBe("2023-05-01");
   });
 
   it("maps alias headers (الكود / الإدارة / راتب شهري)", () => {
@@ -25,10 +25,10 @@ describe("reviewEmployeeRows", () => {
       [{ "الكود": "A-7", "الاسم": "أحمد", "الإدارة": "المبيعات", "راتب شهري": "4,500" }],
       new Set(),
     );
-    expect(r.error).toBeUndefined();
-    expect(r.employee?.code).toBe("A-7");
-    expect(r.employee?.department).toBe("المبيعات");
-    expect(r.employee?.base).toBe(4500);
+    expect(r!.error).toBeUndefined();
+    expect(r!.employee?.code).toBe("A-7");
+    expect(r!.employee?.department).toBe("المبيعات");
+    expect(r!.employee?.base).toBe(4500);
   });
 
   it("rejects a missing code and a missing name", () => {
