@@ -485,8 +485,8 @@ function RuleStep({ group, draft, setDraft, company }: {
           <div className="text-sm font-semibold">{on ? `${GROUP_LABELS[group]}: قواعد خاصة بالخطة دي` : `${GROUP_LABELS[group]}: نفس قواعد الشركة`}</div>
           <div className="mt-0.5 text-xs text-muted-foreground">{on ? "موظفين الخطة بس هيمشوا على القواعد اللي تحت" : summary[group]}</div>
         </div>
-        <label className="flex items-center gap-2 text-xs font-medium">
-          قواعد خاصة <Switch checked={on} onCheckedChange={toggle} aria-label={`قواعد ${GROUP_LABELS[group]} خاصة بالخطة`} />
+        <label className="flex shrink-0 items-center gap-3 whitespace-nowrap text-xs font-medium">
+          <span>قواعد خاصة</span> <Switch checked={on} onCheckedChange={toggle} aria-label={`قواعد ${GROUP_LABELS[group]} خاصة بالخطة`} />
         </label>
       </div>
       {on && (group === "attendance" ? <AttendanceTab {...props} /> : group === "penalties" ? <PenaltiesTab {...props} /> : <LeaveTab {...props} />)}
