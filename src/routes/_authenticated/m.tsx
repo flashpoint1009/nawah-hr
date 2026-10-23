@@ -76,7 +76,7 @@ function MobilePortal() {
   const d = portal.data;
   const myShift = shifts.data?.find((s) => s.id === me?.profile?.shift_id);
   const shiftMin = myShift ? shiftMinutes(myShift.start_time, myShift.end_time, myShift.is_overnight) : 8 * 60;
-  const hours = useMemo(() => monthHours(d?.att ?? [], shiftMin, ym, today), [d, shiftMin, ym, today]);
+  const hours = useMemo(() => monthHours(d?.att ?? [], shiftMin, ym, today, policy.weekend_days), [d, shiftMin, ym, today, policy.weekend_days]);
   const balances = useMemo(
     () => leaveBalances(me?.profile?.hire_date ?? today, d?.leaves ?? [], today, policy),
     [me, d, today, policy],

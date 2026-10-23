@@ -41,20 +41,25 @@ export function monthDays(ym: string): string[] {
   return Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`);
 }
 
-/** Friday is the Egyptian weekend. */
-export function isWeekend(date: string): boolean {
-  return new Date(date + "T00:00:00Z").getUTCDay() === 5;
+/** Is `date` a weekly rest day? Default: Friday only (Egyptian weekend); pass the employee's own rest days. */
+export function isWeekend(date: string, weekendDays: readonly number[] = [5]): boolean {
+  return weekendDays.includes(new Date(date + "T00:00:00Z").getUTCDay());
 }
 
 export function summarizeMonth(employees: EmployeeLite[], rows: AttendanceRow[], ym: string, today: string): EmployeeMonthSummary[] {
   return summarizeRange(employees, rows, monthRange(ym), today);
 }
 
-/** Per-employee totals over a from–to range; "unrecorded" counts elapsed workdays with no row. */
-export function summarizeRange(employees: EmployeeLite[], rows: AttendanceRow[], range: DateRange, today: string): EmployeeMonthSummary[] {
+/** Per-employee totals over a from–to range; "unrecorded" counts elapsed workdays (per the employee's own rest days) with no row. */
+export function summarizeRange<E extends EmployeeLite>(
+  employees: E[], rows: AttendanceRow[], range: DateRange, today: string,
+  weekendFor: (e: E) => readonly number[] = () => [5],
+): EmployeeMonthSummary[] {
   const inRange = rows.filter((r) => r.date >= range.from && r.date <= range.to);
-  const elapsedWorkdays = rangeDays(range).filter((d) => d <= today && !isWeekend(d));
+  const elapsed = rangeDays(range).filter((d) => d <= today);
   return employees.map((e) => {
+    const weekend = weekendFor(e);
+    const elapsedWorkdays = elapsed.filter((d) => !isWeekend(d, weekend));
     const mine = inRange.filter((r) => r.user_id === e.id);
     const byStatus = (s: string) => mine.filter((r) => r.status === s).length;
     const recordedDates = new Set(mine.map((r) => r.date));

@@ -11,6 +11,7 @@ import { ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilter
 import { filterEmployees } from "@/lib/report-filters";
 import { monthRange, rangeDays, type DateRange } from "@/lib/date-range";
 import { useEmployees, todayCairo } from "@/hooks/use-hr-data";
+import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { dailySeries, reportCsv, summarizeRange } from "@/lib/attendance-report";
 
 export const Route = createFileRoute("/_authenticated/attendance-report")({
@@ -43,9 +44,10 @@ function AttendanceReport() {
   const filtered = useMemo(() => filterEmployees(active, filters), [active, filters]);
   const filteredIds = useMemo(() => new Set(filtered.map((e) => e.id)), [filtered]);
 
+  const { policyFor } = usePolicyFor();
   const summaries = useMemo(
-    () => summarizeRange(filtered, rows.data ?? [], range, todayCairo()),
-    [filtered, rows.data, range],
+    () => summarizeRange(filtered, rows.data ?? [], range, todayCairo(), (e) => policyFor(e).weekend_days),
+    [filtered, rows.data, range, policyFor],
   );
   const series = useMemo(() => dailySeries((rows.data ?? []).filter((r) => filteredIds.has(r.user_id)), range), [rows.data, range, filteredIds]);
   const maxVal = Math.max(1, ...series.map((d) => Math.max(d.present, d.absent, d.leave)));

@@ -46,8 +46,8 @@ export type MonthHours = { worked: number; required: number; pct: number };
  * Month-hours progress: worked punch minutes vs required minutes
  * (elapsed working days × shift length). Fridays don't count as required.
  */
-export function monthHours(rows: PortalAttendance[], shiftMin: number, ym: string, today: string): MonthHours {
-  const elapsedWorkdays = monthDays(ym).filter((d) => d <= today && !isWeekend(d)).length;
+export function monthHours(rows: PortalAttendance[], shiftMin: number, ym: string, today: string, weekendDays: readonly number[] = [5]): MonthHours {
+  const elapsedWorkdays = monthDays(ym).filter((d) => d <= today && !isWeekend(d, weekendDays)).length;
   const required = elapsedWorkdays * shiftMin;
   const worked = rows
     .filter((r) => r.date.startsWith(ym))
