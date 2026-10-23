@@ -73,6 +73,13 @@
 - [x] Push payload verified against an independent ECE reference implementation (the reference decrypts what the engine writes) + 6 engine tests; 124 tests pass, build OK.
 - [ ] Email each submitted demo request to fpoint1009@gmail.com — blocked on configuring a verified sender domain; no emails are sent yet. Stored requests remain in the system administrator's Companies & demo requests page.
 
+## Phase 10 — One settings center & flexible company policies
+- [x] All company settings in one screen with tabs (attendance & lateness, shifts & sites, penalties, leave & holidays, payroll & plans & legal brackets, devices, permissions); old screens redirect; side menu cleaned
+- [x] Lateness grace per company: from the first minute / daily shift grace / monthly pool (e.g. 120 then every minute) / both; early leave with lateness, separate or ignored; per-minute or tiered deduction; default shift
+- [x] Fingerprint days get lateness automatically; recompute button for a period (manual edits and locked periods kept); old imports no longer flood alerts
+- [x] Annual leave request rules per company: min/max days per request (e.g. one day only), advance notice; casual auto-approve on/off
+- [ ] Verify saving settings and recompute signed in as HR — waiting on a signed-in preview session
+
 ## Open questions
 - [x] Compare three brand directions: user chose direction 2 (connected N, navy/teal/coral), with prominent Arabic name.
 - [x] Refine the selected logo with «نواة» in Arabic; inspected on light/dark surfaces, approved by user, applied to landing, auth, navigation, demo dialog and app icons.
