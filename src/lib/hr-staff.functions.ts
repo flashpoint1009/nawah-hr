@@ -137,6 +137,87 @@ export const createEmployee = createServerFn({ method: "POST" })
     return { id: created.user.id, employee_code: code, pending: factory };
   });
 
+export type ImportedEmployee = {
+  code: string; name: string; phone?: string; nationalId?: string; hireDate?: string;
+  jobTitle?: string; department?: string; site?: string; shift?: string; email?: string;
+  base?: number; nonTaxable?: number; insuranceWage?: number; insuranceNumber?: string; bankAccount?: string;
+};
+
+/** HR-only bulk employee import (company setup wizard). Batches of up to 20 rows per call; each row gets its own provisioning permit, and failures never block the rest. */
+export const importEmployees = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { rows: ImportedEmployee[] }) => {
+    if (!Array.isArray(d.rows) || !d.rows.length || d.rows.length > 20) throw new Error("دفعة غير صالحة (١ إلى ٢٠ موظفًا)");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const roles = await rolesOf(context.supabase, context.userId);
+    if (!roles.some((r) => HR_ROLES.includes(r))) throw new Error("غير مصرح");
+    const { data: me } = await context.supabase.from("profiles").select("tenant_id").eq("id", context.userId).single();
+    if (!me) throw new Error("لا يوجد ملف للمستخدم");
+    const { data: payrollAllowed } = await context.supabase.rpc("tenant_has_feature", { _tenant: me.tenant_id, _feature: "payroll" });
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: depts }, { data: sites }, { data: shifts }, { data: existing }] = await Promise.all([
+      supabaseAdmin.from("hr_departments").select("id,name").eq("tenant_id", me.tenant_id),
+      supabaseAdmin.from("hr_sites").select("id,name").eq("tenant_id", me.tenant_id),
+      supabaseAdmin.from("hr_shifts").select("id,name").eq("tenant_id", me.tenant_id),
+      supabaseAdmin.from("profiles").select("employee_code").eq("tenant_id", me.tenant_id),
+    ]);
+    const byName = (list: { id: string; name: string }[] | null) => new Map((list ?? []).map((x) => [x.name.trim(), x.id]));
+    const deptMap = byName(depts as never), siteMap = byName(sites as never), shiftMap = byName(shifts as never);
+    const codes = new Set(((existing ?? []) as { employee_code: string }[]).map((p) => p.employee_code.toLowerCase()));
+
+    const results: { code: string; ok: boolean; message: string }[] = [];
+    for (const row of data.rows) {
+      const code = String(row.code ?? "").trim();
+      try {
+        if (!code || codes.has(code.toLowerCase())) { results.push({ code, ok: false, message: "الكود مسجل مسبقًا" }); continue; }
+        if (!payrollAllowed && [row.base, row.nonTaxable, row.insuranceWage].some((v) => Number(v ?? 0) !== 0)) { results.push({ code, ok: false, message: "الرواتب غير مشمولة في باقة الشركة" }); continue; }
+        const departmentId = row.department ? deptMap.get(row.department.trim()) : undefined;
+        const siteId = row.site ? siteMap.get(row.site.trim()) : undefined;
+        const shiftId = row.shift ? shiftMap.get(row.shift.trim()) : undefined;
+        if (row.department && !departmentId) { results.push({ code, ok: false, message: `قسم غير معروف: ${row.department}` }); continue; }
+        if (row.site && !siteId) { results.push({ code, ok: false, message: `فرع غير معروف: ${row.site}` }); continue; }
+        if (row.shift && !shiftId) { results.push({ code, ok: false, message: `وردية غير معروفة: ${row.shift}` }); continue; }
+
+        const email = (row.email?.trim() || `emp${code.toLowerCase()}@staff.company.invalid`).toLowerCase();
+        const provisionId = crypto.randomUUID();
+        const { error: permitError } = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: provisionId, tenant_id: me.tenant_id, provisioned_by: context.userId });
+        if (permitError) { results.push({ code, ok: false, message: "تعذّر اعتماد الإنشاء" }); continue; }
+        const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+          id: provisionId, email, password: crypto.randomUUID() + "Aa1!", email_confirm: true,
+          app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
+          user_metadata: { full_name: row.name },
+        });
+        if (error || !created.user) {
+          await supabaseAdmin.from("account_provisioning").delete().eq("email", email).eq("user_id", provisionId);
+          results.push({ code, ok: false, message: "تعذّر إنشاء الحساب — ربما البريد مستخدم" }); continue;
+        }
+        const patch: Record<string, unknown> = {
+          tenant_id: me.tenant_id, employee_code: code, full_name: row.name.trim(),
+          job_title: row.jobTitle?.trim() || "موظف", hire_date: row.hireDate || new Date().toISOString().slice(0, 10),
+          national_id: row.nationalId || null, phone: row.phone || null,
+          department_id: departmentId ?? null, site_id: siteId ?? null, shift_id: shiftId ?? null,
+          personal_email: row.email?.trim() || null, hr_file_pending: false, is_active: true,
+          insurance_number: row.insuranceNumber || null, bank_account: row.bankAccount || null,
+        };
+        if (payrollAllowed) {
+          patch["base_salary"] = Number(row.base ?? 0);
+          patch["non_taxable_salary"] = Number(row.nonTaxable ?? 0);
+          patch["insurance_wage"] = Number(row.insuranceWage ?? 0);
+        }
+        const { error: upErr } = await supabaseAdmin.from("profiles").update(patch as never).eq("id", created.user.id);
+        if (upErr) { await supabaseAdmin.auth.admin.deleteUser(created.user.id); results.push({ code, ok: false, message: upErr.message }); continue; }
+        codes.add(code.toLowerCase());
+        results.push({ code, ok: true, message: "تم الإنشاء" });
+      } catch (e) {
+        results.push({ code, ok: false, message: e instanceof Error ? e.message : "خطأ غير متوقع" });
+      }
+    }
+    return results;
+  });
+
 /** HR-only: list every profile with its roles and branch for the permissions screen. */
 export const listStaffRoles = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
