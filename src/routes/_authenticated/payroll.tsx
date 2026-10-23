@@ -232,14 +232,17 @@ function Payroll() {
   const data = view.map((r) => ({ r, c: sheetRow(r), e: empById.get(r.user_id) }));
   const totals = sheetTotals(view);
   const sum = (k: keyof SheetRow) => data.reduce((a, x) => a + x.c[k], 0);
-  // Rule: days after today are not judged, so a sheet made before the cycle ends cannot be finalized.
+  // Rule: days after the generation date are not judged, so a sheet made before the cycle ends cannot be finalized.
+  const cairoDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
   const daysLeft = daysLeftInCycle({ from: start, to: end }, todayCairo());
-  const runDaysLeft = run.data?.created_at ? daysLeftInCycle({ from: start, to: end }, String(run.data.created_at).slice(0, 10)) : 0;
+  const generatedOn = all.length ? all.map((r) => cairoDay(String(r.created_at))).sort()[0]! : null;
+  const staleDays = generatedOn ? daysLeftInCycle({ from: start, to: end }, generatedOn) : 0;
   const issues = useMemo(() => {
     const base = reviewSheet(all, empById);
-    if (daysLeft > 0) base.unshift({ severity: "blocker", user_id: null, message: `الدورة لسه مخلصتش — فاضل ${daysLeft} يوم لحد ${end}. الأيام دي لسه ما اتحسبتش (لا راحة ولا خصم)، اعتمد بعد نهاية الدورة وأعد التوليد.` } as (typeof base)[number]);
+    if (daysLeft > 0) base.unshift({ severity: "blocker", user_id: null, message: `الدورة لسه مخلصتش — فاضل ${daysLeft} يوم لحد ${end}. الأيام دي لسه ما اتحسبتش (لا راحة ولا خصم)، اعتمد بعد نهاية الدورة وأعد التوليد.` });
+    else if (staleDays > 0) base.unshift({ severity: "blocker", user_id: null, message: `الكشف اتولّد يوم ${generatedOn} قبل نهاية الدورة — آخر ${staleDays} يوم ما اتحسبوش. اضغط «إعادة توليد» قبل الاعتماد.` });
     return base;
-  }, [all, empById, daysLeft, end]);
+  }, [all, empById, daysLeft, staleDays, generatedOn, end]);
   const blockers = issues.filter((i) => i.severity === "blocker").length;
 
   const requireUnlocked = () => { if (!unlocked) { toast.error("أظهر الرواتب أولًا بالرمز السري"); return false; } return true; };
