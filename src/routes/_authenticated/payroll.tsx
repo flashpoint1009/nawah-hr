@@ -76,7 +76,7 @@ function Payroll() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [attFor, setAttFor] = useState<Entry | null>(null);
   const [slipFor, setSlipFor] = useState<Entry | null>(null);
-  const [view, setView] = useState<"sheet" | "insurance">("sheet");
+  const [sheetView, setSheetView] = useState<"sheet" | "insurance">("sheet");
 
   const deptName = useMemo(() => new Map((depts ?? []).map((d) => [d.id, d.name])), [depts]);
   const empById = useMemo(() => new Map((emps ?? []).map((e) => [e.id, e])), [emps]);
@@ -378,13 +378,13 @@ function Payroll() {
             <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
               <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="عرض الكشف">
                 {([["sheet", "كشف الرواتب", Receipt], ["insurance", "تقرير التأمينات والضرائب", Shield]] as const).map(([k, l, Icon]) => (
-                  <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
-                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === k ? "bg-card text-primary shadow-card" : "text-muted-foreground hover:text-foreground"}`}>
+                  <button key={k} type="button" role="tab" aria-selected={sheetView === k} onClick={() => setSheetView(k)}
+                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${sheetView === k ? "bg-card text-primary shadow-card" : "text-muted-foreground hover:text-foreground"}`}>
                     <Icon className="h-4 w-4" /> {l}
                   </button>
                 ))}
               </div>
-              {view === "insurance" && <Button variant="outline" size="sm" onClick={printInsurance}><Printer className="h-4 w-4" /> طباعة تقرير التأمينات</Button>}
+              {sheetView === "insurance" && <Button variant="outline" size="sm" onClick={printInsurance}><Printer className="h-4 w-4" /> طباعة تقرير التأمينات</Button>}
             </div>
 
             <ReportFiltersBar
@@ -403,7 +403,7 @@ function Payroll() {
               }
             />
 
-            {view === "insurance" ? <InsuranceSheet data={data} deptName={deptName} money={money} th={th} td={td} /> : (<>
+            {sheetView === "insurance" ? <InsuranceSheet data={data} deptName={deptName} money={money} th={th} td={td} /> : (<>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               {([
                 ["إجمالي", totals.gross, ""], ["تأمينات موظف", totals.insE, "bg-gold-soft/60"], ["تأمينات صاحب العمل", totals.insEr, "bg-gold-soft/60"],
