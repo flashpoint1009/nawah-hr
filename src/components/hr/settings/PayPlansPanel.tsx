@@ -163,7 +163,6 @@ export function PayPlansPanel() {
                           معفى من قواعد الحضور (لا خصم غياب أو تأخير)
                         </label>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          <NumField label="سماح التأخير الشهري (دقيقة)" value={draft.monthly_late_grace_minutes} onChange={(v) => set("monthly_late_grace_minutes", v)} />
                           <div className="space-y-1.5">
                             <Label className="text-xs">أذونات التأخير المجانية/شهر (فارغ = بلا حد)</Label>
                             <Input
@@ -180,18 +179,9 @@ export function PayPlansPanel() {
                           <input type="checkbox" checked={draft.late_deduction_enabled} onChange={(e) => set("late_deduction_enabled", e.target.checked)} />
                           تفعيل خصم التأخير
                         </label>
-                        <div className="space-y-3 rounded-md border p-3">
-                          <label className="flex items-center gap-2 text-sm font-medium">
-                            <input type="checkbox" checked={draft.heavy_late_enabled} onChange={(e) => set("heavy_late_enabled", e.target.checked)} />
-                            التأخير الجسيم (جزاء يوم عند تجاوز الحد بدون إذن)
-                          </label>
-                          {draft.heavy_late_enabled && (
-                            <div className="grid gap-4 sm:grid-cols-2">
-                              <NumField label="الحد (دقيقة)" value={draft.heavy_late_threshold_minutes} onChange={(v) => set("heavy_late_threshold_minutes", v)} />
-                              <NumField label="الجزاء (أيام)" value={draft.heavy_late_unapproved_penalty} onChange={(v) => set("heavy_late_unapproved_penalty", v)} step={0.5} />
-                            </div>
-                          )}
-                        </div>
+                        <p className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
+                          السماح (يومي أو شهري) وطريقة خصم التأخير وشرائحه بتتحدد مرة واحدة للشركة كلها من تبويب «الحضور والتأخير» و«الجزاءات» في إعدادات الشركة. الخطة بتحدد بس هل يتخصم التأخير ومعامله.
+                        </p>
                       </>
                     )}
 
@@ -277,7 +267,7 @@ export function PayPlansPanel() {
               <th className="px-4 py-3 text-start font-medium">الاسم</th>
               <th className="px-4 py-3 text-start font-medium">أساس الصرف</th>
               <th className="px-4 py-3 text-start font-medium">الإضافي</th>
-              <th className="px-4 py-3 text-start font-medium">سماح التأخير</th>
+              <th className="px-4 py-3 text-start font-medium">خصم التأخير</th>
               <th className="px-4 py-3 text-start font-medium">اللائحة القانونية</th>
               {me?.isHr && <th className="w-12" />}
             </tr>
@@ -289,7 +279,7 @@ export function PayPlansPanel() {
                 <td className="px-4 py-3 font-medium">{p.name}</td>
                 <td className="px-4 py-3">{{ attendance: "حسب الحضور", monthly: "شهري", hourly: "بالساعة" }[p.pay_basis as string] ?? p.pay_basis}</td>
                 <td className="num px-4 py-3">×{p.overtime_rate} / ليلي ×{p.overtime_night_rate}</td>
-                <td className="num px-4 py-3">{p.monthly_late_grace_minutes} د</td>
+                <td className="num px-4 py-3">{p.late_deduction_enabled ? `× ${p.late_deduction_multiplier}` : "متوقف"}</td>
                 <td className="px-4 py-3 text-xs">
                   {[p.social_insurance_enabled && "تأمينات", p.income_tax_enabled && "ضريبة", p.medical_insurance_enabled && "طبي"].filter(Boolean).join(" · ") || "—"}
                 </td>

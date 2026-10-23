@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/use-hr-data";
 import { fetchAll } from "@/hooks/fetch-all";
 import { computePayrollEntry } from "@/lib/payroll-engine";
+import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
