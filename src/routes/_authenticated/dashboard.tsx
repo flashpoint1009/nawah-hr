@@ -91,7 +91,7 @@ function Dashboard() {
       {board.noShift > 0 && (
         <div className="mb-4 flex items-center gap-2 rounded-md border border-gold bg-gold-soft px-4 py-2.5 text-sm text-accent-foreground">
           <AlertTriangle className="h-4 w-4 text-gold" />
-          <span className="num font-semibold">{board.noShift}</span> موظفاً بلا وردية مسندة — راجع <Link to="/shifts" className="font-medium underline">الورديات</Link>.
+          <span className="num font-semibold">{board.noShift}</span> موظفاً بلا وردية مسندة — راجع <Link to="/settings" search={{ tab: "attendance" }} className="font-medium underline">الوردية الافتراضية في الإعدادات</Link>.
         </div>
       )}
 

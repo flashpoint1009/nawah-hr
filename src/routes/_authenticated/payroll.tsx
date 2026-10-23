@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/use-hr-data";
 import { fetchAll } from "@/hooks/fetch-all";
 import { computePayrollEntry } from "@/lib/payroll-engine";
+import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
@@ -140,11 +141,12 @@ function Payroll() {
           unpaidLeaveDays: total(lv.data, (r) => Number(r.unpaid_days), (r) => r.user_id === e.id),
           penaltyDays: total(fp.data, (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
           lateMinutes: lateMinutes + earlyMinutes, overtimeMinutes,
+          lateCharge: chargeableLateness(a, policy),
           advanceDue: total(inst.data, (r) => Number(r.amount), (r) => advIds.has(r.advance_id)),
           plan: plan ? {
             overtime_rate: Number(plan.overtime_rate), absence_deduction_multiplier: Number(plan.absence_deduction_multiplier),
             late_deduction_enabled: plan.late_deduction_enabled, late_deduction_multiplier: Number(plan.late_deduction_multiplier),
-            monthly_late_grace_minutes: plan.monthly_late_grace_minutes, attendance_exempt: plan.attendance_exempt || e.pay_basis === "monthly",
+            attendance_exempt: plan.attendance_exempt || e.pay_basis === "monthly",
             social_insurance_enabled: plan.social_insurance_enabled, income_tax_enabled: plan.income_tax_enabled,
           } : { attendance_exempt: e.pay_basis === "monthly" },
         });

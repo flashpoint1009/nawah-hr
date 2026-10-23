@@ -76,3 +76,16 @@ export function nextClearanceStep(steps: { step_order: number; status: string }[
   if (sorted.some((s) => s.status === "rejected")) return null;
   return sorted.find((s) => s.status !== "approved")?.step_order ?? null;
 }
+
+/** Company request rules for annual leave (mirrors leave_before_insert); HR back-dated corrections skip them. */
+export function validateAnnualRequest(
+  days: number,
+  startDate: string,
+  today: string,
+  p: Pick<CompanyPolicy, "annual_min_days_per_request" | "annual_max_days_per_request" | "annual_notice_days">,
+): string | null {
+  if (days < p.annual_min_days_per_request) return `الإجازة الاعتيادية لا تقل عن ${p.annual_min_days_per_request} يوم في الطلب الواحد`;
+  if (p.annual_max_days_per_request > 0 && days > p.annual_max_days_per_request) return `الإجازة الاعتيادية لا تزيد عن ${p.annual_max_days_per_request} يوم في الطلب الواحد`;
+  if (p.annual_notice_days > 0 && daysInclusive(today, startDate) - 1 < p.annual_notice_days) return `الإجازة الاعتيادية تُطلب قبل موعدها بـ ${p.annual_notice_days} يوم على الأقل`;
+  return null;
+}
