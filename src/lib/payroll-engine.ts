@@ -38,6 +38,8 @@ export type PayrollInput = {
   /** Company rule: day value = gross ÷ daysPerMonth (default 30), hour = day ÷ hoursPerDay (default 8). */
   daysPerMonth?: number;
   hoursPerDay?: number;
+  /** Company lateness policy result (chargeableLateness): replaces lateMinutes − plan monthly grace. */
+  lateCharge?: { minutes: number; tierDays: number } | null;
   plan?: Partial<PlanToggles> | null;
 };
 
@@ -57,8 +59,9 @@ export function computePayrollEntry(i: PayrollInput) {
   const absence = r2(Math.min(gross, absenceRaw));
   // Forgotten-punch penalty days are shown separately as «جزاءات».
   const penalties = exempt ? 0 : r2(Math.min(gross - absence, i.penaltyDays * dayRate * p.absence_deduction_multiplier));
-  const chargeableLate = Math.max(0, i.lateMinutes - p.monthly_late_grace_minutes);
-  const late = exempt || !p.late_deduction_enabled ? 0 : r2(chargeableLate * minuteRate * p.late_deduction_multiplier);
+  const late = exempt || !p.late_deduction_enabled ? 0 : i.lateCharge
+    ? r2(Math.min(gross - absence - penalties, i.lateCharge.minutes * minuteRate * p.late_deduction_multiplier + i.lateCharge.tierDays * dayRate))
+    : r2(Math.max(0, i.lateMinutes - p.monthly_late_grace_minutes) * minuteRate * p.late_deduction_multiplier);
   const overtime = exempt ? 0 : r2(i.overtimeMinutes * minuteRate * p.overtime_rate);
 
   const ins = p.social_insurance_enabled && i.insuranceWage > 0 ? calculateSocialInsurance(i.insuranceWage) : null;
