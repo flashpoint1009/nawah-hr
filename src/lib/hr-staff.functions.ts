@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canManageRole, canRevokeSelf, isAssignableRole } from "@/lib/role-rules";
+import { canManageRole, canRevokeSelf, isAssignableRole, DELIVERY_ROLES } from "@/lib/role-rules";
 import { sameCompany } from "@/lib/saas-rules";
 import { z } from "zod";
 
@@ -175,6 +175,10 @@ export const setUserRole = createServerFn({ method: "POST" })
       throw new Error("لا يمكنك سحب صلاحية مدير النظام من حسابك");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.grant && (DELIVERY_ROLES as string[]).includes(data.role)) {
+      const { data: enabled } = await supabaseAdmin.rpc("tenant_has_feature", { _tenant: tenantId, _feature: "courier" });
+      if (enabled !== true) throw new Error("موديول التوصيل غير مفعّل لشركتك");
+    }
     if (data.grant) {
       const { error } = await supabaseAdmin.from("user_roles").upsert(
         { user_id: data.userId, role: data.role } as never,
