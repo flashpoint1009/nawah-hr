@@ -64,7 +64,7 @@ const SECTIONS: NavSection[] = [
   },
   {
     // Optional company module: shown only when the company has it and the user has a delivery role.
-    title: "توصيل الطلبات", icon: Truck,
+    title: "التوصيل", icon: Truck,
     items: [
       { to: "/delivery", label: "لوحة التوصيل والتسويات", icon: PackageCheck, dispatch: true },
       { to: "/courier", label: "مهامي في التوصيل", icon: Truck, courier: true },
