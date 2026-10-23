@@ -952,7 +952,9 @@ export type Database = {
           late_deduction_enabled: boolean
           late_deduction_multiplier: number
           late_permissions_per_month: number | null
+          medical_insurance_amount: number
           medical_insurance_enabled: boolean
+          medical_insurance_is_percent: boolean
           monthly_late_grace_minutes: number
           name: string
           overtime_after: boolean
@@ -976,7 +978,9 @@ export type Database = {
           late_deduction_enabled?: boolean
           late_deduction_multiplier?: number
           late_permissions_per_month?: number | null
+          medical_insurance_amount?: number
           medical_insurance_enabled?: boolean
+          medical_insurance_is_percent?: boolean
           monthly_late_grace_minutes?: number
           name: string
           overtime_after?: boolean
@@ -1000,7 +1004,9 @@ export type Database = {
           late_deduction_enabled?: boolean
           late_deduction_multiplier?: number
           late_permissions_per_month?: number | null
+          medical_insurance_amount?: number
           medical_insurance_enabled?: boolean
+          medical_insurance_is_percent?: boolean
           monthly_late_grace_minutes?: number
           name?: string
           overtime_after?: boolean

@@ -190,6 +190,13 @@
       "when": 1792744894726,
       "tag": "0026_lateness_skip_employees_without_shift",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792745181253,
+      "tag": "0027_pay_plan_medical_insurance_and_plan_link_guard",
+      "breakpoints": true
     }
   ]
 }
