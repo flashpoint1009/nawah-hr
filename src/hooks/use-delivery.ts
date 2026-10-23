@@ -239,9 +239,15 @@ export function useCourierTracking(uid: string | undefined) {
   const currentFix = useCallback(async (): Promise<LatLng | null> => {
     if (position) return position;
     if (!("geolocation" in navigator)) return null;
-    return new Promise((res) => navigator.geolocation.getCurrentPosition(
-      (p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 8000, maximumAge: 60_000 },
-    ));
+    // Never block a status change on a pending permission prompt or weak GPS.
+    return new Promise((res) => {
+      const timer = window.setTimeout(() => res(null), 4000);
+      navigator.geolocation.getCurrentPosition(
+        (p) => { window.clearTimeout(timer); res({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+        () => { window.clearTimeout(timer); res(null); },
+        { timeout: 4000, maximumAge: 60_000 },
+      );
+    });
   }, [position]);
 
   return { onDuty, toggle, state, position, currentFix };
