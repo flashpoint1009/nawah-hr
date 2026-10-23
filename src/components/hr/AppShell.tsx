@@ -104,7 +104,7 @@ export function AppShell() {
                   <SheetTitle><img src={logo} alt="شعار نواة" width={240} height={100} className="h-10 w-24 object-contain" /></SheetTitle>
                 </SheetHeader>
                 <nav className="flex-1 overflow-y-auto px-2 py-2" aria-label="القائمة الرئيسية">
-                  <Accordion type="single" collapsible defaultValue={activeSection}>
+                  <Accordion type="single" collapsible defaultValue={activeSection ?? ""}>
                     {visible.map((s) => (
                       <AccordionItem key={s.title} value={s.title} className="border-b-0">
                         <AccordionTrigger className={`rounded-xl px-3 py-2.5 text-sm hover:bg-muted hover:no-underline ${activeSection === s.title ? "text-primary" : ""}`}>
