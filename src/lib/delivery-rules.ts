@@ -331,7 +331,7 @@ export function parseOrderRows(
   rows: Record<string, unknown>[],
   opts: { couriersByCode: Map<string, string>; today: string; existingRefs?: Set<string> },
 ): { orders: OrderDraft[]; errors: ImportError[]; missingColumns: string[] } {
-  const headers = Object.keys(rows[0] ?? {});
+  const headers = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const map = mapHeaders(headers);
   const fields = new Set(Object.values(map));
   const missingColumns = [
