@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  CalendarDays, Check, Clock, FileText, Home, Truck, LayoutDashboard, LogOut, Palmtree, Plus, Stethoscope, User, Users, X, Zap,
+  CalendarDays, Check, Clock, FileText, Home, Truck, LayoutDashboard, LogOut, MapPin, Palmtree, Plus, Stethoscope, User, Users, X, Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -177,6 +177,16 @@ function MobilePortal() {
             </div>
             {todayRow && todayRow.late_minutes > 0 && (
               <p className="mt-3 text-center text-xs text-gold">تأخير اليوم: {todayRow.late_minutes} دقيقة</p>
+            )}
+            {gpsEnabled.data === true && (
+              <Button
+                className="mt-4 w-full rounded-xl"
+                disabled={punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
+                onClick={() => punch.mutate()}
+              >
+                <MapPin className="h-4 w-4" />
+                {punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "تسجيل الحضور بالموقع" : !todayRow?.check_out_at ? "تسجيل الانصراف بالموقع" : "تم تسجيل حضور اليوم"}
+              </Button>
             )}
           </div>
 
