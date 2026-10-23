@@ -1444,13 +1444,23 @@ export type Database = {
         Row: {
           annual_borrow_limit: number
           annual_eligibility_months: number
+          annual_max_days_per_request: number
+          annual_min_days_per_request: number
           annual_monthly_accrual: number
           annual_monthly_limit: number
+          annual_notice_days: number
+          casual_auto_approve: boolean
           casual_max_consecutive: number
           casual_max_per_year: number
           cycle_start_day: number
+          default_shift_id: string | null
+          early_leave_mode: string
           forgotten_punch_penalty_days: number
           free_forgotten_punches: number
+          late_deduction_method: string
+          late_grace_mode: string
+          late_monthly_grace_minutes: number
+          late_tiers: Json
           salary_day_divisor: number
           tenant_id: string
           unrecorded_day_unpaid: boolean
@@ -1462,13 +1472,23 @@ export type Database = {
         Insert: {
           annual_borrow_limit?: number
           annual_eligibility_months?: number
+          annual_max_days_per_request?: number
+          annual_min_days_per_request?: number
           annual_monthly_accrual?: number
           annual_monthly_limit?: number
+          annual_notice_days?: number
+          casual_auto_approve?: boolean
           casual_max_consecutive?: number
           casual_max_per_year?: number
           cycle_start_day?: number
+          default_shift_id?: string | null
+          early_leave_mode?: string
           forgotten_punch_penalty_days?: number
           free_forgotten_punches?: number
+          late_deduction_method?: string
+          late_grace_mode?: string
+          late_monthly_grace_minutes?: number
+          late_tiers?: Json
           salary_day_divisor?: number
           tenant_id: string
           unrecorded_day_unpaid?: boolean
@@ -1480,13 +1500,23 @@ export type Database = {
         Update: {
           annual_borrow_limit?: number
           annual_eligibility_months?: number
+          annual_max_days_per_request?: number
+          annual_min_days_per_request?: number
           annual_monthly_accrual?: number
           annual_monthly_limit?: number
+          annual_notice_days?: number
+          casual_auto_approve?: boolean
           casual_max_consecutive?: number
           casual_max_per_year?: number
           cycle_start_day?: number
+          default_shift_id?: string | null
+          early_leave_mode?: string
           forgotten_punch_penalty_days?: number
           free_forgotten_punches?: number
+          late_deduction_method?: string
+          late_grace_mode?: string
+          late_monthly_grace_minutes?: number
+          late_tiers?: Json
           salary_day_divisor?: number
           tenant_id?: string
           unrecorded_day_unpaid?: boolean
@@ -1496,6 +1526,13 @@ export type Database = {
           work_hours_per_day?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "payroll_settings_default_shift_id_fkey"
+            columns: ["default_shift_id"]
+            isOneToOne: false
+            referencedRelation: "hr_shifts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payroll_settings_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -2034,6 +2071,10 @@ export type Database = {
     }
     Functions: {
       attach_pending_punches: { Args: { _profile: string }; Returns: number }
+      attendance_lateness: {
+        Args: { _in: string; _out: string; _tenant: string; _user: string }
+        Returns: Record<string, unknown>
+      }
       current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
       has_role: {
@@ -2042,6 +2083,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      hr_recompute_lateness: {
+        Args: { _from: string; _to: string }
+        Returns: number
       }
       hr_retro_attendance_upsert: {
         Args: {
