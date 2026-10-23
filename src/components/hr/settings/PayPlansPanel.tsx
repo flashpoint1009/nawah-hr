@@ -46,7 +46,7 @@ export function PayPlansPanel() {
   };
   const openEdit = async (plan: NonNullable<typeof plans.data>[number]) => {
     const { data, error } = await supabase.from("hr_pay_plan_items").select("kind,label,amount,is_percent").eq("plan_id", plan.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setDraft(planToDraft(plan, (data ?? []) as PayPlanItem[]));
     setEditingId(plan.id);
     setStep(0);
@@ -86,10 +86,12 @@ export function PayPlansPanel() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
+      const unlink = await supabase.from("profiles").update({ pay_plan_id: null }).eq("pay_plan_id", id);
+      if (unlink.error) throw unlink.error;
       const { error } = await supabase.from("hr_pay_plans").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["hr_pay_plans"] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["hr_pay_plans"] }); qc.invalidateQueries({ queryKey: ["employees"] }); },
     onError: (e) => toast.error(e.message),
   });
 
