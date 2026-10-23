@@ -77,9 +77,9 @@ export const WEEKDAY_LABELS = ["الأحد", "الاثنين", "الثلاثاء
 
 export const LATE_GRACE_MODE_LABELS: Record<LateGraceMode, { title: string; hint: string }> = {
   none: { title: "من أول دقيقة", hint: "أي دقيقة تأخير تتخصم، من غير سماح يومي ولا شهري" },
-  daily: { title: "سماح يومي", hint: "سماح الوردية كل يوم، ولو عدّاه يتحسب التأخير كله" },
+  daily: { title: "سماح يومي", hint: "سماح الوردية كل يوم، والتأخير يتحسب من بعد نهاية السماح" },
   monthly: { title: "رصيد شهري", hint: "كل دقيقة تتجمع، وبعد خلوص الرصيد كل دقيقة تتخصم" },
-  daily_monthly: { title: "يومي + شهري", hint: "سماح الوردية كل يوم، وبعده رصيد شهري قبل الخصم" },
+  daily_monthly: { title: "يومي + شهري", hint: "سماح الوردية كل يوم (التأخير من بعد نهايته)، وبعده رصيد شهري قبل الخصم" },
 };
 export const EARLY_LEAVE_MODE_LABELS: Record<EarlyLeaveMode, string> = {
   with_late: "يتجمع مع التأخير (نفس الرصيد ونفس الخصم)",

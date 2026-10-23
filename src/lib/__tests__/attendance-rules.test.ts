@@ -16,7 +16,7 @@ describe("attendance control rules", () => {
     expect(COUNTED_AS_PRESENT).not.toContain("absent");
   });
   it("late minutes count after shift start beyond grace", () => {
-    expect(lateFrom("09:20", "09:00", 15)).toBe(20);
+    expect(lateFrom("09:20", "09:00", 15)).toBe(5);
     expect(lateFrom("09:10", "09:00", 15)).toBe(0);
   });
 });
