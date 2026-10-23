@@ -18,7 +18,7 @@ import { todayCairo } from "@/hooks/use-hr-data";
 import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
-import { useCompanyPolicy } from "@/hooks/use-company-policy";
+import { usePolicyFor } from "@/hooks/use-work-policies";
 import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/m")({
@@ -66,7 +66,8 @@ function MobilePortal() {
     refetchInterval: 60_000,
   });
 
-  const { policy } = useCompanyPolicy();
+  const { policyFor } = usePolicyFor();
+  const policy = policyFor(me?.profile);
   const shifts = useQuery({
     queryKey: ["hr_shifts"],
     queryFn: async () => (await supabase.from("hr_shifts").select("*")).data ?? [],

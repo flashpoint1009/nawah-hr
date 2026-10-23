@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { useMe } from "@/hooks/use-me";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
+import { usePolicyFor } from "@/hooks/use-work-policies";
 import { todayCairo, useEmployees } from "@/hooks/use-hr-data";
 import { payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { WEEKDAY_LABELS } from "@/lib/company-policy";
@@ -47,6 +48,8 @@ function AttendanceEditPage() {
   const [search, setSearch] = useState("");
   const [userId, setUserId] = useState("");
   const emp = staff.find((e) => e.id === userId);
+  const { policyFor } = usePolicyFor();
+  const weekend = policyFor(emp).weekend_days;
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (q ? staff.filter((e) => e.full_name.toLowerCase().includes(q) || e.employee_code.toLowerCase().includes(q)) : staff).slice(0, 200);
@@ -85,7 +88,7 @@ function AttendanceEditPage() {
   const isLocked = (d: string) => !!locks.data && (locks.data.months.has(d.slice(0, 7)) || locks.data.runs.some((r) => d >= r.period_start && d <= r.period_end));
 
   const lines = useMemo(() => monthLines(range, rows.data ?? []), [range, rows.data]);
-  const totals = lineTotals(lines, policy.weekend_days);
+  const totals = lineTotals(lines, weekend);
   const today = todayCairo();
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -231,7 +234,7 @@ function AttendanceEditPage() {
                   const r = l.row;
                   const locked = isLocked(l.date);
                   const future = l.date > today;
-                  const rest = !r && policy.weekend_days.includes(l.weekday);
+                  const rest = !r && weekend.includes(l.weekday);
                   return (
                     <tr key={l.date} className={`${selected.has(l.date) ? "bg-primary/5" : "hover:bg-muted/40"} ${rest ? "text-muted-foreground" : ""}`}>
                       <td className="px-3 py-2">{!locked && !future && <Checkbox aria-label={`تحديد ${l.date}`} checked={selected.has(l.date)} onCheckedChange={() => toggle(l.date)} />}</td>

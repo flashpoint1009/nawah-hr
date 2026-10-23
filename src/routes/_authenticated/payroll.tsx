@@ -18,6 +18,7 @@ import { computePayrollEntry, planMedicalInsurance } from "@/lib/payroll-engine"
 import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
 import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
+import { usePolicyFor } from "@/hooks/use-work-policies";
 import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { employeeRowFilter } from "@/lib/report-filters";
@@ -55,6 +56,7 @@ function Payroll() {
   const qc = useQueryClient();
 
   const { policy } = useCompanyPolicy();
+  const { policyFor } = usePolicyFor();
   const startDay = policy.cycle_start_day;
   const thisMonth = payrollMonthOf(todayCairo(), startDay);
   const [picked, setPicked] = useState<DateRange | null>(null);
@@ -128,11 +130,12 @@ function Payroll() {
         const advIds = new Set((adv.data ?? []).filter((x) => x.user_id === e.id).map((x) => x.id));
         const plan = plans?.find((p) => p.id === e.pay_plan_id);
         const byAttendance = e.pay_basis !== "monthly" && !plan?.attendance_exempt;
+        const pol = policyFor(e);
         const days = attendancePaidDays({
-          cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays, weekendDays: policy.weekend_days,
+          cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays, weekendDays: pol.weekend_days,
           approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
         });
-        const unpaid = byAttendance ? (policy.unrecorded_day_unpaid ? days.unrecordedDays : 0) + days.beforeHireDays : 0;
+        const unpaid = byAttendance ? (pol.unrecorded_day_unpaid ? days.unrecordedDays : 0) + days.beforeHireDays : 0;
         const lateMinutes = a.reduce((s, r) => s + r.late_minutes, 0);
         const earlyMinutes = a.reduce((s, r) => s + (r.early_leave_minutes ?? 0), 0);
         const overtimeMinutes = a.reduce((s, r) => s + r.overtime_minutes, 0);
@@ -143,7 +146,7 @@ function Payroll() {
           unpaidLeaveDays: total(lv.data, (r) => Number(r.unpaid_days), (r) => r.user_id === e.id),
           penaltyDays: total(fp.data, (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
           lateMinutes: lateMinutes + earlyMinutes, overtimeMinutes,
-          lateCharge: chargeableLateness(a, policy),
+          lateCharge: chargeableLateness(a, pol),
           ...(() => {
             const t = planItemTotals((planItems.data ?? []).filter((x) => plan && x.plan_id === plan.id) as PayPlanItem[], Number(e.base_salary));
             return { planEarnings: t.earnings, planDeductions: t.deductions };
@@ -514,6 +517,8 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
     queryKey: ["payroll_attendance", entry.user_id, range.from, range.to],
     queryFn: async () => (await supabase.from("hr_attendance").select("date,status,check_in_at,check_out_at,late_minutes,early_leave_minutes").eq("user_id", entry.user_id).gte("date", range.from).lte("date", range.to).order("date")).data ?? [],
   });
+  const { policyFor } = usePolicyFor();
+  const weekend = policyFor(emp).weekend_days;
   const byDate = new Map((rows.data ?? []).map((r) => [r.date, r]));
   const list = rangeDays(range).map((d) => ({ d, r: byDate.get(d) }));
   const present = list.filter((x) => x.r && ["present", "late", "mission"].includes(x.r.status)).length;
@@ -536,7 +541,7 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
               {list.map(({ d, r }) => (
                 <tr key={d} className={!r ? "text-muted-foreground" : ""}>
                   <td className="num p-2" dir="ltr">{d}</td>
-                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : new Date(`${d}T00:00:00Z`).getUTCDay() === 5 ? "جمعة" : "بلا تسجيل"}</td>
+                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : weekend.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "راحة أسبوعية" : "بلا تسجيل"}</td>
                   <td className="num p-2">{timeAr(r?.check_in_at ?? null)}</td>
                   <td className="num p-2">{timeAr(r?.check_out_at ?? null)}</td>
                   <td className="num p-2">{r?.late_minutes ?? 0}</td>

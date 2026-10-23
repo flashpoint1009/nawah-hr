@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  CalendarClock, CalendarDays, Clock, Gavel, Plus, RefreshCw, RotateCcw, Save, ShieldCheck, Smartphone, Trash2, Wallet,
+  CalendarClock, CalendarDays, Clock, Gavel, Layers, Link2, Pencil, Plus, RefreshCw, RotateCcw, Save, ShieldCheck, Smartphone, Trash2, Wallet,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -17,6 +17,10 @@ import { StatutoryPanel } from "@/components/hr/settings/StatutoryPanel";
 import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
 import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
+import { PolicyLinksDialog } from "@/components/hr/settings/PolicyLinksDialog";
+import { useWorkPolicies, usePolicyFor } from "@/hooks/use-work-policies";
+import { effectivePolicy, pickWorkPolicyFields } from "@/lib/work-policy";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,28 +60,50 @@ function SettingsPage() {
   const hasPlans = subscription.has("pay_plans");
   const canEdit = !!me?.isHr;
   const qc = useQueryClient();
-  const [draft, setDraft] = useState<CompanyPolicy>(policy);
-  useEffect(() => setDraft(policy), [policy]);
+  const workPolicies = useWorkPolicies();
+  const [editing, setEditing] = useState<string>("company");
+  const editingRow = workPolicies.data?.find((w) => w.id === editing) ?? null;
+  const isNamed = !!editingRow;
+  const base = useMemo(() => (editingRow ? effectivePolicy(policy, editingRow) : policy), [editingRow, policy]);
+  const [draft, setDraft] = useState<CompanyPolicy>(base);
+  useEffect(() => setDraft(base), [base]);
   const set = <K extends keyof CompanyPolicy>(k: K, v: CompanyPolicy[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const errors = validatePolicy(draft);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(policy);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(base);
 
   const save = useMutation({
     mutationFn: async () => {
       if (errors.length) throw new Error(errors[0]);
+      if (editingRow) {
+        const fields = pickWorkPolicyFields(draft);
+        const { error } = await supabase.from("hr_work_policies").update({
+          ...fields, late_tiers: fields.late_tiers as unknown as Json,
+          default_shift_id: draft.default_shift_id === policy.default_shift_id && !editingRow.default_shift_id ? null : draft.default_shift_id,
+        }).eq("id", editingRow.id);
+        if (error) throw error;
+        return;
+      }
       const { error } = await supabase.from("payroll_settings").upsert({
         tenant_id: me!.profile!.tenant_id, ...draft, late_tiers: draft.late_tiers as unknown as Json,
         updated_by: me!.user.id, updated_at: new Date().toISOString(),
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("تم حفظ إعدادات الشركة"); qc.invalidateQueries({ queryKey: ["payroll_settings"] }); },
+    onSuccess: () => {
+      toast.success(editingRow ? `تم حفظ سياسة «${editingRow.name}»` : "تم حفظ إعدادات الشركة");
+      qc.invalidateQueries({ queryKey: [editingRow ? "hr_work_policies" : "payroll_settings"] });
+    },
     onError: (e) => toast.error(e.message),
   });
+  const switchTo = (id: string) => {
+    if (dirty && !confirm("في تعديلات ما اتحفظتش — تتجاهلها وتفتح سياسة تانية؟")) return;
+    setEditing(id);
+  };
 
   if (isLoading) return <div className="p-8 text-center text-muted-foreground">جارٍ التحميل…</div>;
   const active: Tab = tab === "salary" && !hasPayroll ? "attendance" : tab;
-  const props: TabProps = { draft, set, canEdit, hasPlans };
+  const props: TabProps = { draft, set, canEdit, hasPlans, isNamed };
+  const policyTab = active === "attendance" || active === "penalties" || active === "leave";
 
   return (
     <>
@@ -96,6 +122,11 @@ function SettingsPage() {
           <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>
         </TabsList>
 
+        {policyTab && (
+          <WorkPolicyBar editing={editing} onSwitch={switchTo} canEdit={canEdit} draft={draft} rows={workPolicies.data ?? []}
+            onCreated={(id) => setEditing(id)} onDeleted={() => setEditing("company")} />
+        )}
+
         {errors.length > 0 && (
           <Card className="mb-4 border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
             {errors.map((e) => <div key={e}>• {e}</div>)}
@@ -108,7 +139,8 @@ function SettingsPage() {
         <TabsContent value="leave" className="space-y-8"><LeaveTab {...props} /><HolidaysPanel /></TabsContent>
         {hasPayroll && (
           <TabsContent value="salary" className="space-y-8">
-            <SalaryTab {...props} />
+            {isNamed && <Card className="p-3 text-sm text-muted-foreground">دورة الرواتب وقيمة اليوم واحدة للشركة كلها — اللي تحت هي إعدادات الشركة.</Card>}
+            <SalaryTab {...props} draft={isNamed ? policy : draft} canEdit={canEdit && !isNamed} />
             {hasPlans && <PayPlansPanel />}
             <StatutoryPanel />
           </TabsContent>
@@ -120,7 +152,7 @@ function SettingsPage() {
       {canEdit && dirty && (
         <div className="fixed inset-x-0 bottom-16 z-40 flex justify-center px-4 md:bottom-6 md:pr-64">
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card">
-            <span className="text-sm font-medium">عندك تعديلات على قواعد الشركة لسه ما اتحفظتش</span>
+            <span className="text-sm font-medium">{editingRow ? `تعديلات على سياسة «${editingRow.name}» لسه ما اتحفظتش` : "عندك تعديلات على قواعد الشركة لسه ما اتحفظتش"}</span>
             <Button variant="outline" size="sm" onClick={() => setDraft(policy)}><RotateCcw className="h-4 w-4" /> تراجع</Button>
             <Button size="sm" disabled={errors.length > 0 || save.isPending} onClick={() => save.mutate()}>
               <Save className="h-4 w-4" /> {save.isPending ? "جارٍ الحفظ…" : "حفظ الإعدادات"}
@@ -137,6 +169,7 @@ type TabProps = {
   set: <K extends keyof CompanyPolicy>(k: K, v: CompanyPolicy[K]) => void;
   canEdit: boolean;
   hasPlans: boolean;
+  isNamed?: boolean;
 };
 
 function Section({ title, hint, children, className = "" }: { title: string; hint?: string; children: ReactNode; className?: string }) {
@@ -188,7 +221,7 @@ function ChoiceCards<T extends string>({ value, options, onChange, disabled }: {
 
 const selectCls = "h-9 rounded-md border bg-background px-3 text-sm disabled:opacity-60";
 
-function AttendanceTab({ draft, set, canEdit, policy, dirty }: TabProps & { policy: CompanyPolicy; dirty: boolean }) {
+function AttendanceTab({ draft, set, canEdit, policy, dirty, isNamed }: TabProps & { policy: CompanyPolicy; dirty: boolean }) {
   const shifts = useShifts();
   const { data: emps } = useEmployees();
   const toggleDay = (d: number) => set("weekend_days", draft.weekend_days.includes(d) ? draft.weekend_days.filter((x) => x !== d) : [...draft.weekend_days, d].sort());
@@ -252,7 +285,7 @@ function AttendanceTab({ draft, set, canEdit, policy, dirty }: TabProps & { poli
 
       <Section title="الوردية الافتراضية" hint="للموظفين اللي مش مربوطين بوردية — من غيرها مش هيتحسب لهم تأخير">
         <select className={selectCls} value={draft.default_shift_id ?? ""} disabled={!canEdit} onChange={(e) => set("default_shift_id", e.target.value || null)}>
-          <option value="">بدون وردية افتراضية</option>
+          <option value="">{isNamed ? "نفس الوردية الافتراضية للشركة" : "بدون وردية افتراضية"}</option>
           {(shifts.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)})</option>)}
         </select>
         <p className="mt-2 text-xs text-muted-foreground">{fmt(noShift)} موظف نشط من غير وردية خاصة.</p>
@@ -493,5 +526,102 @@ function MiniTable({ head, rows, empty }: { head: string[]; rows: string[][]; em
         <tbody className="divide-y">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="num px-3 py-2">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
+  );
+}
+
+type PolicyRow = { id: string; name: string };
+
+function WorkPolicyBar({ editing, onSwitch, canEdit, draft, rows, onCreated, onDeleted }: {
+  editing: string; onSwitch: (id: string) => void; canEdit: boolean; draft: CompanyPolicy; rows: PolicyRow[];
+  onCreated: (id: string) => void; onDeleted: () => void;
+}) {
+  const { data: me } = useMe();
+  const { data: emps } = useEmployees();
+  const { policyIdFor } = usePolicyFor();
+  const qc = useQueryClient();
+  const [nameDlg, setNameDlg] = useState<null | "new" | "rename">(null);
+  const [name, setName] = useState("");
+  const [linksOpen, setLinksOpen] = useState(false);
+  const current = rows.find((r) => r.id === editing) ?? null;
+  const active = (emps ?? []).filter((e) => e.is_active);
+  const countFor = (id: string | null) => active.filter((e) => policyIdFor(e) === id).length;
+
+  const saveName = useMutation({
+    mutationFn: async () => {
+      const n = name.trim();
+      if (n.length < 2) throw new Error("اكتب اسم السياسة (حرفين على الأقل)");
+      if (nameDlg === "rename" && current) {
+        const { error } = await supabase.from("hr_work_policies").update({ name: n }).eq("id", current.id);
+        if (error) throw error;
+        return current.id;
+      }
+      const fields = pickWorkPolicyFields(draft);
+      const { data, error } = await supabase.from("hr_work_policies").insert({
+        tenant_id: me!.profile!.tenant_id, name: n, ...fields, late_tiers: fields.late_tiers as unknown as Json, default_shift_id: null,
+      }).select("id").single();
+      if (error) throw error;
+      return data.id;
+    },
+    onSuccess: async (id) => {
+      const wasNew = nameDlg === "new";
+      setNameDlg(null);
+      await qc.invalidateQueries({ queryKey: ["hr_work_policies"] });
+      if (wasNew) { onCreated(id); toast.success("اتعملت السياسة — عدّل قواعدها واحفظ، وبعدين اربطها"); }
+      else toast.success("اتغيّر الاسم");
+    },
+    onError: (e) => toast.error(e.message.includes("duplicate") ? "في سياسة بنفس الاسم" : e.message),
+  });
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("hr_work_policies").delete().eq("id", current!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("اتمسحت السياسة ورجع موظفيها للسياسة العامة");
+      onDeleted();
+      ["hr_work_policies", "hr_departments", "hr_sites", "employees"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <Card className="mb-4 flex flex-wrap items-center gap-3 border-primary/30 bg-primary/5 p-3">
+      <Layers className="h-5 w-5 text-primary" />
+      <span className="text-sm font-medium">السياسة اللي بتعدّلها:</span>
+      <select className={`${selectCls} min-w-52`} value={editing} onChange={(e) => onSwitch(e.target.value)} aria-label="اختيار سياسة العمل">
+        <option value="company">السياسة العامة للشركة ({fmt(countFor(null))} موظف)</option>
+        {rows.map((r) => <option key={r.id} value={r.id}>{r.name} ({fmt(countFor(r.id))} موظف)</option>)}
+      </select>
+      {canEdit && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => { setName(""); setNameDlg("new"); }}><Plus className="h-4 w-4" /> سياسة جديدة</Button>
+          {current && (
+            <>
+              <Button size="sm" onClick={() => setLinksOpen(true)}><Link2 className="h-4 w-4" /> ربط بإدارات وفروع وموظفين</Button>
+              <Button size="sm" variant="ghost" aria-label="تغيير الاسم" onClick={() => { setName(current.name); setNameDlg("rename"); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" aria-label="حذف السياسة" onClick={() => confirm(`حذف سياسة «${current.name}»؟ موظفيها هيرجعوا للسياسة العامة.`) && remove.mutate()}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      <p className="w-full text-xs text-muted-foreground">
+        {current
+          ? "التعديلات في تبويبات الحضور والجزاءات والإجازات بتخص السياسة دي بس. الإدارات والفروع والموظفين اللي مش مربوطين بسياسة بياخدوا السياسة العامة."
+          : "دي القواعد العامة لكل الشركة. لو إدارة أو فرع ليهم قواعد مختلفة (زي أيام راحة غير)، اعمل لهم سياسة جديدة واربطها بيهم."}
+      </p>
+
+      <Dialog open={!!nameDlg} onOpenChange={(o) => !o && setNameDlg(null)}>
+        <DialogContent dir="rtl" className="max-w-md">
+          <DialogHeader><DialogTitle>{nameDlg === "new" ? "سياسة عمل جديدة" : "تغيير اسم السياسة"}</DialogTitle></DialogHeader>
+          <Label className="text-sm">اسم السياسة</Label>
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: سياسة الإدارة — جمعة وسبت" />
+          {nameDlg === "new" && <p className="text-xs text-muted-foreground">هتبدأ بنسخة من القواعد المعروضة دلوقتي، وبعدها تعدّل اللي يختلف.</p>}
+          <Button disabled={saveName.isPending} onClick={() => saveName.mutate()}>{nameDlg === "new" ? "إنشاء" : "حفظ"}</Button>
+        </DialogContent>
+      </Dialog>
+      {linksOpen && current && <PolicyLinksDialog policy={current} onClose={() => setLinksOpen(false)} />}
+    </Card>
   );
 }

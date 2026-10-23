@@ -499,6 +499,7 @@ export type Database = {
           name: string
           parent_id: string | null
           tenant_id: string
+          work_policy_id: string | null
         }
         Insert: {
           code?: string | null
@@ -508,6 +509,7 @@ export type Database = {
           name: string
           parent_id?: string | null
           tenant_id: string
+          work_policy_id?: string | null
         }
         Update: {
           code?: string | null
@@ -517,6 +519,7 @@ export type Database = {
           name?: string
           parent_id?: string | null
           tenant_id?: string
+          work_policy_id?: string | null
         }
         Relationships: [
           {
@@ -531,6 +534,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_departments_work_policy_id_fkey"
+            columns: ["work_policy_id"]
+            isOneToOne: false
+            referencedRelation: "hr_work_policies"
             referencedColumns: ["id"]
           },
         ]
@@ -1231,6 +1241,7 @@ export type Database = {
           name: string
           radius_meters: number
           tenant_id: string
+          work_policy_id: string | null
         }
         Insert: {
           code: string
@@ -1242,6 +1253,7 @@ export type Database = {
           name: string
           radius_meters?: number
           tenant_id: string
+          work_policy_id?: string | null
         }
         Update: {
           code?: string
@@ -1253,10 +1265,117 @@ export type Database = {
           name?: string
           radius_meters?: number
           tenant_id?: string
+          work_policy_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "hr_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_sites_work_policy_id_fkey"
+            columns: ["work_policy_id"]
+            isOneToOne: false
+            referencedRelation: "hr_work_policies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_work_policies: {
+        Row: {
+          annual_borrow_limit: number
+          annual_eligibility_months: number
+          annual_max_days_per_request: number
+          annual_min_days_per_request: number
+          annual_monthly_accrual: number
+          annual_monthly_limit: number
+          annual_notice_days: number
+          casual_auto_approve: boolean
+          casual_max_consecutive: number
+          casual_max_per_year: number
+          created_at: string
+          default_shift_id: string | null
+          early_leave_mode: string
+          forgotten_punch_penalty_days: number
+          free_forgotten_punches: number
+          id: string
+          late_deduction_method: string
+          late_grace_mode: string
+          late_monthly_grace_minutes: number
+          late_tiers: Json
+          name: string
+          tenant_id: string
+          unrecorded_day_unpaid: boolean
+          updated_at: string
+          weekend_days: number[]
+        }
+        Insert: {
+          annual_borrow_limit?: number
+          annual_eligibility_months?: number
+          annual_max_days_per_request?: number
+          annual_min_days_per_request?: number
+          annual_monthly_accrual?: number
+          annual_monthly_limit?: number
+          annual_notice_days?: number
+          casual_auto_approve?: boolean
+          casual_max_consecutive?: number
+          casual_max_per_year?: number
+          created_at?: string
+          default_shift_id?: string | null
+          early_leave_mode?: string
+          forgotten_punch_penalty_days?: number
+          free_forgotten_punches?: number
+          id?: string
+          late_deduction_method?: string
+          late_grace_mode?: string
+          late_monthly_grace_minutes?: number
+          late_tiers?: Json
+          name: string
+          tenant_id: string
+          unrecorded_day_unpaid?: boolean
+          updated_at?: string
+          weekend_days?: number[]
+        }
+        Update: {
+          annual_borrow_limit?: number
+          annual_eligibility_months?: number
+          annual_max_days_per_request?: number
+          annual_min_days_per_request?: number
+          annual_monthly_accrual?: number
+          annual_monthly_limit?: number
+          annual_notice_days?: number
+          casual_auto_approve?: boolean
+          casual_max_consecutive?: number
+          casual_max_per_year?: number
+          created_at?: string
+          default_shift_id?: string | null
+          early_leave_mode?: string
+          forgotten_punch_penalty_days?: number
+          free_forgotten_punches?: number
+          id?: string
+          late_deduction_method?: string
+          late_grace_mode?: string
+          late_monthly_grace_minutes?: number
+          late_tiers?: Json
+          name?: string
+          tenant_id?: string
+          unrecorded_day_unpaid?: boolean
+          updated_at?: string
+          weekend_days?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_work_policies_default_shift_id_fkey"
+            columns: ["default_shift_id"]
+            isOneToOne: false
+            referencedRelation: "hr_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_work_policies_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -1593,6 +1712,7 @@ export type Database = {
           site_id: string | null
           social_status: string | null
           tenant_id: string
+          work_policy_id: string | null
         }
         Insert: {
           bank_account?: string | null
@@ -1624,6 +1744,7 @@ export type Database = {
           site_id?: string | null
           social_status?: string | null
           tenant_id: string
+          work_policy_id?: string | null
         }
         Update: {
           bank_account?: string | null
@@ -1655,6 +1776,7 @@ export type Database = {
           site_id?: string | null
           social_status?: string | null
           tenant_id?: string
+          work_policy_id?: string | null
         }
         Relationships: [
           {
@@ -1704,6 +1826,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_work_policy_id_fkey"
+            columns: ["work_policy_id"]
+            isOneToOne: false
+            referencedRelation: "hr_work_policies"
             referencedColumns: ["id"]
           },
         ]
@@ -1959,6 +2088,7 @@ export type Database = {
           site_id: string | null
           social_status: string | null
           tenant_id: string | null
+          work_policy_id: string | null
         }
         Insert: {
           bank_account?: never
@@ -1990,6 +2120,7 @@ export type Database = {
           site_id?: string | null
           social_status?: string | null
           tenant_id?: string | null
+          work_policy_id?: string | null
         }
         Update: {
           bank_account?: never
@@ -2021,6 +2152,7 @@ export type Database = {
           site_id?: string | null
           social_status?: string | null
           tenant_id?: string | null
+          work_policy_id?: string | null
         }
         Relationships: [
           {
@@ -2072,6 +2204,13 @@ export type Database = {
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "profiles_work_policy_id_fkey"
+            columns: ["work_policy_id"]
+            isOneToOne: false
+            referencedRelation: "hr_work_policies"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -2083,6 +2222,44 @@ export type Database = {
       }
       current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
+      effective_settings: {
+        Args: { _tenant: string; _user: string }
+        Returns: {
+          annual_borrow_limit: number
+          annual_eligibility_months: number
+          annual_max_days_per_request: number
+          annual_min_days_per_request: number
+          annual_monthly_accrual: number
+          annual_monthly_limit: number
+          annual_notice_days: number
+          casual_auto_approve: boolean
+          casual_max_consecutive: number
+          casual_max_per_year: number
+          cycle_start_day: number
+          default_shift_id: string | null
+          early_leave_mode: string
+          forgotten_punch_penalty_days: number
+          free_forgotten_punches: number
+          late_deduction_method: string
+          late_grace_mode: string
+          late_monthly_grace_minutes: number
+          late_tiers: Json
+          salary_day_divisor: number
+          tenant_id: string
+          unrecorded_day_unpaid: boolean
+          updated_at: string
+          updated_by: string | null
+          weekend_days: number[]
+          work_hours_per_day: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payroll_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      employee_work_policy_id: { Args: { _user: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
