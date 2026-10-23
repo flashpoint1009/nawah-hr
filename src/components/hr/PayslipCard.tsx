@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
-import { CalendarCheck, CalendarX, Clock, Plane, Timer, Briefcase } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarX, Clock, Plane, Timer, Briefcase } from "lucide-react";
 import logo from "@/assets/nawah-logo.png";
 import { SecretPayField } from "@/components/hr/PayLock";
 import { DED_COLS, sheetRow, type SheetEntry } from "@/lib/payroll-sheet";
+import { cairoToday, rangeDays } from "@/lib/date-range";
+import { daysLeftInCycle } from "@/lib/payroll-cycle";
 
 export type SlipEntry = SheetEntry & {
   paid_days?: number | string | null;
   overtime_minutes?: number | null;
+  created_at?: string | null;
 };
 export type SlipEmployee = {
   full_name?: string | null; employee_code?: string | null; job_title?: string | null;
