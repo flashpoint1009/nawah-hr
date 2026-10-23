@@ -348,7 +348,7 @@ export function parseOrderRows(
     const v: Record<string, unknown> = {};
     for (const [h, f] of Object.entries(map)) v[f] = raw[h];
     if (Object.values(v).every((x) => text(x) === "")) return;
-    const fail = (message: string) => errors.push({ row, message });
+    const fail = (message: string): void => { errors.push({ row, message }); };
     const name = text(v["customer_name"]);
     if (!name) return fail("اسم العميل فارغ");
     const phone = normalizePhone(v["phone"]);
