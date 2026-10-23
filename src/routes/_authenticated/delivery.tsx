@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { FileSpreadsheet, Map, PackageCheck, Plus, Scale, ShieldCheck } from "lucide-react";
+import { FileSpreadsheet, Map as MapIcon, PackageCheck, Plus, Scale, ShieldCheck } from "lucide-react";
 import { pageHead } from "@/lib/page-head";
 import { PageHeader } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,7 @@ function DeliveryPage() {
       <Tabs value={tab} onValueChange={(v) => navigate({ search: { tab: v as Tab }, replace: true })} dir="rtl">
         <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
           <TabsTrigger value="orders" className="gap-2"><PackageCheck className="h-4 w-4" /> الطلبات</TabsTrigger>
-          <TabsTrigger value="map" className="gap-2"><Map className="h-4 w-4" /> الخريطة الحية</TabsTrigger>
+          <TabsTrigger value="map" className="gap-2"><MapIcon className="h-4 w-4" /> الخريطة الحية</TabsTrigger>
           <TabsTrigger value="settlements" className="gap-2"><Scale className="h-4 w-4" /> التسويات والمديونية</TabsTrigger>
         </TabsList>
         <TabsContent value="orders"><OrdersBoard orders={list} couriers={courierList} loading={orders.isLoading} onOpen={(o) => setOpenId(o.id)} /></TabsContent>
