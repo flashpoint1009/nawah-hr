@@ -76,7 +76,10 @@ export function computePayrollEntry(i: PayrollInput) {
   const bonuses = r2(Math.max(0, i.planEarnings ?? 0));
   const otherDed = r2(Math.max(0, i.planDeductions ?? 0));
   const medical = r2(Math.max(0, i.medicalInsurance ?? 0));
-  const taxableMonthly = Math.max(0, i.baseSalary + bonuses + overtime - absence - penalties - late);
+  // Tax is on the basic actually earned: absence/penalty/late deductions are split between basic and
+  // non-taxable in proportion to gross, and only the basic's share reduces the taxable amount.
+  const baseShare = gross > 0 ? i.baseSalary / gross : 1;
+  const taxableMonthly = Math.max(0, i.baseSalary + bonuses + overtime - (absence + penalties + late) * baseShare);
   const tax = p.income_tax_enabled ? calculateMonthlyIncomeTax(taxableMonthly * 12, insEmp * 12) : 0;
   // Martyrs and emergency funds are not deducted (company decision); columns stay 0.
   const martyrs = 0;
