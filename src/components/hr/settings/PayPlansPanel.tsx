@@ -11,8 +11,13 @@ import { useMe } from "@/hooks/use-me";
 import { useEmployees, usePayPlans } from "@/hooks/use-hr-data";
 import { PlanMembersDialog } from "./PlanMembersDialog";
 import { PageHeader, Card } from "@/components/hr/AppShell";
+import { Switch } from "@/components/ui/switch";
+import { useCompanyPolicy } from "@/hooks/use-company-policy";
+import { AttendanceTab, LeaveTab, PenaltiesTab } from "./PolicyTabs";
+import { LATE_GRACE_MODE_LABELS, WEEKDAY_LABELS, type CompanyPolicy } from "@/lib/company-policy";
+import { PLAN_RULE_GROUPS, planOverrides, type PlanRuleGroup } from "@/lib/plan-policy";
 import {
-  draftToItemRows, draftToPlanRow, emptyDraft, planToDraft, previewPayslip, validateStep, WIZARD_STEPS,
+  draftToItemRows, draftToPlanRow, emptyDraft, planToDraft, previewPayslip, RULE_STEPS, validateStep, WIZARD_STEPS,
   type WizardDraft,
 } from "@/lib/pay-plan-wizard";
 import type { PayPlanItem } from "@/lib/pay-plan-rules";
@@ -22,6 +27,7 @@ const fmt = (n: number) => n.toLocaleString("ar-EG", { maximumFractionDigits: 2 
 
 export function PayPlansPanel() {
   const { data: me } = useMe();
+  const { policy: company } = useCompanyPolicy();
   const plans = usePayPlans();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -39,7 +45,7 @@ export function PayPlansPanel() {
 
   const openWizard = () => {
     const nextNo = (plans.data ?? []).reduce((m, p) => Math.max(m, Number(p.plan_no) || 0), 0) + 1;
-    setDraft(emptyDraft(nextNo));
+    setDraft(emptyDraft(nextNo, company));
     setEditingId(null);
     setStep(0);
     setOpen(true);
@@ -47,7 +53,7 @@ export function PayPlansPanel() {
   const openEdit = async (plan: NonNullable<typeof plans.data>[number]) => {
     const { data, error } = await supabase.from("hr_pay_plan_items").select("kind,label,amount,is_percent").eq("plan_id", plan.id);
     if (error) { toast.error(error.message); return; }
-    setDraft(planToDraft(plan, (data ?? []) as PayPlanItem[]));
+    setDraft(planToDraft(plan, (data ?? []) as PayPlanItem[], company));
     setEditingId(plan.id);
     setStep(0);
     setOpen(true);
@@ -112,7 +118,7 @@ export function PayPlansPanel() {
         }
       />
       <Dialog open={open} onOpenChange={setOpen}>
-              <DialogContent dir="rtl" className="max-w-4xl">
+              <DialogContent dir="rtl" className="max-h-[92vh] max-w-5xl overflow-y-auto">
                 <DialogHeader><DialogTitle>{editingId ? `تعديل خطة ${draft.plan_no} — ${draft.name}` : "خطة أجور جديدة"} — {WIZARD_STEPS[step]}</DialogTitle></DialogHeader>
 
                 {/* Stepper */}
@@ -130,7 +136,7 @@ export function PayPlansPanel() {
                   ))}
                 </ol>
 
-                <div className="grid gap-6 md:grid-cols-[1fr_280px]">
+                <div className={`grid gap-6 ${step in RULE_STEPS ? "" : "md:grid-cols-[1fr_280px]"}`}>
                   {/* Step body */}
                   <div className="min-h-[320px] space-y-4">
                     {step === 0 && (
@@ -231,7 +237,7 @@ export function PayPlansPanel() {
                           تفعيل خصم التأخير
                         </label>
                         <p className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
-                          السماح (يومي أو شهري) وطريقة خصم التأخير وشرائحه بتتحدد مرة واحدة للشركة كلها من تبويب «الحضور والتأخير» و«الجزاءات» في إعدادات الشركة. الخطة بتحدد بس هل يتخصم التأخير ومعامله.
+                          السماح (يومي أو شهري) وطريقة خصم التأخير وشرائحه بتيجي من إعدادات الشركة، إلا لو حددت للخطة قواعد خاصة في خطوتي «الحضور والراحة» و«الجزاءات».
                         </p>
                       </>
                     )}
@@ -256,6 +262,10 @@ export function PayPlansPanel() {
                       </>
                     )}
 
+                    {step in RULE_STEPS && (
+                      <RuleStep group={RULE_STEPS[step as keyof typeof RULE_STEPS]} draft={draft} setDraft={setDraft} company={company} />
+                    )}
+
                     {errors.length > 0 && (
                       <ul className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
                         {errors.map((e) => <li key={e}>• {e}</li>)}
@@ -264,7 +274,7 @@ export function PayPlansPanel() {
                   </div>
 
                   {/* Live preview */}
-                  <Card className="h-fit space-y-3 p-4">
+                  <Card className={`h-fit space-y-3 p-4 ${step in RULE_STEPS ? "hidden" : ""}`}>
                     <div className="text-sm font-semibold">معاينة لحظية</div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <NumField label="الراتب الأساسي" value={sample.baseSalary} onChange={(v) => setSample({ ...sample, baseSalary: Number(v) || 0 })} />
@@ -325,6 +335,7 @@ export function PayPlansPanel() {
               <th className="px-4 py-3 text-start font-medium">الإضافي</th>
               <th className="px-4 py-3 text-start font-medium">خصم التأخير</th>
               <th className="px-4 py-3 text-start font-medium">اللائحة القانونية</th>
+              <th className="px-4 py-3 text-start font-medium">قواعد خاصة</th>
               <th className="px-4 py-3 text-start font-medium">الموظفون</th>
               {me?.isHr && <th className="w-32" />}
             </tr>
@@ -341,6 +352,7 @@ export function PayPlansPanel() {
                   {[p.social_insurance_enabled && "تأمينات", p.income_tax_enabled && "ضريبة",
                     p.medical_insurance_enabled && `طبي ${p.medical_insurance_is_percent ? `${p.medical_insurance_amount}%` : `${fmt(Number(p.medical_insurance_amount))} ج.م`}`].filter(Boolean).join(" · ") || "—"}
                 </td>
+                <td className="px-4 py-3 text-xs">{ruleSummary(p)}</td>
                 <td className="px-4 py-3">
                   <button type="button" onClick={() => setMembersOf(p)} className="num inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary hover:bg-secondary/70">
                     <Users className="h-3.5 w-3.5" /> {fmt(memberCount.get(p.id) ?? 0)}
@@ -363,7 +375,7 @@ export function PayPlansPanel() {
               </tr>
             ))}
             {plans.data?.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">لا توجد خطط بعد — ابدأ بمعالج خطة جديدة.</td></tr>
+              <tr><td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">لا توجد خطط بعد — ابدأ بمعالج خطة جديدة.</td></tr>
             )}
           </tbody>
         </table>
@@ -435,6 +447,49 @@ function ItemEditor({
         </div>
       ))}
       <p className="text-xs text-muted-foreground">هذه البنود تظهر في المعاينة اللحظية وتُستخدم كمرجع عند ترحيل المسير.</p>
+    </div>
+  );
+}
+
+const GROUP_LABELS: Record<PlanRuleGroup, string> = { attendance: "الحضور والراحة", penalties: "الجزاءات", leave: "الإجازات" };
+const days = (d: number[]) => (d.length ? d.map((x) => WEEKDAY_LABELS[x]).join(" و") : "مفيش");
+
+function ruleSummary(p: Record<string, unknown>) {
+  const o = planOverrides(p);
+  const on = (Object.keys(o) as PlanRuleGroup[]).filter((g) => o[g]);
+  if (!on.length) return <span className="text-muted-foreground">زي الشركة</span>;
+  const weekend = Array.isArray(p["weekend_days"]) ? `راحة: ${days(p["weekend_days"] as number[])}` : null;
+  return <span>{[weekend, ...on.filter((g) => g !== "attendance" || !weekend).map((g) => GROUP_LABELS[g])].filter(Boolean).join(" · ")}</span>;
+}
+
+/** A plan rule group: follow the company settings, or set the plan's own rules with the same controls as the settings screen. */
+function RuleStep({ group, draft, setDraft, company }: {
+  group: PlanRuleGroup; draft: WizardDraft; setDraft: (f: (d: WizardDraft) => WizardDraft) => void; company: CompanyPolicy;
+}) {
+  const on = draft.overrides[group];
+  const setRule = <K extends keyof CompanyPolicy>(k: K, v: CompanyPolicy[K]) => setDraft((d) => ({ ...d, rules: { ...d.rules, [k]: v } }));
+  const toggle = (v: boolean) => setDraft((d) => {
+    const reset = Object.fromEntries(PLAN_RULE_GROUPS[group].map((k) => [k, k === "default_shift_id" ? null : company[k]]));
+    return { ...d, overrides: { ...d.overrides, [group]: v }, rules: v ? d.rules : { ...d.rules, ...reset } };
+  });
+  const summary: Record<PlanRuleGroup, string> = {
+    attendance: `أيام الراحة: ${days(company.weekend_days)} · سماح التأخير: ${LATE_GRACE_MODE_LABELS[company.late_grace_mode].title}`,
+    penalties: `خصم التأخير ${company.late_deduction_method === "tiers" ? "بالشرائح" : "بالدقيقة"} · نسيان البصمة: ${company.free_forgotten_punches} مرات من غير جزاء`,
+    leave: `الاعتيادية ${company.annual_monthly_accrual} يوم/شهر بعد ${company.annual_eligibility_months} شهور · العارضة ${company.casual_max_per_year} أيام/سنة`,
+  };
+  const props = { draft: draft.rules, set: setRule, canEdit: true, hasPlans: true, scope: "plan" as const };
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 p-3">
+        <div>
+          <div className="text-sm font-semibold">{on ? `${GROUP_LABELS[group]}: قواعد خاصة بالخطة دي` : `${GROUP_LABELS[group]}: نفس قواعد الشركة`}</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">{on ? "موظفين الخطة بس هيمشوا على القواعد اللي تحت" : summary[group]}</div>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-medium">
+          قواعد خاصة <Switch checked={on} onCheckedChange={toggle} aria-label={`قواعد ${GROUP_LABELS[group]} خاصة بالخطة`} />
+        </label>
+      </div>
+      {on && (group === "attendance" ? <AttendanceTab {...props} /> : group === "penalties" ? <PenaltiesTab {...props} /> : <LeaveTab {...props} />)}
     </div>
   );
 }
