@@ -18,7 +18,8 @@ export const EGYPT_FIXED_HOLIDAYS: EgyptHoliday[] = [
  * Islamic (Hijri) holidays observed in Egypt, per Gregorian year.
  * Dates are the officially announced/expected dates; Egypt confirms exact
  * dates by moon sighting, so HR can adjust a row after import if needed.
- * shiftToThursday applies to all of them (they are national holidays).
+ * Religious days are never moved to Thursday: Eid days are consecutive and the
+ * announced dates are already the actual days off.
  */
 export const EGYPT_HIJRI_HOLIDAYS: Record<number, Array<{ date: string; name: string }>> = {
   2025: [
@@ -117,7 +118,7 @@ export function egyptHolidaysFor(year: number) {
   });
 
   const hijri = (EGYPT_HIJRI_HOLIDAYS[year] ?? []).map((h) => {
-    const actual = actualHolidayDate(h.date, true);
+    const actual = h.date;
     return {
       official: h.date,
       holiday_date: actual,

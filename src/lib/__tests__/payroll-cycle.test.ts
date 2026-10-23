@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendancePaidDays, payrollCycle, payrollMonthOf } from "../payroll-cycle";
+import { attendancePaidDays, payrollCycle, payrollMonthOf, withoutHolidays } from "../payroll-cycle";
 import { computePayrollEntry } from "../payroll-engine";
 
 describe("payroll cycle 25 → 24", () => {
@@ -57,5 +57,30 @@ describe("attendance-based paid days", () => {
       lateMinutes: 0, overtimeMinutes: 0, advanceDue: 0, unpaidDays: 3, plan: { attendance_exempt: true },
     });
     expect(e.absence_deductions).toBe(0);
+  });
+});
+
+describe("approved official holidays are never deducted", () => {
+  const cycle = { from: "2026-10-05", to: "2026-10-08" }; // Mon..Thu, no Friday
+  it("a holiday marked absent or not recorded is a paid day, not absence or unpaid", () => {
+    const r = attendancePaidDays({
+      cycle, today: "2026-10-31", holidays: ["2026-10-06", "2026-10-08"],
+      rows: [{ date: "2026-10-05", status: "present" }, { date: "2026-10-06", status: "absent" }, { date: "2026-10-07", status: "present" }],
+      approvedLeave: [],
+    });
+    expect(r).toMatchObject({ paidDays: 4, holidayDays: 2, absentDays: 0, unrecordedDays: 0 });
+  });
+  it("working on a holiday still counts as a worked day", () => {
+    const r = attendancePaidDays({ cycle, today: "2026-10-31", holidays: ["2026-10-06"], rows: [{ date: "2026-10-06", status: "late" }], approvedLeave: [] });
+    expect(r.workedDays).toBe(1);
+    expect(r.holidayDays).toBe(0);
+  });
+  it("lateness and forgotten punches on a holiday are dropped before charging", () => {
+    const rows = [{ date: "2026-10-06", late_minutes: 30 }, { date: "2026-10-07", late_minutes: 10 }];
+    expect(withoutHolidays(rows, ["2026-10-06"])).toEqual([{ date: "2026-10-07", late_minutes: 10 }]);
+  });
+  it("unapproved holidays are not paid: the day stays unrecorded", () => {
+    const r = attendancePaidDays({ cycle: { from: "2026-10-06", to: "2026-10-06" }, today: "2026-10-31", holidays: [], rows: [], approvedLeave: [] });
+    expect(r.unrecordedDays).toBe(1);
   });
 });

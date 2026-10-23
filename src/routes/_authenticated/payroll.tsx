@@ -20,8 +20,7 @@ import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
 import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
-import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
-import { egyptHolidaysFor } from "@/lib/egypt-holidays";
+import { attendancePaidDays, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
 import { employeeRowFilter } from "@/lib/report-filters";
 import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
 import { rangeDays, type DateRange } from "@/lib/date-range";
@@ -113,16 +112,19 @@ function Payroll() {
         if (error) throw error;
         id = data.id;
       }
-      const [att, lv, fp, inst, adv, cover, planItems] = await Promise.all([
+      const [att, lv, fp, inst, adv, cover, planItems, hol] = await Promise.all([
         fetchAll((f, t) => supabase.from("hr_attendance").select("id,user_id,date,status,late_minutes,overtime_minutes,early_leave_minutes").gte("date", start).lte("date", end).order("id").range(f, t)),
         supabase.from("hr_leave_requests").select("user_id,unpaid_days").eq("status", "approved").gte("start_date", start).lte("start_date", end),
-        supabase.from("hr_forgotten_punches").select("user_id,penalty_days").gte("date", start).lte("date", end),
+        supabase.from("hr_forgotten_punches").select("user_id,date,penalty_days").gte("date", start).lte("date", end),
         supabase.from("hr_advance_installments").select("advance_id,amount,status").eq("due_month", dueMonth).eq("status", "pending"),
         supabase.from("hr_advances").select("id,user_id,status").in("status", ["approved", "disbursed"]),
         supabase.from("hr_leave_requests").select("user_id,start_date,end_date").eq("status", "approved").lte("start_date", end).gte("end_date", start),
         supabase.from("hr_pay_plan_items").select("plan_id,kind,label,amount,is_percent"),
+        supabase.from("hr_official_holidays").select("holiday_date").gte("holiday_date", start).lte("holiday_date", end),
       ]);
-      const holidays = [...new Set([start.slice(0, 4), end.slice(0, 4)])].flatMap((y) => egyptHolidaysFor(Number(y)).map((h) => h.holiday_date));
+      if (hol.error) throw hol.error;
+      // Rule: only company-approved official holidays count, and they are never deducted.
+      const holidays = (hol.data ?? []).map((h) => h.holiday_date);
       const today = todayCairo();
       const total = <T,>(rows: T[] | null, pick: (r: T) => number, match: (r: T) => boolean) => (rows ?? []).filter(match).reduce((s, r) => s + pick(r), 0);
 
@@ -137,17 +139,18 @@ function Payroll() {
           approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
         });
         const unpaid = byAttendance ? (pol.unrecorded_day_unpaid ? days.unrecordedDays : 0) + days.beforeHireDays : 0;
-        const lateMinutes = a.reduce((s, r) => s + r.late_minutes, 0);
-        const earlyMinutes = a.reduce((s, r) => s + (r.early_leave_minutes ?? 0), 0);
+        const charged = withoutHolidays(a, holidays);
+        const lateMinutes = charged.reduce((s, r) => s + r.late_minutes, 0);
+        const earlyMinutes = charged.reduce((s, r) => s + (r.early_leave_minutes ?? 0), 0);
         const overtimeMinutes = a.reduce((s, r) => s + r.overtime_minutes, 0);
         const c = computePayrollEntry({
           baseSalary: Number(e.base_salary), nonTaxableSalary: Number(e.non_taxable_salary), insuranceWage: Number(e.insurance_wage),
           absentDays: days.absentDays, unpaidDays: unpaid,
           daysPerMonth: policy.salary_day_divisor, hoursPerDay: policy.work_hours_per_day,
           unpaidLeaveDays: total(lv.data, (r) => Number(r.unpaid_days), (r) => r.user_id === e.id),
-          penaltyDays: total(fp.data, (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
+          penaltyDays: total(withoutHolidays(fp.data ?? [], holidays), (r) => Number(r.penalty_days), (r) => r.user_id === e.id),
           lateMinutes: lateMinutes + earlyMinutes, overtimeMinutes,
-          lateCharge: chargeableLateness(a, pol),
+          lateCharge: chargeableLateness(charged, pol),
           ...(() => {
             const t = planItemTotals((planItems.data ?? []).filter((x) => plan && x.plan_id === plan.id) as PayPlanItem[], Number(e.base_salary));
             return { planEarnings: t.earnings, planDeductions: t.deductions };
