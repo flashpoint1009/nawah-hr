@@ -78,7 +78,9 @@
 - [x] Lateness grace per company: from the first minute / daily shift grace / monthly pool (e.g. 120 then every minute) / both; early leave with lateness, separate or ignored; per-minute or tiered deduction; default shift
 - [x] Fingerprint days get lateness automatically; recompute button for a period (manual edits and locked periods kept); old imports no longer flood alerts
 - [x] Annual leave request rules per company: min/max days per request (e.g. one day only), advance notice; casual auto-approve on/off
-- [ ] Verify saving settings and recompute signed in as HR — waiting on a signed-in preview session
+- [x] Verified signed in: saving settings, reload, recompute
+- [x] Pay plans: edit a saved plan any number of times (lines saved too); link employees one by one, by department (with sub-departments) or by branch from inside the plan; remove from plan
+- [x] Medical insurance per plan (fixed or % of basic) and plan allowances/deductions now reach the payroll sheet and payslip
 
 ## Open questions
 - [x] Compare three brand directions: user chose direction 2 (connected N, navy/teal/coral), with prominent Arabic name.
