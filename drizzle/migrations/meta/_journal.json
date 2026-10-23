@@ -211,6 +211,13 @@
       "when": 1792746308173,
       "tag": "0029_move_work_rules_into_pay_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792748831261,
+      "tag": "0030_delivery_roles",
+      "breakpoints": true
     }
   ]
 }
