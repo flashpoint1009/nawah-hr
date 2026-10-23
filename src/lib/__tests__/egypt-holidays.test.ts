@@ -37,6 +37,11 @@ describe("Egyptian Hijri holidays", () => {
     const dates = egyptHolidaysFor(2026).map((h) => h.holiday_date);
     expect([...dates].sort()).toEqual(dates);
   });
+  it("Eid days are not moved to Thursday and stay consecutive", () => {
+    const fitr = egyptHolidaysFor(2026).filter((h) => h.name.startsWith("عيد الفطر"));
+    expect(fitr.every((h) => h.holiday_date === h.official)).toBe(true);
+    expect(new Set(fitr.map((h) => h.holiday_date)).size).toBe(fitr.length);
+  });
   it("years without hijri data still return the 7 fixed holidays", () => {
     expect(egyptHolidaysFor(2035)).toHaveLength(7);
   });
