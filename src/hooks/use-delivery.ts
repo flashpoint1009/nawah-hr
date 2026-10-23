@@ -221,7 +221,8 @@ export function useCourierTracking(uid: string | undefined) {
         const now = Date.now();
         if (shouldSendPing(last.current, here, now) && navigator.onLine) {
           last.current = { ...here, at: now };
-          void supabase.from("dl_location_pings").insert({ latitude: here.lat, longitude: here.lng, accuracy: Math.round(p.coords.accuracy) });
+          // Query builders are lazy: .then() is what actually sends the request.
+          supabase.from("dl_location_pings").insert({ latitude: here.lat, longitude: here.lng, accuracy: Math.round(p.coords.accuracy) }).then(({ error }) => { if (error) last.current = null; });
         }
       },
       (err) => setState(err.code === err.PERMISSION_DENIED ? "denied" : "starting"),
