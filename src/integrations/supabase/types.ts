@@ -1592,6 +1592,36 @@ export type Database = {
           },
         ]
       }
+      hr_saved_reports: {
+        Row: {
+          config: Json
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          report_type: string
+          tenant_id: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          name: string
+          report_type: string
+          tenant_id?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          report_type?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       hr_shifts: {
         Row: {
           created_at: string
