@@ -183,6 +183,13 @@
       "when": 1792743868939,
       "tag": "0025_fix_attendance_lateness_minutes",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792744894726,
+      "tag": "0026_lateness_skip_employees_without_shift",
+      "breakpoints": true
     }
   ]
 }
