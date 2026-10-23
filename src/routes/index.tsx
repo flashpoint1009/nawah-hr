@@ -15,7 +15,12 @@ export const Route = createFileRoute("/")({
     { property: "og:title", content: "نواة — قلب شركتك ينبض في نواة" },
     { property: "og:description", content: "موظفوك، حضورك، ورواتبك في مساحة عمل واحدة. اكتشف نواة واطلب ديمو لشركتك." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-  ] }), component: Index,
+    { property: "og:url", content: "https://nawah.storhup.com/" },
+    { property: "og:image", content: "https://nawah.storhup.com/og-image.jpg" },
+    { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: "نواة — قلب شركتك ينبض في نواة" },
+    { name: "twitter:image", content: "https://nawah.storhup.com/og-image.jpg" },
+  ], links: [{ rel: "canonical", href: "https://nawah.storhup.com/" }] }), component: Index,
 });
 const modules = [
   { icon: Fingerprint, title: "حضور واضح. ورديات منظمة.", text: "تابع الحضور والانصراف، واستورد سجلات البصمة، وراجع التأخير والورديات من مكان واحد.", tag: "الحضور والورديات", points: ["استيراد البصمة من Excel", "تقرير شهري للتأخير", "أجهزة لكل فرع"] },
