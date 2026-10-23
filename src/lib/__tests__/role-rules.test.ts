@@ -47,3 +47,14 @@ describe("role-rules", () => {
     expect(nextRoles(["employee", "manager"], "manager", false)).toEqual(["employee"]);
   });
 });
+
+describe("delivery roles", () => {
+  it("HR access can grant delivery manager and courier; plain staff cannot", () => {
+    for (const role of ["delivery_manager", "courier"]) {
+      expect(canManageRole(["company_admin"], role)).toBe(true);
+      expect(canManageRole(["hr_clerk"], role)).toBe(true);
+      expect(canManageRole(["delivery_manager"], role)).toBe(false);
+      expect(canManageRole(["courier"], role)).toBe(false);
+    }
+  });
+});

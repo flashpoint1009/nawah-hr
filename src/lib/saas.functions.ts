@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canProvisionCompany, companyAccountSchema, demoSchema, validCallback } from "./saas-rules";
+import { ALL_MODULES, type ModuleKey } from "./subscription-rules";
 
 export const requestDemo = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => demoSchema.parse(input))
@@ -29,7 +30,7 @@ export const listCompaniesAndDemos = createServerFn({ method: "GET" })
       supabaseAdmin.from("demo_requests").select("*").order("created_at", {ascending:false}).limit(200),
       supabaseAdmin.from("user_roles").select("user_id,role").in("role",["company_admin","hr_manager"]),
       supabaseAdmin.from("subscription_plans").select("*").order("sort"),
-      supabaseAdmin.from("tenant_subscriptions").select("tenant_id,plan_id,status,starts_at"),
+      supabaseAdmin.from("tenant_subscriptions").select("tenant_id,plan_id,status,starts_at,modules"),
       supabaseAdmin.from("profiles").select("tenant_id").eq("is_active", true),
     ]);
     if (companies.error || demos.error || admins.error || plans.error || subscriptions.error || counts.error) throw new Error("تعذّر تحميل الشركات والطلبات");
@@ -53,6 +54,25 @@ export const assignCompanyPlan = createServerFn({ method: "POST" })
     if (error) throw new Error("تعذّر ربط الباقة بالشركة");
     await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: data.tenant_id, actor_id: context.userId, table_name: "tenant_subscriptions", row_id: data.tenant_id, action: "assign_plan", new_data: { plan_id: data.plan_id } });
     return { ok: true };
+  });
+/** System admin only: switch optional business modules on or off for one company. */
+export const setCompanyModules = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({
+    tenant_id: z.string().uuid(),
+    modules: z.array(z.enum(ALL_MODULES as [ModuleKey, ...ModuleKey[]])).max(ALL_MODULES.length),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await authorize(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: sub, error: subError } = await supabaseAdmin.from("tenant_subscriptions").select("id,modules").eq("tenant_id", data.tenant_id).maybeSingle();
+    if (subError) throw new Error("تعذّر قراءة اشتراك الشركة");
+    if (!sub) throw new Error("اربط الشركة بباقة أولًا ثم فعّل الموديولات");
+    const modules = [...new Set(data.modules)];
+    const { error } = await supabaseAdmin.from("tenant_subscriptions").update({ modules }).eq("id", sub.id);
+    if (error) throw new Error("تعذّر حفظ موديولات الشركة");
+    await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: data.tenant_id, actor_id: context.userId, table_name: "tenant_subscriptions", row_id: sub.id, action: "set_modules", old_data: { modules: sub.modules }, new_data: { modules } });
+    return { modules };
   });
 export const provisionCompanyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator((input: unknown) => companyAccountSchema.parse(input))
