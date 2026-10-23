@@ -63,8 +63,8 @@ describe("reviewEmployeeRows", () => {
 
 describe("importDate", () => {
   it("converts Excel serial dates", () => {
-    // 45423 = 2024-05-01
-    expect(importDate(45423)).toBe("2024-05-01");
+    // 45413 = 2024-05-01
+    expect(importDate(45413)).toBe("2024-05-01");
   });
   it("accepts ISO and DD/MM/YYYY", () => {
     expect(importDate("2024-05-01")).toBe("2024-05-01");
