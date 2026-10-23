@@ -19,7 +19,7 @@ const monthLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStr
 
 /** One employee payslip, same lines as the payroll sheet. Used on the payslip page and inside payroll. */
 export function PayslipCard({ entry, emp, department, period, status }: {
-  entry: SlipEntry; emp: SlipEmployee; department?: string | null; period: { from: string; to: string }; status?: string | null;
+  entry: SlipEntry; emp: SlipEmployee; department?: string | null | undefined; period: { from: string; to: string }; status?: string | null | undefined;
 }) {
   const c = sheetRow(entry);
   const earnings: [string, number][] = [["الأجر", c.basic], ["العمل الإضافي", c.extra], ["مكافآت وبدلات", c.bonus]];
