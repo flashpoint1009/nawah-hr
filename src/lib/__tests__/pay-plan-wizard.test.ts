@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { draftToPlanRow, emptyDraft, previewPayslip, validateStep, WIZARD_STEPS } from "../pay-plan-wizard";
 
 describe("pay plan wizard", () => {
-  it("has 5 steps in the reference order", () => {
-    expect([...WIZARD_STEPS]).toEqual(["أساس الدفع", "البدلات", "الخصومات", "الحسابات", "الوقت الإضافي"]);
+  it("has the 5 reference steps then the plan's own rules", () => {
+    expect([...WIZARD_STEPS]).toEqual(["أساس الدفع", "البدلات", "الخصومات", "الحسابات", "الوقت الإضافي", "الحضور والراحة", "الجزاءات", "الإجازات"]);
   });
 
   it("step 0 requires a name and a positive integer plan number", () => {

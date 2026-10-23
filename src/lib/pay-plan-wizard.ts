@@ -4,6 +4,8 @@
  */
 import { computePayrollEntry, planMedicalInsurance, type PayrollInput } from "./payroll-engine";
 import { planItemTotals, type PayPlanItem } from "./pay-plan-rules";
+import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "./company-policy";
+import { effectivePolicy, planOverrides, planRuleColumns, type PlanOverrides } from "./plan-policy";
 
 export type WizardDraft = {
   name: string;
@@ -29,11 +31,17 @@ export type WizardDraft = {
   overtime_after: boolean;
   overtime_rate: number;
   overtime_night_rate: number;
+  /** Which rule groups the plan sets itself (off = same as the company settings). */
+  overrides: PlanOverrides;
+  /** The plan's attendance / penalty / leave rules (used only for groups that are on). */
+  rules: CompanyPolicy;
 };
 
-export const WIZARD_STEPS = ["أساس الدفع", "البدلات", "الخصومات", "الحسابات", "الوقت الإضافي"] as const;
+export const WIZARD_STEPS = ["أساس الدفع", "البدلات", "الخصومات", "الحسابات", "الوقت الإضافي", "الحضور والراحة", "الجزاءات", "الإجازات"] as const;
+/** Wizard steps holding plan rule groups. */
+export const RULE_STEPS = { 5: "attendance", 6: "penalties", 7: "leave" } as const;
 
-export function emptyDraft(nextPlanNo: number): WizardDraft {
+export function emptyDraft(nextPlanNo: number, company: CompanyPolicy = DEFAULT_POLICY): WizardDraft {
   return {
     name: "",
     plan_no: nextPlanNo,
@@ -58,6 +66,8 @@ export function emptyDraft(nextPlanNo: number): WizardDraft {
     overtime_after: true,
     overtime_rate: 1.35,
     overtime_night_rate: 1.7,
+    overrides: { attendance: false, penalties: false, leave: false },
+    rules: { ...company, default_shift_id: null },
   };
 }
 
@@ -86,6 +96,8 @@ export function validateStep(draft: WizardDraft, step: number): string[] {
   if (step === 4) {
     if (draft.overtime_rate <= 0) errors.push("معامل الإضافي يجب أن يكون أكبر من صفر");
   }
+  const group = RULE_STEPS[step as keyof typeof RULE_STEPS];
+  if (group && draft.overrides[group]) errors.push(...validatePolicy(draft.rules));
   return errors;
 }
 
@@ -114,6 +126,7 @@ export function draftToPlanRow(draft: WizardDraft, tenantId: string) {
     overtime_after: draft.overtime_after,
     overtime_rate: draft.overtime_rate,
     overtime_night_rate: draft.overtime_night_rate,
+    ...planRuleColumns(draft.rules, draft.overrides),
   };
 }
 
@@ -125,11 +138,14 @@ export function draftToItemRows(draft: WizardDraft, planId: string) {
 
 type PlanRowLike = Partial<Record<keyof WizardDraft, unknown>> & { plan_no?: unknown; name?: unknown };
 /** Load a saved plan (+ its lines) back into the wizard for editing. */
-export function planToDraft(plan: PlanRowLike, items: PayPlanItem[]): WizardDraft {
-  const d = emptyDraft(Number(plan.plan_no) || 1);
+export function planToDraft(plan: PlanRowLike, items: PayPlanItem[], company: CompanyPolicy = DEFAULT_POLICY): WizardDraft {
+  const d = emptyDraft(Number(plan.plan_no) || 1, company);
   const out = { ...d } as Record<string, unknown>;
+  const row = plan as Record<string, unknown>;
+  out["overrides"] = planOverrides(row);
+  out["rules"] = { ...effectivePolicy(company, row), default_shift_id: typeof row["default_shift_id"] === "string" ? row["default_shift_id"] : null };
   for (const k of Object.keys(d) as (keyof WizardDraft)[]) {
-    if (k === "allowances" || k === "deductions") continue;
+    if (k === "allowances" || k === "deductions" || k === "overrides" || k === "rules") continue;
     const v = plan[k];
     if (v === undefined || v === null) { if (k === "late_permissions_per_month") out[k] = null; continue; }
     out[k] = typeof d[k] === "number" ? Number(v) : v;

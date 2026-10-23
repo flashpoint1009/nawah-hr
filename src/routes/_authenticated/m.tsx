@@ -18,7 +18,7 @@ import { todayCairo } from "@/hooks/use-hr-data";
 import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
-import { usePolicyFor } from "@/hooks/use-work-policies";
+import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { requestFeature } from "@/lib/subscription-rules";
 
 export const Route = createFileRoute("/_authenticated/m")({

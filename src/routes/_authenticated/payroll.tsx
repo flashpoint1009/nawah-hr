@@ -18,7 +18,7 @@ import { computePayrollEntry, planMedicalInsurance } from "@/lib/payroll-engine"
 import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
 import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
-import { usePolicyFor } from "@/hooks/use-work-policies";
+import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { attendancePaidDays, payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { employeeRowFilter } from "@/lib/report-filters";

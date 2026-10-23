@@ -80,7 +80,7 @@
 - [x] Annual leave request rules per company: min/max days per request (e.g. one day only), advance notice; casual auto-approve on/off
 - [x] Verified signed in: saving settings, reload, recompute
 - [x] Pay plans: edit a saved plan any number of times (lines saved too); link employees one by one, by department (with sub-departments) or by branch from inside the plan; remove from plan
-- [x] Named work policies (weekend, lateness, penalties, leave) linked to departments (sub-departments follow), branches or employees; payroll, retro edits, phone portal and database rules use each employee's policy
+- [x] Pay plans carry their own attendance/rest days, penalties and leave rules (or follow the company); payroll, retro edits, phone portal and database rules use each employee's plan (separate work policies removed at user request)
 - [x] Medical insurance per plan (fixed or % of basic) and plan allowances/deductions now reach the payroll sheet and payslip
 
 ## Open questions

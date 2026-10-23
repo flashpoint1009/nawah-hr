@@ -952,16 +952,34 @@ export type Database = {
       hr_pay_plans: {
         Row: {
           absence_deduction_multiplier: number
+          annual_borrow_limit: number | null
+          annual_eligibility_months: number | null
+          annual_max_days_per_request: number | null
+          annual_min_days_per_request: number | null
+          annual_monthly_accrual: number | null
+          annual_monthly_limit: number | null
+          annual_notice_days: number | null
           attendance_exempt: boolean
+          casual_auto_approve: boolean | null
+          casual_max_consecutive: number | null
+          casual_max_per_year: number | null
           created_at: string
+          default_shift_id: string | null
+          early_leave_mode: string | null
+          forgotten_punch_penalty_days: number | null
+          free_forgotten_punches: number | null
           heavy_late_enabled: boolean
           heavy_late_threshold_minutes: number
           heavy_late_unapproved_penalty: number
           id: string
           income_tax_enabled: boolean
           late_deduction_enabled: boolean
+          late_deduction_method: string | null
           late_deduction_multiplier: number
+          late_grace_mode: string | null
+          late_monthly_grace_minutes: number | null
           late_permissions_per_month: number | null
+          late_tiers: Json | null
           medical_insurance_amount: number
           medical_insurance_enabled: boolean
           medical_insurance_is_percent: boolean
@@ -975,19 +993,39 @@ export type Database = {
           plan_no: number
           social_insurance_enabled: boolean
           tenant_id: string
+          unrecorded_day_unpaid: boolean | null
+          weekend_days: number[] | null
         }
         Insert: {
           absence_deduction_multiplier?: number
+          annual_borrow_limit?: number | null
+          annual_eligibility_months?: number | null
+          annual_max_days_per_request?: number | null
+          annual_min_days_per_request?: number | null
+          annual_monthly_accrual?: number | null
+          annual_monthly_limit?: number | null
+          annual_notice_days?: number | null
           attendance_exempt?: boolean
+          casual_auto_approve?: boolean | null
+          casual_max_consecutive?: number | null
+          casual_max_per_year?: number | null
           created_at?: string
+          default_shift_id?: string | null
+          early_leave_mode?: string | null
+          forgotten_punch_penalty_days?: number | null
+          free_forgotten_punches?: number | null
           heavy_late_enabled?: boolean
           heavy_late_threshold_minutes?: number
           heavy_late_unapproved_penalty?: number
           id?: string
           income_tax_enabled?: boolean
           late_deduction_enabled?: boolean
+          late_deduction_method?: string | null
           late_deduction_multiplier?: number
+          late_grace_mode?: string | null
+          late_monthly_grace_minutes?: number | null
           late_permissions_per_month?: number | null
+          late_tiers?: Json | null
           medical_insurance_amount?: number
           medical_insurance_enabled?: boolean
           medical_insurance_is_percent?: boolean
@@ -1001,19 +1039,39 @@ export type Database = {
           plan_no: number
           social_insurance_enabled?: boolean
           tenant_id?: string
+          unrecorded_day_unpaid?: boolean | null
+          weekend_days?: number[] | null
         }
         Update: {
           absence_deduction_multiplier?: number
+          annual_borrow_limit?: number | null
+          annual_eligibility_months?: number | null
+          annual_max_days_per_request?: number | null
+          annual_min_days_per_request?: number | null
+          annual_monthly_accrual?: number | null
+          annual_monthly_limit?: number | null
+          annual_notice_days?: number | null
           attendance_exempt?: boolean
+          casual_auto_approve?: boolean | null
+          casual_max_consecutive?: number | null
+          casual_max_per_year?: number | null
           created_at?: string
+          default_shift_id?: string | null
+          early_leave_mode?: string | null
+          forgotten_punch_penalty_days?: number | null
+          free_forgotten_punches?: number | null
           heavy_late_enabled?: boolean
           heavy_late_threshold_minutes?: number
           heavy_late_unapproved_penalty?: number
           id?: string
           income_tax_enabled?: boolean
           late_deduction_enabled?: boolean
+          late_deduction_method?: string | null
           late_deduction_multiplier?: number
+          late_grace_mode?: string | null
+          late_monthly_grace_minutes?: number | null
           late_permissions_per_month?: number | null
+          late_tiers?: Json | null
           medical_insurance_amount?: number
           medical_insurance_enabled?: boolean
           medical_insurance_is_percent?: boolean
@@ -1027,8 +1085,17 @@ export type Database = {
           plan_no?: number
           social_insurance_enabled?: boolean
           tenant_id?: string
+          unrecorded_day_unpaid?: boolean | null
+          weekend_days?: number[] | null
         }
         Relationships: [
+          {
+            foreignKeyName: "hr_pay_plans_default_shift_id_fkey"
+            columns: ["default_shift_id"]
+            isOneToOne: false
+            referencedRelation: "hr_shifts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hr_pay_plans_tenant_id_fkey"
             columns: ["tenant_id"]
