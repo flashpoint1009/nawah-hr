@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import {
   Settings2, PencilLine,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
-  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck,
+  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, Menu } from "lucide-react";
@@ -62,6 +62,7 @@ const SECTIONS: NavSection[] = [
       { to: "/end-of-service", label: "مكافأة نهاية الخدمة", icon: Calculator },
     ],
   },
+  { title: "التقارير", icon: BarChart3, items: [{ to: "/reports", label: "مركز التقارير", icon: BarChart3, hr: true }] },
   {
     // Optional company module: shown only when the company has it and the user has a delivery role.
     title: "التوصيل", icon: Truck,

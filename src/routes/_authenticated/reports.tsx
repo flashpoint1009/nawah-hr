@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/reports")({
 
 const ICONS: Record<ReportType, typeof Users> = { employees: Users, attendance: Timer, payroll: Wallet, leaves: Plane, advances: HandCoins, requests: CalendarDays };
 const NEEDS: Partial<Record<ReportType, Entitlement>> = { attendance: "advanced_reports", payroll: "payroll", advances: "advances" };
-const STATUS: Record<string, string> = { pending: "قيد المراجعة", approved: "معتمد", rejected: "مرفوض", cancelled: "ملغي", active: "جارية", settled: "مسددة", paid: "مسددة", draft: "مسودة", finalized: "معتمد" };
+const STATUS: Record<string, string> = { pending: "قيد المراجعة", approved: "معتمد", rejected: "مرفوض", cancelled: "ملغي", active: "نشط / جارية", inactive: "غير نشط", settled: "مسددة", paid: "مسددة", draft: "مسودة", finalized: "معتمد" };
 const LEAVE: Record<string, string> = { annual: "اعتيادية", casual: "عارضة", sick: "مرضية", unpaid: "بدون أجر", mission: "مأمورية" };
 const REQ: Record<string, string> = { overtime: "عمل إضافي", permission: "إذن" };
 
