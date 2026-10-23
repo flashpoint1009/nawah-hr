@@ -36,8 +36,8 @@ describe("reviewEmployeeRows", () => {
       [{ "الاسم": "بدون كود" }, { "كود الموظف": "9" }],
       new Set(),
     );
-    expect(noCode.error).toBe("الكود مفقود");
-    expect(noName.error).toBe("الاسم مفقود");
+    expect(noCode!.error).toBe("الكود مفقود");
+    expect(noName!.error).toBe("الاسم مفقود");
   });
 
   it("rejects duplicate codes inside the file and codes already in the company", () => {
