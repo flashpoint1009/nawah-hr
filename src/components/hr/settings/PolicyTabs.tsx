@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/hr/AppShell";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
@@ -172,8 +173,44 @@ export function AttendanceTab({ draft, set, canEdit, policy, dirty, scope = "com
         </div>
       </Section>
 
+      {!isNamed && <GpsAttendanceCard canEdit={canEdit} />}
       {canEdit && !isNamed && policy && <RecomputeCard policy={policy} dirty={!!dirty} />}
     </div>
+  );
+}
+
+/** Company-only: let employees record attendance from the phone portal with GPS, geofenced to active sites. */
+export function GpsAttendanceCard({ canEdit }: { canEdit: boolean }) {
+  const qc = useQueryClient();
+  const { data: me } = useMe();
+  const tenantId = me?.profile?.tenant_id;
+  const enabled = useQuery({
+    queryKey: ["gps_attendance", tenantId],
+    enabled: !!tenantId,
+    queryFn: async () => {
+      const { data } = await supabase.from("payroll_settings").select("gps_attendance_enabled").eq("tenant_id", tenantId!).maybeSingle();
+      return data?.gps_attendance_enabled === true;
+    },
+  });
+  const save = useMutation({
+    mutationFn: async (v: boolean) => {
+      if (!tenantId) throw new Error("لا توجد شركة مرتبطة بحسابك");
+      const { error } = await supabase.from("payroll_settings").upsert({ tenant_id: tenantId, gps_attendance_enabled: v }, { onConflict: "tenant_id" });
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      toast.success(v ? "اتفعّل تسجيل الحضور بالموقع" : "اتقفل تسجيل الحضور بالموقع");
+      qc.invalidateQueries({ queryKey: ["gps_attendance"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <Section title="تسجيل الحضور بالموبايل (GPS)" hint="الموظف يبصم من بوابة الهاتف — البصمة تتقبل بس لو جوه نطاق موقع نشط له إحداثيات (من تبويب الورديات والمواقع)">
+      <div className="flex items-center justify-between gap-4">
+        <div className="text-sm">{enabled.data ? "مفعّل — الموظفون يقدروا يبصموا من موبايلاتهم داخل نطاق المواقع" : "مقفول — الحضور من أجهزة البصمة والاستيراد فقط"}</div>
+        <Switch checked={enabled.data === true} disabled={!canEdit || save.isPending} onCheckedChange={(v) => save.mutate(v)} />
+      </div>
+    </Section>
   );
 }
 

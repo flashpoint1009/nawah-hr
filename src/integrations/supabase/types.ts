@@ -2024,6 +2024,7 @@ export type Database = {
           early_leave_mode: string
           forgotten_punch_penalty_days: number
           free_forgotten_punches: number
+          gps_attendance_enabled: boolean
           late_deduction_method: string
           late_grace_mode: string
           late_monthly_grace_minutes: number
@@ -2052,6 +2053,7 @@ export type Database = {
           early_leave_mode?: string
           forgotten_punch_penalty_days?: number
           free_forgotten_punches?: number
+          gps_attendance_enabled?: boolean
           late_deduction_method?: string
           late_grace_mode?: string
           late_monthly_grace_minutes?: number
@@ -2080,6 +2082,7 @@ export type Database = {
           early_leave_mode?: string
           forgotten_punch_penalty_days?: number
           free_forgotten_punches?: number
+          gps_attendance_enabled?: boolean
           late_deduction_method?: string
           late_grace_mode?: string
           late_monthly_grace_minutes?: number
@@ -2714,6 +2717,7 @@ export type Database = {
           early_leave_mode: string
           forgotten_punch_penalty_days: number
           free_forgotten_punches: number
+          gps_attendance_enabled: boolean
           late_deduction_method: string
           late_grace_mode: string
           late_monthly_grace_minutes: number

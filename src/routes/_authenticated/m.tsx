@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useMe } from "@/hooks/use-me";
 import { todayCairo } from "@/hooks/use-hr-data";
 import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
+import { recordGpsPunch } from "@/lib/gps-attendance.functions";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
@@ -71,6 +72,27 @@ function MobilePortal() {
   const shifts = useQuery({
     queryKey: ["hr_shifts"],
     queryFn: async () => (await supabase.from("hr_shifts").select("*")).data ?? [],
+  });
+
+  const gpsEnabled = useQuery({
+    queryKey: ["gps_attendance", me?.profile?.tenant_id],
+    enabled: !!me?.profile?.tenant_id,
+    queryFn: async () => {
+      const { data } = await supabase.from("payroll_settings").select("gps_attendance_enabled").eq("tenant_id", me!.profile!.tenant_id!).maybeSingle();
+      return data?.gps_attendance_enabled === true;
+    },
+  });
+  const punch = useMutation({
+    mutationFn: async () => {
+      const pos = await new Promise<GeolocationPosition>((ok, fail) =>
+        navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
+      return recordGpsPunch({ data: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } });
+    },
+    onSuccess: (r) => {
+      toast.success(r.kind === "check_in" ? `تم تسجيل الحضور — ${r.site}` : `تم تسجيل الانصراف — ${r.site}`);
+      qc.invalidateQueries({ queryKey: ["portal"] });
+    },
+    onError: (e) => toast.error(e.message.includes("denied") || e.message.includes("permission") ? "اسمح بالوصول للموقع من إعدادات المتصفح" : e.message),
   });
 
   const d = portal.data;

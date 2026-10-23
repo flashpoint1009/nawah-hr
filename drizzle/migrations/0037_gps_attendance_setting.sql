@@ -1,0 +1,2 @@
+ALTER TABLE public.payroll_settings ADD COLUMN gps_attendance_enabled boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.payroll_settings.gps_attendance_enabled IS 'Allow employees to record attendance from the mobile portal with GPS geofence against active sites.';

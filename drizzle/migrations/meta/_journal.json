@@ -260,6 +260,13 @@
       "when": 1792786438044,
       "tag": "0036_saved_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1792788257443,
+      "tag": "0037_gps_attendance_setting",
+      "breakpoints": true
     }
   ]
 }
