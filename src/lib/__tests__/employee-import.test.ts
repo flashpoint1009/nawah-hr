@@ -45,14 +45,14 @@ describe("reviewEmployeeRows", () => {
       [{ "كود الموظف": "312", "الاسم": "أ" }, { "كود الموظف": "312", "الاسم": "ب" }, { "كود الموظف": "100", "الاسم": "ج" }],
       new Set(["100"]),
     );
-    expect(rows[0].error).toBeUndefined();
-    expect(rows[1].error).toBe("الكود مكرر داخل الملف");
-    expect(rows[2].error).toBe("الكود مسجل مسبقًا في الشركة");
+    expect(rows[0]!.error).toBeUndefined();
+    expect(rows[1]!.error).toBe("الكود مكرر داخل الملف");
+    expect(rows[2]!.error).toBe("الكود مسجل مسبقًا في الشركة");
   });
 
   it("rejects negative or non-numeric salaries", () => {
     const [r] = reviewEmployeeRows([{ ...validRow, "الراتب الأساسي": "abc" }], new Set());
-    expect(r.error).toBe("راتب غير صالح — راجع أعمدة الرواتب");
+    expect(r!.error).toBe("راتب غير صالح — راجع أعمدة الرواتب");
   });
 
   it("rejects codes with Arabic letters or symbols", () => {
