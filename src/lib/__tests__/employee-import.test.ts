@@ -57,7 +57,7 @@ describe("reviewEmployeeRows", () => {
 
   it("rejects codes with Arabic letters or symbols", () => {
     const [r] = reviewEmployeeRows([{ "كود الموظف": "موظف١", "الاسم": "أ" }], new Set());
-    expect(r.error).toContain("أرقامًا أو حروفًا إنجليزية");
+    expect(r!.error).toContain("أرقامًا أو حروفًا إنجليزية");
   });
 });
 
