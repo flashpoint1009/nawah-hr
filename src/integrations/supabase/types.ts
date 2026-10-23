@@ -1226,6 +1226,39 @@ export type Database = {
           },
         ]
       }
+      hr_official_holidays: {
+        Row: {
+          approved_at: string
+          approved_by: string | null
+          created_at: string
+          holiday_date: string
+          id: string
+          name: string
+          official_date: string | null
+          tenant_id: string
+        }
+        Insert: {
+          approved_at?: string
+          approved_by?: string | null
+          created_at?: string
+          holiday_date: string
+          id?: string
+          name: string
+          official_date?: string | null
+          tenant_id?: string
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string | null
+          created_at?: string
+          holiday_date?: string
+          id?: string
+          name?: string
+          official_date?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       hr_pay_plan_items: {
         Row: {
           amount: number
