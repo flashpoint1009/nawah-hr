@@ -553,7 +553,7 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
               {list.map(({ d, r }) => (
                 <tr key={d} className={!r ? "text-muted-foreground" : ""}>
                   <td className="num p-2" dir="ltr">{d}</td>
-                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : weekend.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "راحة أسبوعية" : "بلا تسجيل"}</td>
+                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : weekend.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "راحة أسبوعية" : d > todayCairo() ? "لم يأتِ بعد" : "بلا تسجيل"}</td>
                   <td className="num p-2">{timeAr(r?.check_in_at ?? null)}</td>
                   <td className="num p-2">{timeAr(r?.check_out_at ?? null)}</td>
                   <td className="num p-2">{r?.late_minutes ?? 0}</td>
