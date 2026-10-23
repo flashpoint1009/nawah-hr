@@ -1,6 +1,6 @@
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Banknote, CalendarDays, Download, Printer, Receipt, RefreshCw, Shield, ShieldCheck, Trash2, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { SecretPayField, usePayLock } from "@/components/hr/PayLock";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { PayslipCard } from "@/components/hr/PayslipCard";
 import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
 import { useMe } from "@/hooks/use-me";
 import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/use-hr-data";
@@ -75,7 +76,7 @@ function Payroll() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [attFor, setAttFor] = useState<Entry | null>(null);
   const [slipFor, setSlipFor] = useState<Entry | null>(null);
-  const [insOpen, setInsOpen] = useState(false);
+  const [sheetView, setSheetView] = useState<"sheet" | "insurance">("sheet");
 
   const deptName = useMemo(() => new Map((depts ?? []).map((d) => [d.id, d.name])), [depts]);
   const empById = useMemo(() => new Map((emps ?? []).map((e) => [e.id, e])), [emps]);
@@ -252,6 +253,10 @@ function Payroll() {
       th{background:#eef5f6}.slip{page-break-after:always;border:1px solid #cfdde1;border-radius:10px;padding:16px;margin-bottom:16px}
       .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.net{background:#167f79;color:#fff;padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;margin-top:12px;font-weight:700}
       .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;text-align:center;font-size:11px}.sig div{border-top:1px solid #999;padding-top:6px}
+      .band{display:flex;justify-content:space-between;align-items:center;background:#15384a;color:#fff;border-radius:8px;padding:12px 16px}.band h2{font-size:17px;margin:2px 0 0}.band small{opacity:.8}.per{font-size:11px;text-align:left}
+      .info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;font-size:12px}.info small{display:block;color:#6b8590;font-size:10px}
+      .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}.st{border:1px solid #cfdde1;border-radius:8px;text-align:center;padding:6px}.st b{display:block;font-size:15px}.st span{font-size:10px;color:#6b8590}
+      td.n{text-align:left}.tot td{font-weight:700;background:#eef5f6}
       @media print{.slip:last-child{page-break-after:auto}}</style></head><body>${body}</body></html>`);
     w.document.close();
     w.focus();
@@ -267,13 +272,23 @@ function Payroll() {
 
   const slipHtml = (r: Entry, e: Emp | undefined) => {
     const c = sheetRow(r);
-    const line = (l: string, v: number) => `<tr><td>${esc(l)}</td><td>${fmt(v)}</td></tr>`;
-    return `<div class="slip"><h2>قسيمة راتب — ${esc(e?.full_name)} (${esc(e?.employee_code)})</h2><p style="font-size:11px">من ${start} إلى ${end} · ${esc(deptName.get(e?.department_id ?? "") ?? "")} · ${esc(e?.job_title ?? "")}</p>
-      <div class="grid"><table><thead><tr><th colspan="2">الاستحقاقات</th></tr></thead><tbody>${line("الاجر", c.basic)}${line("العمل الإضافي", c.extra)}${line("مكافآت", c.bonus)}${line("إجمالي الاستحقاقات", c.earnings)}</tbody></table>
-      <table><thead><tr><th colspan="2">الاستقطاعات</th></tr></thead><tbody>${DED_COLS.map(([l, k]) => line(l, c[k])).join("")}${line("إجمالي الاستقطاعات", c.deductions)}</tbody></table></div>
+    const line = (l: string, v: number) => `<tr><td>${esc(l)}</td><td class="n">${fmt(v)}</td></tr>`;
+    const ded = DED_COLS.filter(([, k]) => c[k] !== 0);
+    const stat = (l: string, v: number) => `<div class="st"><b>${v}</b><span>${esc(l)}</span></div>`;
+    return `<div class="slip"><div class="band"><div><small>قسيمة راتب</small><h2>${esc(e?.full_name)}</h2></div><div class="per">من ${start}<br>إلى ${end}</div></div>
+      <div class="info"><div><small>الكود</small>${esc(e?.employee_code)}</div><div><small>الوظيفة</small>${esc(e?.job_title ?? "—")}</div><div><small>الإدارة</small>${esc(deptName.get(e?.department_id ?? "") ?? "—")}</div><div><small>الرقم التأميني</small>${esc(e?.insurance_number || "—")}</div></div>
+      <div class="stats">${stat("أيام العمل", Number(r.worked_days))}${stat("مدفوعة", Number(r.paid_days))}${stat("بلا تسجيل", Number(r.unpaid_days))}${stat("إجازات", Number(r.leave_days))}${stat("تأخير (د)", Number(r.late_minutes) + Number(r.early_leave_minutes))}</div>
+      <div class="grid"><table><thead><tr><th colspan="2">المستحقات</th></tr></thead><tbody>${line("الأجر", c.basic)}${line("العمل الإضافي", c.extra)}${line("مكافآت وبدلات", c.bonus)}<tr class="tot"><td>الإجمالي</td><td class="n">${fmt(c.earnings)}</td></tr></tbody></table>
+      <table><thead><tr><th colspan="2">الاستقطاعات</th></tr></thead><tbody>${ded.map(([l, k]) => line(l, c[k])).join("") || `<tr><td colspan="2">لا توجد</td></tr>`}<tr class="tot"><td>الإجمالي</td><td class="n">${fmt(c.deductions)}</td></tr></tbody></table></div>
       <div class="net"><span>صافي الراتب المستحق</span><span>${fmt(c.net)} ج.م</span></div>
-      <p style="font-size:11px">أيام العمل ${Number(r.worked_days)} · أيام بلا تسجيل ${Number(r.unpaid_days)} · أساس اليوم: الراتب ÷ 30</p>
-      <div class="sig"><div>توقيع الموظف</div><div>توقيع المسؤول</div></div></div>`;
+      <div class="sig"><div>توقيع الموظف</div><div>اعتماد الموارد البشرية</div></div></div>`;
+  };
+  const printInsurance = () => {
+    if (!requireUnlocked()) return;
+    const head = ["م", "كود", "الاسم", "الإدارة", "الرقم التأميني", "الأجر التأميني", "حصة الموظف 11%", "حصة صاحب العمل 18.75%", "إجمالي الاشتراك", "كسب العمل"];
+    const rows = data.map(({ r, e }, i) => [i + 1, e?.employee_code, e?.full_name, deptName.get(e?.department_id ?? "") ?? "—", e?.insurance_number || "—", fmt(Number(e?.insurance_wage ?? 0)), fmt(Number(r.social_insurance_emp)), fmt(Number(r.social_insurance_comp)), fmt(Number(r.social_insurance_emp) + Number(r.social_insurance_comp)), fmt(Number(r.income_tax))]);
+    const tot = ["", "", "الإجمالي", "", "", fmt(data.reduce((a, x) => a + Number(x.e?.insurance_wage ?? 0), 0)), fmt(totals.insE), fmt(totals.insEr), fmt(totals.insE + totals.insEr), fmt(totals.tax)];
+    printHtml(`تقرير التأمينات ${start} إلى ${end}`, `<h1>تقرير التأمينات والضرائب — من ${start} إلى ${end}</h1><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody><tfoot><tr>${tot.map((v) => `<th>${esc(v)}</th>`).join("")}</tr></tfoot></table>`);
   };
   const printAllSlips = () => {
     if (!requireUnlocked() || !data.length || !confirm(`طباعة ${data.length} قسيمة للموظفين المطابقين للفلاتر؟`)) return;
@@ -357,7 +372,6 @@ function Payroll() {
               {me?.isHr && runId && status === "finalized" && <Button onClick={() => markPaid.mutate()} disabled={markPaid.isPending}><Banknote className="h-4 w-4" /> تأكيد الصرف</Button>}
               {runId && (status === "finalized" || status === "paid") && <span className="rounded-md bg-muted px-3 py-2 text-sm">🔒 معتمد — لا يمكن حذفه أو تعديله</span>}
               {runId && <Button variant="outline" onClick={exportBank}><Download className="h-4 w-4" /> تصدير بنكي</Button>}
-              {runId && <Button variant="outline" onClick={() => setInsOpen(true)}><Shield className="h-4 w-4" /> تقرير التأمينات</Button>}
               {runId && <Button variant="outline" onClick={printAllSlips} disabled={!data.length}><Printer className="h-4 w-4" /> طباعة كل القسائم ({data.length})</Button>}
               {runId && <Button variant="outline" onClick={printSheet}><Printer className="h-4 w-4" /> طباعة</Button>}
             </div>
@@ -368,6 +382,18 @@ function Payroll() {
           <div className="p-10 text-center text-muted-foreground">{run.isPending ? "جارٍ التحميل…" : "لم يتم توليد كشف لهذه الفترة والاختيار بعد"}</div>
         ) : (
           <div className="space-y-4 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="عرض الكشف">
+                {([["sheet", "كشف الرواتب", Receipt], ["insurance", "تقرير التأمينات والضرائب", Shield]] as const).map(([k, l, Icon]) => (
+                  <button key={k} type="button" role="tab" aria-selected={sheetView === k} onClick={() => setSheetView(k)}
+                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${sheetView === k ? "bg-card text-primary shadow-card" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Icon className="h-4 w-4" /> {l}
+                  </button>
+                ))}
+              </div>
+              {sheetView === "insurance" && <Button variant="outline" size="sm" onClick={printInsurance}><Printer className="h-4 w-4" /> طباعة تقرير التأمينات</Button>}
+            </div>
+
             <ReportFiltersBar
               filters={filters}
               onChange={setFilters}
@@ -384,6 +410,7 @@ function Payroll() {
               }
             />
 
+            {sheetView === "insurance" ? <InsuranceSheet data={data} deptName={deptName} money={money} th={th} td={td} /> : (<>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               {([
                 ["إجمالي", totals.gross, ""], ["تأمينات موظف", totals.insE, "bg-gold-soft/60"], ["تأمينات صاحب العمل", totals.insEr, "bg-gold-soft/60"],
@@ -453,6 +480,7 @@ function Payroll() {
                 )}
               </table>
             </div>
+            </>)}
           </div>
         )}
       </Card>
@@ -460,54 +488,17 @@ function Payroll() {
       {attFor && <AttendanceModal entry={attFor} emp={empById.get(attFor.user_id)} range={range} onClose={() => setAttFor(null)} />}
 
       <Dialog open={!!slipFor} onOpenChange={(o) => !o && setSlipFor(null)}>
-        <DialogContent dir="rtl" className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent dir="rtl" className="max-h-[92vh] max-w-3xl overflow-y-auto">
           <DialogHeader><DialogTitle>قسيمة راتب {empById.get(slipFor?.user_id ?? "")?.full_name} — من {start} إلى {end}</DialogTitle></DialogHeader>
-          {slipFor && (() => {
-            const c = sheetRow(slipFor);
-            const line = (l: string, v: number, strong = false) => <div key={l} className={`flex justify-between border-b py-1.5 text-sm ${strong ? "font-semibold" : ""}`}><span>{l}</span><SecretPayField value={v} suffix="" /></div>;
-            return (
-              <div className="space-y-4">
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <div>{line("الاجر", c.basic)}{line("العمل الإضافي", c.extra)}{line("مكافآت", c.bonus)}{line("الاستحقاق بعد خصم الغياب والتأخير", c.earnings - c.absence - c.late, true)}</div>
-                  <div>{DED_COLS.map(([l, k]) => line(l, c[k]))}{line("إجمالي الاستقطاعات", c.deductions, true)}</div>
-                </div>
-                <div className="flex items-center justify-between rounded-xl border-s-4 border-primary bg-secondary px-4 py-3">
-                  <span className="font-semibold">صافي الراتب المستحق</span>
-                  <span className={`text-2xl font-bold ${c.net < 0 ? "text-destructive" : "text-primary"}`}><SecretPayField value={c.net} /></span>
-                </div>
-                <p className="text-xs text-muted-foreground">أيام العمل {Number(slipFor.worked_days)} · أيام مدفوعة {Number(slipFor.paid_days)} · بلا تسجيل {Number(slipFor.unpaid_days)} · أساس الشهر 30 يوم · العمل الإضافي {Number(slipFor.overtime_minutes)} دقيقة</p>
-                <div className="grid grid-cols-2 gap-8 pt-6 text-center text-xs text-muted-foreground"><div className="border-t pt-2">توقيع الموظف</div><div className="border-t pt-2">توقيع المسؤول</div></div>
-                <Button variant="outline" onClick={() => { if (requireUnlocked()) printHtml("قسيمة راتب", slipHtml(slipFor, empById.get(slipFor.user_id))); }}><Printer className="h-4 w-4" /> طباعة القسيمة</Button>
-              </div>
-            );
-          })()}
+          {slipFor && (
+            <div className="space-y-3">
+              <PayslipCard entry={slipFor} emp={empById.get(slipFor.user_id)} department={deptName.get(empById.get(slipFor.user_id)?.department_id ?? "")} period={{ from: start, to: end }} status={status} />
+              <Button variant="outline" onClick={() => { if (requireUnlocked()) printHtml("قسيمة راتب", slipHtml(slipFor, empById.get(slipFor.user_id))); }}><Printer className="h-4 w-4" /> طباعة القسيمة</Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={insOpen} onOpenChange={setInsOpen}>
-        <DialogContent dir="rtl" className="max-h-[90vh] max-w-4xl overflow-y-auto">
-          <DialogHeader><DialogTitle>تقرير التأمينات والضرائب — من {start} إلى {end}</DialogTitle></DialogHeader>
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-xs">
-              <thead className="bg-muted/60 text-muted-foreground"><tr>{["كود", "الاسم", "الرقم التأميني", "الأجر التأميني", "حصة الموظف", "حصة صاحب العمل", "ضريبة كسب العمل"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
-              <tbody>
-                {data.map(({ r, e }) => (
-                  <tr key={r.id} className="border-t">
-                    <td className={td} dir="ltr">{e?.employee_code}</td>
-                    <td className="whitespace-nowrap border-x p-2">{e?.full_name}</td>
-                    <td className={td} dir="ltr">{e?.insurance_number || "—"}</td>
-                    <td className={td}>{money(Number(e?.insurance_wage ?? 0))}</td>
-                    <td className={td}>{money(Number(r.social_insurance_emp))}</td>
-                    <td className={td}>{money(Number(r.social_insurance_comp))}</td>
-                    <td className={td}>{money(Number(r.income_tax))}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="bg-muted/40 font-semibold"><tr><td className={td} colSpan={4}>الإجمالي</td><td className={td}>{money(totals.insE)}</td><td className={td}>{money(totals.insEr)}</td><td className={td}>{money(totals.tax)}</td></tr></tfoot>
-            </table>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
@@ -553,5 +544,63 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function InsuranceSheet({ data, deptName, money, th, td }: {
+  data: { r: Entry; e: Emp | undefined }[]; deptName: Map<string, string>; money: (v: number) => ReactNode; th: string; td: string;
+}) {
+  const insured = data.filter(({ r }) => Number(r.social_insurance_emp) > 0);
+  const wages = data.reduce((a, { e }) => a + Number(e?.insurance_wage ?? 0), 0);
+  const emp = data.reduce((a, { r }) => a + Number(r.social_insurance_emp), 0);
+  const comp = data.reduce((a, { r }) => a + Number(r.social_insurance_comp), 0);
+  const tax = data.reduce((a, { r }) => a + Number(r.income_tax), 0);
+  const missing = insured.filter(({ e }) => !e?.insurance_number).length;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">مؤمَّن عليهم</div><div className="num mt-1 text-lg font-bold">{insured.length.toLocaleString("ar-EG")} / {data.length.toLocaleString("ar-EG")}</div></div>
+        {([["إجمالي الأجور التأمينية", wages, ""], ["حصة الموظفين (11%)", emp, "bg-gold-soft/60"], ["حصة صاحب العمل (18.75%)", comp, "bg-gold-soft/60"], ["إجمالي الاشتراكات", emp + comp, "bg-secondary"], ["ضريبة كسب العمل", tax, "bg-destructive/5"]] as const).map(([l, v, cls]) => (
+          <div key={l} className={`rounded-xl border p-3 ${cls}`}><div className="text-xs text-muted-foreground">{l}</div><div className="mt-1 text-lg font-bold">{money(v)}</div></div>
+        ))}
+      </div>
+      {missing > 0 && <p className="rounded-lg bg-destructive/5 px-3 py-2 text-xs text-destructive">{missing.toLocaleString("ar-EG")} موظف عليه اشتراك تأمينات من غير رقم تأميني في ملفه.</p>}
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full text-xs">
+          <thead className="bg-muted/60 text-muted-foreground">
+            <tr>{["م", "كود الموظف", "الأسم", "الادارة", "الرقم التأميني", "الأجر التأميني", "حصة الموظف 11%", "حصة صاحب العمل 18.75%", "إجمالي الاشتراك", "ضريبة كسب العمل"].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {data.map(({ r, e }, i) => {
+              const share = Number(r.social_insurance_emp);
+              return (
+                <tr key={r.id} className="border-t hover:bg-muted/30">
+                  <td className={td}>{i + 1}</td>
+                  <td className={td} dir="ltr">{e?.employee_code ?? "—"}</td>
+                  <td className="whitespace-nowrap border-x p-2 font-medium">{e?.full_name ?? "—"}</td>
+                  <td className="whitespace-nowrap border-x p-2 text-muted-foreground">{deptName.get(e?.department_id ?? "") ?? e?.department_name ?? "—"}</td>
+                  <td className={`${td} ${share > 0 && !e?.insurance_number ? "text-destructive" : ""}`} dir="ltr">{e?.insurance_number || (share > 0 ? "ناقص" : "—")}</td>
+                  <td className={td}>{money(Number(e?.insurance_wage ?? 0))}</td>
+                  <td className={td}>{money(share)}</td>
+                  <td className={td}>{money(Number(r.social_insurance_comp))}</td>
+                  <td className={`${td} bg-primary/5 font-semibold`}>{money(share + Number(r.social_insurance_comp))}</td>
+                  <td className={`${td} text-destructive`}>{money(Number(r.income_tax))}</td>
+                </tr>
+              );
+            })}
+            {!data.length && <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">لا توجد نتائج مطابقة للفلاتر.</td></tr>}
+          </tbody>
+          {data.length > 0 && (
+            <tfoot className="bg-muted/40 font-semibold">
+              <tr className="border-t">
+                <td className={td} colSpan={5}>الإجمالي</td>
+                <td className={td}>{money(wages)}</td><td className={td}>{money(emp)}</td><td className={td}>{money(comp)}</td>
+                <td className={td}>{money(emp + comp)}</td><td className={td}>{money(tax)}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </div>
   );
 }

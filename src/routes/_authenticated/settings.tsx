@@ -116,7 +116,7 @@ function SettingsPage() {
       </Tabs>
 
       {canEdit && dirty && (
-        <div className="fixed inset-x-0 bottom-16 z-40 flex justify-center px-4 md:bottom-6 md:pr-64">
+        <div className="fixed inset-x-0 bottom-16 z-40 flex justify-center px-4 md:bottom-6">
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card">
             <span className="text-sm font-medium">عندك تعديلات على قواعد الشركة لسه ما اتحفظتش</span>
             <Button variant="outline" size="sm" onClick={() => setDraft(policy)}><RotateCcw className="h-4 w-4" /> تراجع</Button>

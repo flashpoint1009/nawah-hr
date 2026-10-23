@@ -4,7 +4,11 @@ import {
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
   Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, Menu } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/hooks/use-me";
 import { PayLockProvider, PayLockToggle } from "./PayLock";
@@ -14,6 +18,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { routeFeature, FEATURE_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean };
+type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
 const MOBILE_TABS: NavItem[] = [
   { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
   { to: "/inbox", label: "الطلبات", icon: Inbox },
@@ -21,17 +26,17 @@ const MOBILE_TABS: NavItem[] = [
   { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
   { to: "/payroll", label: "الرواتب", icon: Wallet, hr: true },
 ];
-const SECTIONS: { title: string; items: NavItem[] }[] = [
+const SECTIONS: NavSection[] = [
   {
-    title: "الرئيسية",
+    title: "الرئيسية", icon: LayoutDashboard,
     items: [
       { to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard },
       { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
     ],
   },
-  { title: "الطلبات والموافقات", items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },
+  { title: "الطلبات", icon: Inbox, items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },
   {
-    title: "الموظفون",
+    title: "الموظفون", icon: Users,
     items: [
       { to: "/employees", label: "دليل الموظفين", icon: Users },
       { to: "/departments", label: "الأقسام", icon: Building2 },
@@ -40,7 +45,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "الحضور والانصراف",
+    title: "الحضور والانصراف", icon: Fingerprint,
     items: [
       { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
       { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays },
@@ -49,7 +54,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "الرواتب والمستحقات",
+    title: "الرواتب والمستحقات", icon: Wallet,
     items: [
       { to: "/payroll", label: "مسير الرواتب", icon: Wallet, hr: true },
       { to: "/advances", label: "السلف والأقساط", icon: HandCoins },
@@ -58,7 +63,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   },
   {
     // Every company rule lives in the one settings center; add new settings as a tab there, not as a menu item.
-    title: "الإعدادات",
+    title: "الإعدادات", icon: Settings2,
     items: [
       { to: "/settings", label: "إعدادات الشركة", icon: Settings2, hr: true },
       { to: "/companies", label: "الشركات وطلبات الديمو", icon: Building2, admin: true },
@@ -66,99 +71,132 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+function isIn(path: string, to: string) {
+  return path === to || path.startsWith(`${to}/`) || (to === "/employees" && path.startsWith("/employees/"));
+}
+
 export function AppShell() {
   const { data: me } = useMe();
   const subscription = useSubscription();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const requiredFeature = routeFeature(path);
-  const allowedPath = (path: string) => { const feature = routeFeature(path); return !feature || subscription.has(feature); };
+  const allowedPath = (p: string) => { const feature = routeFeature(p); return !feature || subscription.has(feature); };
   const navigate = useNavigate();
-  const isPortal = useRouterState({ select: (s) => s.location.pathname === "/m" });
+  const isPortal = path === "/m";
+  const [menuOpen, setMenuOpen] = useState(false);
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && allowedPath(i.to)) })).filter((s) => s.items.length);
+  const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
+  const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
   return (
     <PayLockProvider>
-      {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
-      <div className="flex min-h-screen">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-l border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
-          <div className="flex flex-col items-start gap-1 px-5 pb-4 pt-6">
-            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-12 w-28 object-contain" />
-            <div>
-              <div className="text-[10px] font-medium tracking-wide text-muted-foreground">الموارد البشرية والرواتب</div>
+      <div className="flex min-h-screen flex-col">
+        <header className={`sticky top-0 z-40 border-b bg-card/90 backdrop-blur print:hidden ${isPortal ? "hidden md:block" : ""}`}>
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 md:px-6">
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild>
+                <button type="button" aria-label="فتح القائمة" className="grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted">
+                  <Menu className="h-5 w-5" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="right" dir="rtl" className="flex w-80 flex-col p-0">
+                <SheetHeader className="border-b p-4 text-start">
+                  <SheetTitle><img src={logo} alt="شعار نواة" width={240} height={100} className="h-10 w-24 object-contain" /></SheetTitle>
+                </SheetHeader>
+                <nav className="flex-1 overflow-y-auto px-2 py-2" aria-label="القائمة الرئيسية">
+                  <Accordion type="single" collapsible defaultValue={activeSection ?? ""}>
+                    {visible.map((s) => (
+                      <AccordionItem key={s.title} value={s.title} className="border-b-0">
+                        <AccordionTrigger className={`rounded-xl px-3 py-2.5 text-sm hover:bg-muted hover:no-underline ${activeSection === s.title ? "text-primary" : ""}`}>
+                          <span className="flex items-center gap-2"><s.icon className="h-4 w-4" /> {s.title}</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-1">
+                          {s.items.map((n) => (
+                            <Link key={n.to} to={n.to} onClick={() => setMenuOpen(false)}
+                              className="flex items-center gap-3 rounded-lg py-2 pe-3 ps-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold" }}>
+                              <n.icon className="h-4 w-4" /> {n.label}
+                            </Link>
+                          ))}
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </nav>
+                <div className="border-t p-4 text-sm">
+                  <div className="font-medium">{me?.profile?.full_name ?? "…"}</div>
+                  <div className="text-xs text-muted-foreground">{me?.profile?.job_title}</div>
+                  <button onClick={signOut} className="mt-3 flex items-center gap-2 text-xs text-muted-foreground hover:text-destructive">
+                    <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
+                  </button>
+                </div>
+              </SheetContent>
+            </Sheet>
+
+            <Link to="/dashboard" className="me-2 shrink-0" aria-label="الرئيسية">
+              <img src={logo} alt="شعار نواة" width={240} height={100} className="h-9 w-20 object-contain" />
+            </Link>
+
+            <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="أقسام نواة">
+              {visible.map((s) => {
+                const on = activeSection === s.title;
+                const cls = `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
+                if (s.items.length === 1) {
+                  const only = s.items[0]!;
+                  return <Link key={s.title} to={only.to} className={cls}><s.icon className="h-4 w-4" /> {s.title}</Link>;
+                }
+                return (
+                  <DropdownMenu key={s.title} dir="rtl" modal={false}>
+                    <DropdownMenuTrigger className={`${cls} outline-none data-[state=open]:bg-muted data-[state=open]:text-foreground`}>
+                      <s.icon className="h-4 w-4" /> {s.title} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="min-w-56 rounded-xl p-1.5">
+                      {s.items.map((n) => (
+                        <DropdownMenuItem key={n.to} asChild className={`cursor-pointer gap-2 rounded-lg py-2 ${isIn(path, n.to) ? "bg-sidebar-accent font-semibold text-sidebar-primary" : ""}`}>
+                          <Link to={n.to}><n.icon className="h-4 w-4" /> {n.label}</Link>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                );
+              })}
+            </nav>
+
+            <div className="ms-auto flex items-center gap-2">
+              {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
+              <DropdownMenu dir="rtl" modal={false}>
+                <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border bg-background py-1 pe-3 ps-1 text-sm outline-none hover:bg-muted" aria-label="حسابي">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{(me?.profile?.full_name ?? "؟").trim().charAt(0)}</span>
+                  <span className="hidden max-w-32 truncate sm:inline">{me?.profile?.full_name ?? "…"}</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-48 rounded-xl">
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground">{me?.profile?.job_title}</div>
+                  <DropdownMenuItem onClick={signOut} className="cursor-pointer gap-2 text-destructive"><LogOut className="h-4 w-4" /> تسجيل الخروج</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
-          <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
-            {visible.map((s) => (
-              <div key={s.title}>
-                <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80">{s.title}</div>
-                {s.items.map((n) => (
-                  <Link
-                    key={n.to}
-                    to={n.to}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-sidebar-accent-foreground"
-                    activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold" }}
-                  >
-                    <n.icon className="h-4 w-4" />
-                    {n.label}
-                  </Link>
-                ))}
-              </div>
-            ))}
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
+          {subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
+            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{FEATURE_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
+          ) : <Outlet />}
+        </main>
+        {!isPortal && (
+          <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
+            <div className="flex">
+              {MOBILE_TABS.filter((t) => (!t.hr || me?.isHr) && allowedPath(t.to)).map((t) => (
+                <Link key={t.to} to={t.to}
+                  className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+                  activeProps={{ className: "text-primary" }}>
+                  <t.icon className="h-5 w-5" />
+                  {t.label}
+                </Link>
+              ))}
+            </div>
           </nav>
-          <div className="m-3 rounded-2xl border border-sidebar-border bg-background p-4 text-sm">
-            <div className="font-medium text-sidebar-accent-foreground">{me?.profile?.full_name ?? "…"}</div>
-            <div className="text-xs opacity-70">{me?.profile?.job_title}</div>
-            <button
-              onClick={async () => {
-                await supabase.auth.signOut();
-                navigate({ to: "/auth" });
-              }}
-              className="mt-3 flex items-center gap-2 text-xs opacity-80 hover:text-sidebar-primary hover:opacity-100"
-            >
-              <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
-            </button>
-          </div>
-        </aside>
-        <div className="flex min-w-0 flex-1 flex-col">
-          {!isPortal && (
-            <header className="sticky top-0 z-40 flex items-center justify-between border-b bg-card/95 px-4 py-2.5 backdrop-blur md:hidden">
-              <Link to="/dashboard" className="flex items-center gap-2">
-                <img src={logo} alt="شعار نواة" width={240} height={100} className="h-10 w-24 object-contain" />
-              </Link>
-              <button
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  navigate({ to: "/auth" });
-                }}
-                className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-destructive"
-              >
-                <LogOut className="h-3.5 w-3.5" /> خروج
-              </button>
-            </header>
-          )}
-          <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-24 md:p-8 md:pb-8">
-            {subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
-              <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{FEATURE_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
-            ) : <Outlet />}
-          </main>
-          {!isPortal && (
-            <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
-              <div className="flex">
-                {MOBILE_TABS.filter((t) => (!t.hr || me?.isHr) && allowedPath(t.to)).map((t) => (
-                  <Link
-                    key={t.to}
-                    to={t.to}
-                    className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
-                    activeProps={{ className: "text-primary" }}
-                  >
-                    <t.icon className="h-5 w-5" />
-                    {t.label}
-                  </Link>
-                ))}
-              </div>
-            </nav>
-          )}
-        </div>
+        )}
       </div>
     </PayLockProvider>
   );
