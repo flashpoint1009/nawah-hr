@@ -253,6 +253,10 @@ function Payroll() {
       th{background:#eef5f6}.slip{page-break-after:always;border:1px solid #cfdde1;border-radius:10px;padding:16px;margin-bottom:16px}
       .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.net{background:#167f79;color:#fff;padding:10px 14px;border-radius:8px;display:flex;justify-content:space-between;margin-top:12px;font-weight:700}
       .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;text-align:center;font-size:11px}.sig div{border-top:1px solid #999;padding-top:6px}
+      .band{display:flex;justify-content:space-between;align-items:center;background:#15384a;color:#fff;border-radius:8px;padding:12px 16px}.band h2{font-size:17px;margin:2px 0 0}.band small{opacity:.8}.per{font-size:11px;text-align:left}
+      .info{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;font-size:12px}.info small{display:block;color:#6b8590;font-size:10px}
+      .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}.st{border:1px solid #cfdde1;border-radius:8px;text-align:center;padding:6px}.st b{display:block;font-size:15px}.st span{font-size:10px;color:#6b8590}
+      td.n{text-align:left}.tot td{font-weight:700;background:#eef5f6}
       @media print{.slip:last-child{page-break-after:auto}}</style></head><body>${body}</body></html>`);
     w.document.close();
     w.focus();
@@ -268,13 +272,16 @@ function Payroll() {
 
   const slipHtml = (r: Entry, e: Emp | undefined) => {
     const c = sheetRow(r);
-    const line = (l: string, v: number) => `<tr><td>${esc(l)}</td><td>${fmt(v)}</td></tr>`;
-    return `<div class="slip"><h2>قسيمة راتب — ${esc(e?.full_name)} (${esc(e?.employee_code)})</h2><p style="font-size:11px">من ${start} إلى ${end} · ${esc(deptName.get(e?.department_id ?? "") ?? "")} · ${esc(e?.job_title ?? "")}</p>
-      <div class="grid"><table><thead><tr><th colspan="2">الاستحقاقات</th></tr></thead><tbody>${line("الاجر", c.basic)}${line("العمل الإضافي", c.extra)}${line("مكافآت", c.bonus)}${line("إجمالي الاستحقاقات", c.earnings)}</tbody></table>
-      <table><thead><tr><th colspan="2">الاستقطاعات</th></tr></thead><tbody>${DED_COLS.map(([l, k]) => line(l, c[k])).join("")}${line("إجمالي الاستقطاعات", c.deductions)}</tbody></table></div>
+    const line = (l: string, v: number) => `<tr><td>${esc(l)}</td><td class="n">${fmt(v)}</td></tr>`;
+    const ded = DED_COLS.filter(([, k]) => c[k] !== 0);
+    const stat = (l: string, v: number) => `<div class="st"><b>${v}</b><span>${esc(l)}</span></div>`;
+    return `<div class="slip"><div class="band"><div><small>قسيمة راتب</small><h2>${esc(e?.full_name)}</h2></div><div class="per">من ${start}<br>إلى ${end}</div></div>
+      <div class="info"><div><small>الكود</small>${esc(e?.employee_code)}</div><div><small>الوظيفة</small>${esc(e?.job_title ?? "—")}</div><div><small>الإدارة</small>${esc(deptName.get(e?.department_id ?? "") ?? "—")}</div><div><small>الرقم التأميني</small>${esc(e?.insurance_number || "—")}</div></div>
+      <div class="stats">${stat("أيام العمل", Number(r.worked_days))}${stat("مدفوعة", Number(r.paid_days))}${stat("بلا تسجيل", Number(r.unpaid_days))}${stat("إجازات", Number(r.leave_days))}${stat("تأخير (د)", Number(r.late_minutes) + Number(r.early_leave_minutes))}</div>
+      <div class="grid"><table><thead><tr><th colspan="2">المستحقات</th></tr></thead><tbody>${line("الأجر", c.basic)}${line("العمل الإضافي", c.extra)}${line("مكافآت وبدلات", c.bonus)}<tr class="tot"><td>الإجمالي</td><td class="n">${fmt(c.earnings)}</td></tr></tbody></table>
+      <table><thead><tr><th colspan="2">الاستقطاعات</th></tr></thead><tbody>${ded.map(([l, k]) => line(l, c[k])).join("") || `<tr><td colspan="2">لا توجد</td></tr>`}<tr class="tot"><td>الإجمالي</td><td class="n">${fmt(c.deductions)}</td></tr></tbody></table></div>
       <div class="net"><span>صافي الراتب المستحق</span><span>${fmt(c.net)} ج.م</span></div>
-      <p style="font-size:11px">أيام العمل ${Number(r.worked_days)} · أيام بلا تسجيل ${Number(r.unpaid_days)} · أساس اليوم: الراتب ÷ 30</p>
-      <div class="sig"><div>توقيع الموظف</div><div>توقيع المسؤول</div></div></div>`;
+      <div class="sig"><div>توقيع الموظف</div><div>اعتماد الموارد البشرية</div></div></div>`;
   };
   const printInsurance = () => {
     if (!requireUnlocked()) return;
