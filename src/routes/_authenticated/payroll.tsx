@@ -391,6 +391,14 @@ function Payroll() {
           </div>
         </div>
 
+        {isDraft && (daysLeft > 0 || staleDays > 0) && (
+          <div role="status" className="border-b bg-gold-soft px-4 py-2 text-sm print:hidden">
+            {daysLeft > 0
+              ? `تنبيه: الدورة بتنتهي ${end} — فاضل ${daysLeft} يوم لسه ما جاش، فمش هيتخصم ولا هيتحسب راحة. الاعتماد النهائي متاح بعد نهاية الدورة وإعادة التوليد.`
+              : `تنبيه: الكشف ده اتولّد قبل نهاية الدورة (${generatedOn}) — آخر ${staleDays} يوم ما اتحسبوش. اضغط «إعادة توليد».`}
+          </div>
+        )}
+
         {!runId ? (
           <div className="p-10 text-center text-muted-foreground">{run.isPending ? "جارٍ التحميل…" : "لم يتم توليد كشف لهذه الفترة والاختيار بعد"}</div>
         ) : (
