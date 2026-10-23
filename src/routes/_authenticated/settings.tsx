@@ -1,11 +1,22 @@
 import { pageHead } from "@/lib/page-head";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarClock, CalendarDays, Gavel, RotateCcw, Save, Wallet } from "lucide-react";
+import {
+  CalendarClock, CalendarDays, Clock, Gavel, Plus, RefreshCw, RotateCcw, Save, ShieldCheck, Smartphone, Trash2, Wallet,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Card, PageHeader } from "@/components/hr/AppShell";
+import { DateRangePicker } from "@/components/hr/DateRangePicker";
+import { ShiftsPanel } from "@/components/hr/settings/ShiftsPanel";
+import { SitesPanel } from "@/components/hr/settings/SitesPanel";
+import { HolidaysPanel } from "@/components/hr/settings/HolidaysPanel";
+import { StatutoryPanel } from "@/components/hr/settings/StatutoryPanel";
+import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
+import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
+import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,14 +24,23 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
-import { usePayPlans, useShifts } from "@/hooks/use-hr-data";
+import { todayCairo, useEmployees, usePayPlans, useShifts } from "@/hooks/use-hr-data";
 import { useSubscription } from "@/hooks/use-subscription";
-import { DEFAULT_POLICY, validatePolicy, WEEKDAY_LABELS, type CompanyPolicy } from "@/lib/company-policy";
-import { payrollCycle } from "@/lib/payroll-cycle";
+import {
+  DEFAULT_POLICY, EARLY_LEAVE_MODE_LABELS, LATE_GRACE_MODE_LABELS, validatePolicy, WEEKDAY_LABELS,
+  type CompanyPolicy, type EarlyLeaveMode, type LateGraceMode,
+} from "@/lib/company-policy";
+import { chargeableLateness, dayLateness } from "@/lib/lateness-policy";
+import { payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
+import type { DateRange } from "@/lib/date-range";
+
+const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access"] as const;
+type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/settings")({
   staticData: { sitemap: false },
-  head: () => pageHead("إعدادات الشركة | نواة", "قواعد الحضور والتأخير والجزاءات والإجازات والراتب الخاصة بكل شركة في نواة."),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (TABS.includes(s.tab as Tab) ? { tab: s.tab as Tab } : {}),
+  head: () => pageHead("إعدادات الشركة | نواة", "مركز واحد لكل إعدادات الشركة: الحضور والتأخير والورديات والجزاءات والإجازات والرواتب والأجهزة والصلاحيات."),
   component: SettingsPage,
 });
 
@@ -28,6 +48,8 @@ const fmt = (n: number) => n.toLocaleString("ar-EG", { maximumFractionDigits: 2 
 
 function SettingsPage() {
   const { data: me } = useMe();
+  const { tab = "attendance" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   const { policy, saved, isLoading } = useCompanyPolicy();
   const subscription = useSubscription();
   const hasPayroll = subscription.has("payroll");
@@ -44,7 +66,8 @@ function SettingsPage() {
     mutationFn: async () => {
       if (errors.length) throw new Error(errors[0]);
       const { error } = await supabase.from("payroll_settings").upsert({
-        tenant_id: me!.profile!.tenant_id, ...draft, updated_by: me!.user.id, updated_at: new Date().toISOString(),
+        tenant_id: me!.profile!.tenant_id, ...draft, late_tiers: draft.late_tiers as unknown as Json,
+        updated_by: me!.user.id, updated_at: new Date().toISOString(),
       });
       if (error) throw error;
     },
@@ -53,46 +76,72 @@ function SettingsPage() {
   });
 
   if (isLoading) return <div className="p-8 text-center text-muted-foreground">جارٍ التحميل…</div>;
+  const active: Tab = tab === "salary" && !hasPayroll ? "attendance" : tab;
+  const props: TabProps = { draft, set, canEdit, hasPlans };
 
   return (
     <>
       <PageHeader
         title="إعدادات الشركة"
-        subtitle={saved ? "القواعد دي بتتطبق على شركتك بس، وأي تعديل يسري على الطلبات والكشوف الجديدة" : "لسه بتستخدم القيم الافتراضية — عدّل واحفظ لتثبيت قواعد شركتك"}
-        action={canEdit && (
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={!dirty} onClick={() => setDraft(policy)}><RotateCcw className="h-4 w-4" /> تراجع</Button>
-            <Button size="sm" disabled={!dirty || errors.length > 0 || save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> {save.isPending ? "جارٍ الحفظ…" : "حفظ الإعدادات"}</Button>
-          </div>
-        )}
+        subtitle={saved ? "كل قواعد شركتك في مكان واحد — أي تعديل يسري على الطلبات والكشوف الجديدة" : "لسه بتستخدم القيم الافتراضية — عدّل واحفظ لتثبيت قواعد شركتك"}
       />
-      {errors.length > 0 && (
-        <Card className="mb-4 border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          {errors.map((e) => <div key={e}>• {e}</div>)}
-        </Card>
-      )}
-      <Tabs defaultValue="attendance" dir="rtl">
-        <TabsList className="mb-4 h-auto flex-wrap">
+      <Tabs value={active} onValueChange={(v) => navigate({ search: { tab: v as Tab }, replace: true })} dir="rtl">
+        <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
           <TabsTrigger value="attendance" className="gap-2"><CalendarClock className="h-4 w-4" /> الحضور والتأخير</TabsTrigger>
-          <TabsTrigger value="penalties" className="gap-2"><Gavel className="h-4 w-4" /> الجزاءات</TabsTrigger>
-          <TabsTrigger value="leave" className="gap-2"><CalendarDays className="h-4 w-4" /> الإجازات</TabsTrigger>
-          {hasPayroll && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الراتب</TabsTrigger>}
+          <TabsTrigger value="shifts" className="gap-2"><Clock className="h-4 w-4" /> الورديات والمواقع</TabsTrigger>
+          <TabsTrigger value="penalties" className="gap-2"><Gavel className="h-4 w-4" /> الجزاءات والخصومات</TabsTrigger>
+          <TabsTrigger value="leave" className="gap-2"><CalendarDays className="h-4 w-4" /> الإجازات والعطلات</TabsTrigger>
+          {hasPayroll && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الرواتب والخطط</TabsTrigger>}
+          <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>
+          <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="attendance"><AttendanceTab draft={draft} set={set} canEdit={canEdit} hasPlans={hasPlans} /></TabsContent>
-        <TabsContent value="penalties"><PenaltiesTab draft={draft} set={set} canEdit={canEdit} hasPlans={hasPlans} /></TabsContent>
-        <TabsContent value="leave"><LeaveTab draft={draft} set={set} canEdit={canEdit} /></TabsContent>
-        {hasPayroll && <TabsContent value="salary"><SalaryTab draft={draft} set={set} canEdit={canEdit} /></TabsContent>}
+        {errors.length > 0 && (
+          <Card className="mb-4 border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+            {errors.map((e) => <div key={e}>• {e}</div>)}
+          </Card>
+        )}
+
+        <TabsContent value="attendance"><AttendanceTab {...props} policy={policy} dirty={dirty} /></TabsContent>
+        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel /></TabsContent>
+        <TabsContent value="penalties"><PenaltiesTab {...props} /></TabsContent>
+        <TabsContent value="leave" className="space-y-8"><LeaveTab {...props} /><HolidaysPanel /></TabsContent>
+        {hasPayroll && (
+          <TabsContent value="salary" className="space-y-8">
+            <SalaryTab {...props} />
+            {hasPlans && <PayPlansPanel />}
+            <StatutoryPanel />
+          </TabsContent>
+        )}
+        <TabsContent value="devices"><DevicesPanel /></TabsContent>
+        <TabsContent value="access"><HrPermissionsPanel /></TabsContent>
       </Tabs>
+
+      {canEdit && dirty && (
+        <div className="fixed inset-x-0 bottom-16 z-40 flex justify-center px-4 md:bottom-6 md:pr-64">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-card">
+            <span className="text-sm font-medium">عندك تعديلات على قواعد الشركة لسه ما اتحفظتش</span>
+            <Button variant="outline" size="sm" onClick={() => setDraft(policy)}><RotateCcw className="h-4 w-4" /> تراجع</Button>
+            <Button size="sm" disabled={errors.length > 0 || save.isPending} onClick={() => save.mutate()}>
+              <Save className="h-4 w-4" /> {save.isPending ? "جارٍ الحفظ…" : "حفظ الإعدادات"}
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
-type TabProps = { draft: CompanyPolicy; set: <K extends keyof CompanyPolicy>(k: K, v: CompanyPolicy[K]) => void; canEdit: boolean };
+type TabProps = {
+  draft: CompanyPolicy;
+  set: <K extends keyof CompanyPolicy>(k: K, v: CompanyPolicy[K]) => void;
+  canEdit: boolean;
+  hasPlans: boolean;
+};
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Section({ title, hint, children, className = "" }: { title: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <Card className="p-5">
+    <Card className={`p-5 ${className}`}>
       <h2 className="font-semibold">{title}</h2>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       <div className="mt-4">{children}</div>
@@ -118,12 +167,97 @@ function NumberField({ label, hint, value, onChange, step = 1, unit, disabled, d
   );
 }
 
-function AttendanceTab({ draft, set, canEdit, hasPlans }: TabProps & { hasPlans: boolean }) {
+function ChoiceCards<T extends string>({ value, options, onChange, disabled }: {
+  value: T; options: { value: T; title: string; hint: string }[]; onChange: (v: T) => void; disabled?: boolean;
+}) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button key={o.value} type="button" disabled={disabled} aria-pressed={on} onClick={() => onChange(o.value)}
+            className={`rounded-xl border p-3 text-start transition-colors disabled:opacity-60 ${on ? "border-primary bg-primary/5 ring-1 ring-primary" : "bg-card hover:bg-muted"}`}>
+            <div className={`text-sm font-semibold ${on ? "text-primary" : ""}`}>{o.title}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">{o.hint}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const selectCls = "h-9 rounded-md border bg-background px-3 text-sm disabled:opacity-60";
+
+function AttendanceTab({ draft, set, canEdit, policy, dirty }: TabProps & { policy: CompanyPolicy; dirty: boolean }) {
   const shifts = useShifts();
-  const plans = usePayPlans();
+  const { data: emps } = useEmployees();
   const toggleDay = (d: number) => set("weekend_days", draft.weekend_days.includes(d) ? draft.weekend_days.filter((x) => x !== d) : [...draft.weekend_days, d].sort());
+  const noShift = (emps ?? []).filter((e) => e.is_active && !e.shift_id).length;
+  const sampleShift = shifts.data?.find((s) => s.id === draft.default_shift_id) ?? shifts.data?.[0] ?? { start_time: "09:00", end_time: "17:00", grace_minutes: 15, is_overnight: false };
+  const usesPool = draft.late_grace_mode === "monthly" || draft.late_grace_mode === "daily_monthly";
+  const usesDaily = draft.late_grace_mode === "daily" || draft.late_grace_mode === "daily_monthly";
+
+  const example = useMemo(() => {
+    const ins = ["09:10", "09:25", "09:40", "09:05", "10:00"];
+    const days = ins.map((t, i) => ({ date: `2026-01-0${i + 1}`, time: t, ...dayLateness(t, null, sampleShift, draft.late_grace_mode) }));
+    const charge = chargeableLateness(days.map((d) => ({ date: d.date, late_minutes: d.late })), draft);
+    return { days, charge };
+  }, [draft, sampleShift]);
+
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <Section title="سياسة سماح التأخير" hint="كل شركة بتختار طريقتها — والتأخير بيتحسب من بداية وردية الموظف" className="lg:col-span-2">
+        <ChoiceCards<LateGraceMode> value={draft.late_grace_mode} disabled={!canEdit} onChange={(v) => set("late_grace_mode", v)}
+          options={(Object.keys(LATE_GRACE_MODE_LABELS) as LateGraceMode[]).map((k) => ({ value: k, ...LATE_GRACE_MODE_LABELS[k] }))} />
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {usesPool ? (
+            <NumberField label="رصيد السماح الشهري" unit="دقيقة / دورة" hint="بعد ما يخلص، أي دقيقة تأخير تتخصم" value={draft.late_monthly_grace_minutes}
+              def={DEFAULT_POLICY.late_monthly_grace_minutes} disabled={!canEdit} onChange={(v) => set("late_monthly_grace_minutes", v)} />
+          ) : (
+            <p className="self-center text-sm text-muted-foreground">مفيش رصيد شهري في الطريقة دي.</p>
+          )}
+          <div className="space-y-1.5">
+            <Label className="text-sm">السماح اليومي</Label>
+            <p className="text-sm">{usesDaily ? "من الوردية (دقائق السماح في كل وردية)" : "مش مستخدم — التأخير من أول دقيقة بعد بداية الوردية"}</p>
+          </div>
+        </div>
+        <div className="mt-5 rounded-xl bg-muted/50 p-3 text-sm">
+          <div className="mb-2 font-medium">مثال على وردية {String(sampleShift.start_time).slice(0, 5)} بسماح {sampleShift.grace_minutes} دقيقة:</div>
+          <div className="flex flex-wrap gap-2">
+            {example.days.map((d) => (
+              <div key={d.date} className={`rounded-lg border bg-card px-2.5 py-1.5 text-center text-xs ${d.late ? "border-destructive/30" : ""}`}>
+                <div className="num text-muted-foreground" dir="ltr">{d.time}</div>
+                <div className="num font-semibold">{d.late ? `${fmt(d.late)} د` : "مفيش"}</div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2">
+            إجمالي التأخير <b className="num">{fmt(example.days.reduce((s, d) => s + d.late, 0))}</b> دقيقة
+            {usesPool && <> — اتغطى منه بالرصيد <b className="num">{fmt(example.charge.excused)}</b></>}
+            {" "}← يتخصم {draft.late_deduction_method === "tiers" ? <b className="num">{fmt(example.charge.tierDays)} يوم</b> : <b className="num">{fmt(example.charge.minutes)} دقيقة</b>}
+          </p>
+        </div>
+      </Section>
+
+      <Section title="الانصراف المبكر" hint="الدقائق قبل نهاية الوردية">
+        <div className="space-y-2">
+          {(Object.keys(EARLY_LEAVE_MODE_LABELS) as EarlyLeaveMode[]).map((k) => (
+            <label key={k} className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="radio" name="early" className="accent-primary" checked={draft.early_leave_mode === k} disabled={!canEdit} onChange={() => set("early_leave_mode", k)} />
+              {EARLY_LEAVE_MODE_LABELS[k]}
+            </label>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="الوردية الافتراضية" hint="للموظفين اللي مش مربوطين بوردية — من غيرها مش هيتحسب لهم تأخير">
+        <select className={selectCls} value={draft.default_shift_id ?? ""} disabled={!canEdit} onChange={(e) => set("default_shift_id", e.target.value || null)}>
+          <option value="">بدون وردية افتراضية</option>
+          {(shifts.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)})</option>)}
+        </select>
+        <p className="mt-2 text-xs text-muted-foreground">{fmt(noShift)} موظف نشط من غير وردية خاصة.</p>
+      </Section>
+
       <Section title="أيام الراحة الأسبوعية" hint="أيام مدفوعة ومش بتتحسب غياب ولا يوم من غير بصمة">
         <div className="flex flex-wrap gap-2">
           {WEEKDAY_LABELS.map((l, d) => {
@@ -137,30 +271,100 @@ function AttendanceTab({ draft, set, canEdit, hasPlans }: TabProps & { hasPlans:
           })}
         </div>
       </Section>
+
       <Section title="اليوم اللي مفيهوش أي تسجيل" hint="يوم عمل من غير بصمة ولا إجازة ولا مأمورية — للموظفين اللي مرتبهم بالحضور">
         <div className="flex items-center justify-between gap-4">
           <div className="text-sm">{draft.unrecorded_day_unpaid ? "يُخصم يوم واحد (من غير مضاعفة)" : "لا يُخصم — يتساب للمراجعة اليدوية"}</div>
           <Switch checked={draft.unrecorded_day_unpaid} disabled={!canEdit} onCheckedChange={(v) => set("unrecorded_day_unpaid", v)} />
         </div>
       </Section>
-      <Section title="سماح التأخير اليومي (حسب الوردية)" hint="التأخير بيتحسب بعد دقائق السماح دي من بداية الوردية">
-        <MiniTable head={["الوردية", "من", "إلى", "سماح يومي"]} rows={(shifts.data ?? []).map((s) => [s.name, s.start_time.slice(0, 5), s.end_time.slice(0, 5), `${s.grace_minutes} دقيقة`])} empty="لا توجد ورديات" />
-        <Link to="/shifts" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">تعديل الورديات ←</Link>
-      </Section>
-      <Section title="خصم التأخير (حسب خطة الأجور)" hint="رصيد سماح شهري، وبعده كل دقيقة تأخير أو انصراف مبكر تُخصم بقيمة الدقيقة × المعامل">
-        <MiniTable head={["الخطة", "سماح شهري", "خصم التأخير", "المعامل"]}
-          rows={(plans.data ?? []).map((p) => [p.name, `${p.monthly_late_grace_minutes} دقيقة`, p.late_deduction_enabled ? "مفعّل" : "متوقف", `× ${fmt(Number(p.late_deduction_multiplier))}`])} empty="لا توجد خطط أجور" />
-        {hasPlans && <Link to="/pay-plans" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">تعديل خطط الأجور ←</Link>}
-      </Section>
+
+      {canEdit && <RecomputeCard policy={policy} dirty={dirty} />}
     </div>
   );
 }
 
-function PenaltiesTab({ draft, set, canEdit, hasPlans }: TabProps & { hasPlans: boolean }) {
+function RecomputeCard({ policy, dirty }: { policy: CompanyPolicy; dirty: boolean }) {
+  const qc = useQueryClient();
+  const current = useMemo(() => payrollCycle(payrollMonthOf(todayCairo(), policy.cycle_start_day), policy.cycle_start_day), [policy.cycle_start_day]);
+  const [range, setRange] = useState<DateRange | null>(current);
+  const run = useMutation({
+    mutationFn: async () => {
+      if (!range) throw new Error("اختر الفترة");
+      const { data, error } = await supabase.rpc("hr_recompute_lateness", { _from: range.from, _to: range.to });
+      if (error) throw error;
+      return data ?? 0;
+    },
+    onSuccess: (n) => { toast.success(n ? `اتحدّث تأخير ${n} يوم` : "مفيش أيام محتاجة تتغير"); qc.invalidateQueries(); },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <Section title="إعادة احتساب التأخير لفترة" hint="بعد تغيير السياسة أو الورديات: بيحسب تأخير وانصراف أيام البصمة من جديد. التعديلات اليدوية والفترات المقفولة مش بتتلمس" className="lg:col-span-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <DateRangePicker value={range} onChange={setRange} align="start" />
+        <Button variant="outline" disabled={dirty || !range || run.isPending} onClick={() => run.mutate()}>
+          <RefreshCw className={`h-4 w-4 ${run.isPending ? "animate-spin" : ""}`} /> {run.isPending ? "جارٍ الاحتساب…" : "احسب من جديد"}
+        </Button>
+        {dirty && <span className="text-xs text-destructive">احفظ الإعدادات الأول</span>}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">شهران كحد أقصى في المرة الواحدة. البصمات الجديدة بيتحسب تأخيرها تلقائي.</p>
+    </Section>
+  );
+}
+
+function PenaltiesTab({ draft, set, canEdit }: TabProps) {
   const plans = usePayPlans();
   const seq = Array.from({ length: Math.max(4, draft.free_forgotten_punches + 2) }, (_, i) => i + 1);
+  const tiers = draft.late_tiers;
+  const setTier = (i: number, patch: Partial<(typeof tiers)[number]>) => set("late_tiers", tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const addTier = () => {
+    const open = tiers.at(-1)?.up_to === null ? tiers.at(-1)! : null;
+    const closed = open ? tiers.slice(0, -1) : tiers;
+    const last = closed.at(-1)?.up_to ?? 0;
+    set("late_tiers", [...closed, { up_to: last + 30, days: 0.5 }, ...(open ? [open] : [])]);
+  };
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <Section title="طريقة خصم التأخير" hint="بعد السماح (يومي أو شهري) حسب تبويب «الحضور والتأخير»" className="lg:col-span-2">
+        <ChoiceCards value={draft.late_deduction_method} disabled={!canEdit} onChange={(v) => set("late_deduction_method", v)}
+          options={[
+            { value: "minutes", title: "بالدقيقة", hint: "كل دقيقة بقيمة دقيقة من المرتب × معامل خطة الأجور" },
+            { value: "tiers", title: "بالشرائح", hint: "كل يوم تأخير بيتخصم جزء من يوم حسب مدته" },
+          ]} />
+        {draft.late_deduction_method === "tiers" && (
+          <div className="mt-4 space-y-2">
+            {tiers.map((t, i) => {
+              const prev = i === 0 ? 0 : tiers[i - 1]!.up_to ?? 0;
+              const last = i === tiers.length - 1;
+              return (
+                <div key={i} className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 p-2 text-sm">
+                  <span className="text-muted-foreground">تأخير من {fmt(prev + 1)}</span>
+                  {t.up_to === null ? <span className="font-medium">فأكثر</span> : (
+                    <>
+                      <span className="text-muted-foreground">إلى</span>
+                      <Input type="number" dir="ltr" className="num h-8 w-20" value={t.up_to} disabled={!canEdit} onChange={(e) => setTier(i, { up_to: Number(e.target.value) })} />
+                      <span className="text-muted-foreground">دقيقة</span>
+                    </>
+                  )}
+                  <span className="mx-1">←</span>
+                  <Input type="number" dir="ltr" step={0.25} className="num h-8 w-20" value={t.days} disabled={!canEdit} onChange={(e) => setTier(i, { days: Number(e.target.value) })} />
+                  <span className="text-muted-foreground">يوم</span>
+                  {canEdit && last && (
+                    <label className="ms-2 flex items-center gap-1 text-xs text-muted-foreground">
+                      <input type="checkbox" checked={t.up_to === null} onChange={(e) => setTier(i, { up_to: e.target.checked ? null : prev + 30 })} /> مفتوحة
+                    </label>
+                  )}
+                  {canEdit && tiers.length > 1 && (
+                    <Button variant="ghost" size="icon" className="ms-auto h-8 w-8" aria-label="حذف الشريحة" onClick={() => set("late_tiers", tiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+                  )}
+                </div>
+              );
+            })}
+            {canEdit && tiers.length < 6 && <Button variant="outline" size="sm" onClick={addTier}><Plus className="h-4 w-4" /> شريحة</Button>}
+          </div>
+        )}
+      </Section>
+
       <Section title="نسيان البصمة" hint="بيتحسب لكل موظف في الشهر، والجزاء بيظهر في كشف الرواتب في عمود «جزاءات»">
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField label="مرات مسموحة من غير جزاء" unit="مرة / شهر" value={draft.free_forgotten_punches} def={DEFAULT_POLICY.free_forgotten_punches} disabled={!canEdit} onChange={(v) => set("free_forgotten_punches", v)} />
@@ -178,10 +382,11 @@ function PenaltiesTab({ draft, set, canEdit, hasPlans }: TabProps & { hasPlans: 
           })}
         </div>
       </Section>
-      <Section title="جزاءات الغياب والتأخير الكبير (حسب خطة الأجور)" hint="الغياب من غير إذن يُخصم بقيمة اليوم × معامل الغياب">
-        <MiniTable head={["الخطة", "معامل الغياب", "تأخير كبير بعد", "جزاء بدون إذن"]}
-          rows={(plans.data ?? []).map((p) => [p.name, `× ${fmt(Number(p.absence_deduction_multiplier))}`, p.heavy_late_enabled ? `${p.heavy_late_threshold_minutes} دقيقة` : "—", p.heavy_late_enabled ? `${fmt(Number(p.heavy_late_unapproved_penalty))} يوم` : "—"])} empty="لا توجد خطط أجور" />
-        {hasPlans && <Link to="/pay-plans" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">تعديل خطط الأجور ←</Link>}
+
+      <Section title="الغياب ومعامل الخصم (حسب خطة الأجور)" hint="الغياب من غير إذن يُخصم بقيمة اليوم × معامل الغياب، والتأخير × معامل التأخير">
+        <MiniTable head={["الخطة", "معامل الغياب", "خصم التأخير"]}
+          rows={(plans.data ?? []).map((p) => [p.name, `× ${fmt(Number(p.absence_deduction_multiplier))}`, p.late_deduction_enabled ? `× ${fmt(Number(p.late_deduction_multiplier))}` : "متوقف"])}
+          empty="لا توجد خطط أجور — الغياب يُخصم يوم بيوم والتأخير × 1" />
       </Section>
     </div>
   );
@@ -194,9 +399,10 @@ function LeaveTab({ draft, set, canEdit }: TabProps) {
     const accruedMonths = months >= draft.annual_eligibility_months ? months - draft.annual_eligibility_months + 1 : 0;
     return { months, balance: accruedMonths * draft.annual_monthly_accrual };
   }, [draft]);
+  const unlimited = draft.annual_max_days_per_request === 0;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Section title="الإجازة الاعتيادية (السنوية)" hint="الرصيد بيتجمع شهريًا ويترحّل، والطلب بيتوزع تلقائي بين مدفوع وغير مدفوع">
+      <Section title="رصيد الإجازة الاعتيادية (السنوية)" hint="الرصيد بيتجمع شهريًا ويترحّل، والطلب بيتوزع تلقائي بين مدفوع وغير مدفوع">
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField label="تبدأ بعد" unit="شهر من التعيين" value={draft.annual_eligibility_months} def={DEFAULT_POLICY.annual_eligibility_months} disabled={!canEdit} onChange={(v) => set("annual_eligibility_months", v)} />
           <NumberField label="الرصيد الشهري" unit="يوم / شهر" step={0.25} value={draft.annual_monthly_accrual} def={DEFAULT_POLICY.annual_monthly_accrual} disabled={!canEdit} onChange={(v) => set("annual_monthly_accrual", v)} />
@@ -207,10 +413,37 @@ function LeaveTab({ draft, set, canEdit }: TabProps) {
           مثال: موظف معين من {fmt(example.months)} شهر رصيده <b className="num">{fmt(example.balance)}</b> يوم، ويقدر يطلب لحد <b className="num">{fmt(example.balance + draft.annual_borrow_limit)}</b> يوم مدفوع.
         </div>
       </Section>
-      <Section title="الإجازة العارضة" hint="بتتقبل تلقائي من غير موافقة طالما في الحدود">
+
+      <Section title="شروط طلب الإجازة الاعتيادية" hint="مدة الطلب الواحد والإخطار المسبق — تعديلات الموارد بأثر رجعي مش بتتقيد بيها">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField label="أقل مدة في الطلب" unit="يوم" value={draft.annual_min_days_per_request} def={DEFAULT_POLICY.annual_min_days_per_request} disabled={!canEdit} onChange={(v) => set("annual_min_days_per_request", v)} />
+          <div className="space-y-1.5">
+            <Label className="text-sm">أقصى مدة في الطلب</Label>
+            <div className="flex items-center gap-2">
+              <Input type="number" dir="ltr" className="num w-28" disabled={!canEdit || unlimited} value={unlimited ? "" : draft.annual_max_days_per_request}
+                onChange={(e) => set("annual_max_days_per_request", e.target.value === "" ? NaN : Number(e.target.value))} />
+              <span className="text-sm text-muted-foreground">يوم</span>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={unlimited} disabled={!canEdit} onChange={(e) => set("annual_max_days_per_request", e.target.checked ? 0 : Math.max(1, draft.annual_min_days_per_request))} /> بدون حد
+            </label>
+          </div>
+          <NumberField label="الإخطار المسبق" unit="يوم قبل الإجازة" hint="0 = ممكن يطلب لنفس اليوم" value={draft.annual_notice_days} def={DEFAULT_POLICY.annual_notice_days} disabled={!canEdit} onChange={(v) => set("annual_notice_days", v)} />
+        </div>
+        <p className="mt-4 rounded-xl bg-muted/50 p-3 text-sm">
+          الطلب الواحد {draft.annual_min_days_per_request === (unlimited ? -1 : draft.annual_max_days_per_request) ? <>يوم واحد بس</> : <>من <b className="num">{fmt(draft.annual_min_days_per_request)}</b> {unlimited ? "يوم فأكثر" : <>إلى <b className="num">{fmt(draft.annual_max_days_per_request)}</b> يوم</>}</>}
+          {draft.annual_notice_days > 0 ? <>، ويتقدم قبلها بـ <b className="num">{fmt(draft.annual_notice_days)}</b> يوم.</> : "، ومن غير إخطار مسبق."}
+        </p>
+      </Section>
+
+      <Section title="الإجازة العارضة" hint="للظروف المفاجئة — بتتحسب من رصيد سنوي منفصل">
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField label="أقصى أيام متتالية" unit="يوم" value={draft.casual_max_consecutive} def={DEFAULT_POLICY.casual_max_consecutive} disabled={!canEdit} onChange={(v) => set("casual_max_consecutive", v)} />
           <NumberField label="الرصيد في السنة" unit="يوم / سنة" value={draft.casual_max_per_year} def={DEFAULT_POLICY.casual_max_per_year} disabled={!canEdit} onChange={(v) => set("casual_max_per_year", v)} />
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border p-3">
+          <div className="text-sm">{draft.casual_auto_approve ? "تتقبل تلقائي طالما في الحدود" : "تروح للمدير والموارد للموافقة"}</div>
+          <Switch checked={draft.casual_auto_approve} disabled={!canEdit} onCheckedChange={(v) => set("casual_auto_approve", v)} />
         </div>
       </Section>
     </div>
@@ -238,7 +471,7 @@ function SalaryTab({ draft, set, canEdit }: TabProps) {
           مثال: راتب <b className="num">{fmt(sample)}</b> ← اليوم <b className="num">{fmt(day)}</b> — الساعة <b className="num">{fmt(hour)}</b> — الدقيقة <b className="num">{fmt(hour / 60)}</b>
         </div>
       </Section>
-      <Section title="مين بيتحسب بالحضور؟" hint="بيتحدد من ملف الموظف وخطة الأجور">
+      <Section title="مين بيتحسب بالحضور؟" hint="بيتحدد من ملف الموظف وخطة الأجور" className="lg:col-span-2">
         <ul className="space-y-1 text-sm">
           <li>• الموظف «بالحضور»: بيتصرف له الأيام المدفوعة بس (حضور، تأخير، مأمورية، إجازة مدفوعة، الراحة الأسبوعية، العطلات).</li>
           <li>• الموظف «شهري» أو على خطة معفاة من الحضور: بياخد الشهر كامل.</li>
