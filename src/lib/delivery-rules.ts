@@ -124,7 +124,8 @@ const validLatLng = (lat: number, lng: number) => Number.isFinite(lat) && Number
 /** Reads "lat,lng" or a Google Maps link (@lat,lng · q= · ll= · query= · !3d!4d). */
 export function parseLocation(raw: unknown): LatLng | null {
   if (raw == null) return null;
-  const s = decodeURIComponent(westernDigits(String(raw))).trim();
+  let s = westernDigits(String(raw)).trim();
+  try { s = decodeURIComponent(s); } catch { /* keep raw text */ }
   if (!s) return null;
   const num = "(-?\\d{1,3}(?:\\.\\d+)?)";
   const patterns = [
