@@ -83,6 +83,11 @@
 - [x] Pay plans carry their own attendance/rest days, penalties and leave rules (or follow the company); payroll, retro edits, phone portal and database rules use each employee's plan (separate work policies removed at user request)
 - [x] Medical insurance per plan (fixed or % of basic) and plan allowances/deductions now reach the payroll sheet and payslip
 
+## Phase 11 — Navigation & payroll presentation
+- [x] Side menu replaced by a top header: group dropdowns (open on click, close on outside click) + ☰ drawer at top right with collapsible groups; alerts and account menu in the header
+- [x] Insurance & tax report shown on screen as a sheet view next to the payroll sheet (cards, totals, missing insurance numbers, print)
+- [x] Redesigned payslip (branded header, employee info, attendance figures, earnings/deductions, net) shared by the payslip page, payroll and printed slips
+
 ## Open questions
 - [x] Compare three brand directions: user chose direction 2 (connected N, navy/teal/coral), with prominent Arabic name.
 - [x] Refine the selected logo with «نواة» in Arabic; inspected on light/dark surfaces, approved by user, applied to landing, auth, navigation, demo dialog and app icons.
