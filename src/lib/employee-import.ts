@@ -84,7 +84,7 @@ export function importDate(v: unknown): string {
   const s = text(v);
   if (ISO_DATE_RE.test(s)) return s;
   const m = s.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
-  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  if (m) return `${m[3]!}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}`;
   return "";
 }
 
