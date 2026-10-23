@@ -20,7 +20,7 @@ import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
 import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
-import { attendancePaidDays, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
+import { attendancePaidDays, daysLeftInCycle, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
 import { employeeRowFilter } from "@/lib/report-filters";
 import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
 import { rangeDays, type DateRange } from "@/lib/date-range";
@@ -232,7 +232,17 @@ function Payroll() {
   const data = view.map((r) => ({ r, c: sheetRow(r), e: empById.get(r.user_id) }));
   const totals = sheetTotals(view);
   const sum = (k: keyof SheetRow) => data.reduce((a, x) => a + x.c[k], 0);
-  const issues = useMemo(() => reviewSheet(all, empById), [all, empById]);
+  // Rule: days after the generation date are not judged, so a sheet made before the cycle ends cannot be finalized.
+  const cairoDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+  const daysLeft = daysLeftInCycle({ from: start, to: end }, todayCairo());
+  const generatedOn = all.length ? all.map((r) => cairoDay(String(r.created_at))).sort()[0]! : null;
+  const staleDays = generatedOn ? daysLeftInCycle({ from: start, to: end }, generatedOn) : 0;
+  const issues = useMemo(() => {
+    const base = reviewSheet(all, empById);
+    if (daysLeft > 0) base.unshift({ severity: "blocker", user_id: null, message: `الدورة لسه مخلصتش — فاضل ${daysLeft} يوم لحد ${end}. الأيام دي لسه ما اتحسبتش (لا راحة ولا خصم)، اعتمد بعد نهاية الدورة وأعد التوليد.` });
+    else if (staleDays > 0) base.unshift({ severity: "blocker", user_id: null, message: `الكشف اتولّد يوم ${generatedOn} قبل نهاية الدورة — آخر ${staleDays} يوم ما اتحسبوش. اضغط «إعادة توليد» قبل الاعتماد.` });
+    return base;
+  }, [all, empById, daysLeft, staleDays, generatedOn, end]);
   const blockers = issues.filter((i) => i.severity === "blocker").length;
 
   const requireUnlocked = () => { if (!unlocked) { toast.error("أظهر الرواتب أولًا بالرمز السري"); return false; } return true; };
@@ -380,6 +390,14 @@ function Payroll() {
             </div>
           </div>
         </div>
+
+        {isDraft && (daysLeft > 0 || staleDays > 0) && (
+          <div role="status" className="border-b bg-gold-soft px-4 py-2 text-sm print:hidden">
+            {daysLeft > 0
+              ? `تنبيه: الدورة بتنتهي ${end} — فاضل ${daysLeft} يوم لسه ما جاش، فمش هيتخصم ولا هيتحسب راحة. الاعتماد النهائي متاح بعد نهاية الدورة وإعادة التوليد.`
+              : `تنبيه: الكشف ده اتولّد قبل نهاية الدورة (${generatedOn}) — آخر ${staleDays} يوم ما اتحسبوش. اضغط «إعادة توليد».`}
+          </div>
+        )}
 
         {!runId ? (
           <div className="p-10 text-center text-muted-foreground">{run.isPending ? "جارٍ التحميل…" : "لم يتم توليد كشف لهذه الفترة والاختيار بعد"}</div>
@@ -535,7 +553,7 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
               {list.map(({ d, r }) => (
                 <tr key={d} className={!r ? "text-muted-foreground" : ""}>
                   <td className="num p-2" dir="ltr">{d}</td>
-                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : weekend.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "راحة أسبوعية" : "بلا تسجيل"}</td>
+                  <td className="p-2">{r ? STATUS_AR[r.status] ?? r.status : weekend.includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "راحة أسبوعية" : d > todayCairo() ? "لم يأتِ بعد" : "بلا تسجيل"}</td>
                   <td className="num p-2">{timeAr(r?.check_in_at ?? null)}</td>
                   <td className="num p-2">{timeAr(r?.check_out_at ?? null)}</td>
                   <td className="num p-2">{r?.late_minutes ?? 0}</td>

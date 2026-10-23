@@ -83,6 +83,11 @@ export function attendancePaidDays(i: PaidDaysInput): PaidDaysResult {
   return out;
 }
 
+/** Days of the cycle after `today` — not judged yet, so a run made now cannot deduct them. 0 once the cycle has ended. */
+export function daysLeftInCycle(cycle: DateRange, today: string): number {
+  return rangeDays(cycle).filter((d) => d > today).length;
+}
+
 /** Rows dated on an approved official holiday never carry lateness or forgotten-punch charges. */
 export function withoutHolidays<T extends { date: string }>(rows: T[], holidays: Iterable<string>): T[] {
   const set = new Set(holidays);

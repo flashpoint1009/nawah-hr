@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendancePaidDays, payrollCycle, payrollMonthOf, withoutHolidays } from "../payroll-cycle";
+import { attendancePaidDays, daysLeftInCycle, payrollCycle, payrollMonthOf, withoutHolidays } from "../payroll-cycle";
 import { computePayrollEntry } from "../payroll-engine";
 
 describe("payroll cycle 25 → 24", () => {
@@ -82,5 +82,25 @@ describe("approved official holidays are never deducted", () => {
   it("unapproved holidays are not paid: the day stays unrecorded", () => {
     const r = attendancePaidDays({ cycle: { from: "2026-10-06", to: "2026-10-06" }, today: "2026-10-31", holidays: [], rows: [], approvedLeave: [] });
     expect(r.unrecordedDays).toBe(1);
+  });
+});
+
+describe("rest days follow the employee's pay plan", () => {
+  const cycle = { from: "2026-10-17", to: "2026-10-24" }; // Sat 17 … Sat 24
+  const rows = ["2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23"].filter((d) => d !== "2026-10-23").map((date) => ({ date, status: "present" }));
+  it("sales plan (Friday only): an unrecorded Saturday is one unpaid day", () => {
+    const r = attendancePaidDays({ cycle, today: "2026-10-31", rows, approvedLeave: [], holidays: [], weekendDays: [5] });
+    expect(r.unrecordedDays).toBe(2); // Sat 17 + Sat 24
+  });
+  it("administration plan (Friday + Saturday): Saturdays are paid rest", () => {
+    const r = attendancePaidDays({ cycle, today: "2026-10-31", rows, approvedLeave: [], holidays: [], weekendDays: [5, 6] });
+    expect(r.unrecordedDays).toBe(0);
+  });
+  it("a sheet made on 23 Oct cannot judge 24 Oct yet", () => {
+    const r = attendancePaidDays({ cycle, today: "2026-10-23", rows, approvedLeave: [], holidays: [], weekendDays: [5] });
+    expect(r.pendingDays).toBe(1);
+    expect(r.unrecordedDays).toBe(1);
+    expect(daysLeftInCycle({ from: "2026-09-25", to: "2026-10-24" }, "2026-10-23")).toBe(1);
+    expect(daysLeftInCycle({ from: "2026-09-25", to: "2026-10-24" }, "2026-10-24")).toBe(0);
   });
 });

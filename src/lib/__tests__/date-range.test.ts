@@ -38,3 +38,13 @@ describe("from – to date ranges", () => {
     expect(s!.unrecorded).toBe(0); // 10-02 is Friday (weekend)
   });
 });
+
+describe("attendance report uses each employee's rest days", () => {
+  it("Saturday is unrecorded for Friday-only plans and rest for Friday+Saturday plans", async () => {
+    const { summarizeRange } = await import("../attendance-report");
+    const emp = { id: "u1", full_name: "A", employee_code: "1", site_id: null, shift_id: null, is_active: true, hr_hidden: false } as never;
+    const range = { from: "2026-10-23", to: "2026-10-24" }; // Fri, Sat
+    expect(summarizeRange([emp], [], range, "2026-10-31")[0]!.unrecorded).toBe(1);
+    expect(summarizeRange([emp], [], range, "2026-10-31", () => [5, 6])[0]!.unrecorded).toBe(0);
+  });
+});
