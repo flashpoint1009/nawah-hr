@@ -218,6 +218,13 @@
       "when": 1792748831261,
       "tag": "0030_delivery_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1792748993929,
+      "tag": "0031_delivery_module",
+      "breakpoints": true
     }
   ]
 }
