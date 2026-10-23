@@ -2,11 +2,12 @@ import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { AlertTriangle, BellRing, Fingerprint, HandCoins, Inbox, Search, UserPlus, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BellRing, CalendarDays, CheckCheck, Clock3, Fingerprint, HandCoins, Inbox, Plane, RefreshCw, Search, ShieldCheck, Sun, UserPlus, UserX, Users, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, PageHeader } from "@/components/hr/AppShell";
-import { SecretPayField } from "@/components/hr/PayLock";
+import { Card } from "@/components/hr/AppShell";
+import { PayLockToggle, SecretPayField } from "@/components/hr/PayLock";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
 import { useEmployees, todayCairo } from "@/hooks/use-hr-data";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
@@ -49,15 +50,16 @@ function Dashboard() {
   const budget = active.reduce((s, e) => s + Number(e.base_salary) + Number(e.non_taxable_salary), 0);
   const holidays = egyptHolidaysFor(new Date().getFullYear()).filter((h) => h.holiday_date >= today).slice(0, 4);
   const results = q.trim() ? active.filter((e) => matchesSearch(e, q)).slice(0, 6) : [];
+  const number = (value: number) => value.toLocaleString("ar-EG");
+  const dateLabel = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" }).format(new Date(`${today}T12:00:00Z`));
 
   const boardCards = [
-    { label: "إجمالي الموظفين", value: board.total, tone: "text-primary" },
-    { label: "في الموعد", value: board.onTime, tone: "text-success" },
-    { label: "متأخر", value: board.late, tone: "text-gold" },
-    { label: "غائب", value: board.absent, tone: "text-destructive" },
-    { label: "لم يسجل بعد", value: board.notRecorded, tone: "text-muted-foreground" },
-    { label: "إجازة / مأمورية", value: board.leave + board.mission, tone: "text-primary" },
-    { label: "عطلة / راحة", value: board.holiday, tone: "text-muted-foreground" },
+    { label: "في الموعد", value: board.onTime, tone: "text-success", fill: "bg-success", icon: CheckCheck },
+    { label: "متأخر", value: board.late, tone: "text-gold", fill: "bg-gold", icon: Clock3 },
+    { label: "غائب", value: board.absent, tone: "text-destructive", fill: "bg-destructive", icon: UserX },
+    { label: "لم يسجل بعد", value: board.notRecorded, tone: "text-muted-foreground", fill: "bg-muted-foreground/40", icon: Fingerprint },
+    { label: "إجازة / مأمورية", value: board.leave + board.mission, tone: "text-primary", fill: "bg-primary", icon: Plane },
+    { label: "عطلة / راحة", value: board.holiday, tone: "text-muted-foreground", fill: "bg-border", icon: Sun },
   ];
 
   const actions = [
@@ -70,88 +72,76 @@ function Dashboard() {
   ];
 
   return (
-    <>
-      <PageHeader title={`أهلاً، ${me?.profile?.full_name ?? ""}`} subtitle={`لوحة العمليات — ${today}`} pay />
-
-      <div className="relative mb-6 max-w-md">
-        <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الكود أو الهاتف أو البريد…" className="ps-9" />
-        {results.length > 0 && (
-          <Card className="absolute z-10 mt-1 w-full divide-y p-1">
-            {results.map((e) => (
-              <Link key={e.id} to="/employees/$id" params={{ id: e.id }} className="flex items-center justify-between rounded px-3 py-2 text-sm hover:bg-muted" onClick={() => setQ("")}>
-                <span className="font-medium">{e.full_name}</span>
-                <span className="num text-xs text-muted-foreground" dir="ltr">{e.employee_code}</span>
-              </Link>
-            ))}
-          </Card>
-        )}
-      </div>
-
-      {board.noShift > 0 && (
-        <div className="mb-4 flex items-center gap-2 rounded-md border border-gold bg-gold-soft px-4 py-2.5 text-sm text-accent-foreground">
-          <AlertTriangle className="h-4 w-4 text-gold" />
-          <span className="num font-semibold">{board.noShift}</span> موظفاً بلا وردية مسندة — راجع <Link to="/settings" search={{ tab: "attendance" }} className="font-medium underline">الوردية الافتراضية في الإعدادات</Link>.
+    <div className="operations-dashboard space-y-7">
+      <header className="space-y-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:justify-between">
+          <div className="min-w-0">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary"><span className="h-1.5 w-5 rounded-full bg-primary" />مركز القيادة</div>
+            <h1 className="text-2xl font-bold leading-relaxed">أهلاً، <span className="font-medium">{me?.profile?.full_name ?? "…"}</span></h1>
+            <p className="mt-1 text-sm text-muted-foreground">نظرة على يوم العمل</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex"><CalendarDays className="h-4 w-4 text-primary" />{dateLabel}</span>
+            <Button variant="outline" size="icon" aria-label="تحديث لوحة العمليات" title="تحديث لوحة العمليات" onClick={() => void kpis.refetch()} disabled={kpis.isFetching}><RefreshCw className={kpis.isFetching ? "animate-spin" : ""} /></Button>
+          </div>
         </div>
-      )}
+        <div className="relative max-w-xl">
+          <Search className="absolute start-4 top-3.5 h-4 w-4 text-muted-foreground" />
+          <Input aria-label="البحث عن موظف" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الكود أو الهاتف أو البريد…" className="h-11 rounded-lg bg-card ps-11 shadow-none" />
+          {q.trim() && <Card className="absolute z-20 mt-2 w-full divide-y rounded-lg p-1">
+            {results.map((e) => <Link key={e.id} to="/employees/$id" params={{ id: e.id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted" onClick={() => setQ("")}><span className="truncate font-medium">{e.full_name}</span><span className="num text-xs text-muted-foreground" dir="ltr">{e.employee_code}</span></Link>)}
+            {!results.length && <p className="p-4 text-sm text-muted-foreground">لا يوجد موظف مطابق للبحث.</p>}
+          </Card>}
+        </div>
+      </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-        {boardCards.map((c) => (
-          <Card key={c.label} className="p-4">
-            <div className="text-xs text-muted-foreground">{c.label}</div>
-            <div className={`mt-1 font-display text-2xl font-bold num ${c.tone}`}>{c.value}</div>
-          </Card>
-        ))}
+      <section aria-label="ملخص العمليات" className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Card className="operations-total relative overflow-hidden rounded-lg p-5">
+          <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-medium">إجمالي الموظفين</h2><Users className="h-5 w-5 opacity-70" /></div>
+          <div className="mt-5 font-display text-4xl font-semibold num">{emps ? number(board.total) : "—"}</div>
+          <div className="mt-4 flex items-center gap-2 text-xs opacity-75"><span className="h-1.5 w-1.5 rounded-full bg-success" />موظفون نشطون</div>
+        </Card>
+        <Card className="min-w-0 rounded-lg p-5">
+          <div className="flex items-center justify-between gap-3"><h2 className="flex min-w-0 items-center gap-2 text-sm font-medium"><Wallet className="h-4 w-4 shrink-0 text-primary" />ميزانية الرواتب الشهرية</h2><ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" /></div>
+          <div className="operations-budget mt-5 min-h-10 font-display text-2xl font-semibold text-foreground"><SecretPayField value={budget} /></div>
+          <div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">الأساسي + غير الخاضع</span><PayLockToggle /></div>
+        </Card>
+        <Card className="rounded-lg border-gold/20 bg-gold-soft p-5">
+          <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-medium">طلبات معلّقة</h2><Inbox className="h-5 w-5 text-accent-foreground" /></div>
+          <div className="mt-5 font-display text-4xl font-semibold num text-accent-foreground">{kpis.data ? number(kpis.data.pending) : "—"}</div>
+          <Button asChild variant="link" className="mt-2 h-auto justify-start px-0 text-xs text-accent-foreground"><Link to="/inbox">صندوق الطلبات<ArrowLeft /></Link></Button>
+        </Card>
+      </section>
+
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
+        <section aria-labelledby="attendance-heading" className="min-w-0">
+          <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><h2 id="attendance-heading" className="flex items-center gap-2 text-base font-semibold"><Fingerprint className="h-5 w-5 text-primary" />حضور اليوم</h2><Button asChild variant="link" size="sm" className="px-0"><Link to="/attendance">التفاصيل<ArrowLeft /></Link></Button></div>
+          <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="grid grid-cols-2 sm:grid-cols-3">
+              {boardCards.map(c => <div key={c.label} className="border-b p-5 even:border-s sm:[&:nth-child(3n+2)]:border-x sm:even:border-s-0"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{c.label}</span><c.icon className={`h-4 w-4 shrink-0 ${c.tone}`} /></div><div className={`mt-3 font-display text-3xl font-semibold num ${c.tone}`}>{kpis.data && emps ? number(c.value) : "—"}</div></div>)}
+            </div>
+            <div className="p-5"><div className="mb-3 flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">توزيع حالات الحضور</span><span className="num">{number(board.total)} موظفًا</span></div><div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">{boardCards.map(c => <span key={c.label} className={`h-full ${c.fill}`} style={{ width: `${board.total ? c.value / board.total * 100 : 0}%` }} />)}</div></div>
+          </div>
+          {board.noShift > 0 && <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-s-2 border-gold bg-gold-soft/60 p-4"><AlertTriangle className="mt-0.5 h-4 w-4 text-accent-foreground" /><div className="min-w-0"><p className="text-sm font-medium"><span className="num">{number(board.noShift)}</span> موظفًا بلا وردية مسندة</p><Button asChild variant="link" className="mt-1 h-auto max-w-full whitespace-normal justify-start p-0 text-xs text-accent-foreground"><Link to="/settings" search={{ tab: "attendance" }}>مراجعة الوردية الافتراضية في الإعدادات<ArrowLeft /></Link></Button></div></div>}
+        </section>
+        <section aria-labelledby="actions-heading" className="min-w-0">
+          <h2 id="actions-heading" className="mb-4 pt-1.5 text-base font-semibold">إجراءات سريعة</h2>
+          <div className="divide-y border-y">{actions.map(a => <Button asChild key={a.to} variant="ghost" className="group h-auto w-full justify-start rounded-none px-1 py-3.5 hover:bg-secondary"><Link to={a.to}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border bg-card text-primary"><a.icon /></span><span className="min-w-0 flex-1 text-start text-sm">{a.label}</span><ArrowLeft className="text-muted-foreground transition-transform group-hover:-translate-x-1 motion-reduce:transform-none" /></Link></Button>)}</div>
+        </section>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
-          <div className="text-sm text-muted-foreground">طلبات معلّقة</div>
-          <div className="mt-2 font-display text-3xl font-bold text-primary num">{kpis.data?.pending ?? "—"}</div>
-        </Card>
-        <Card className="p-5 sm:col-span-2">
-          <div className="text-sm text-muted-foreground">ميزانية الرواتب الشهرية</div>
-          <div className="mt-2 font-display text-3xl font-bold text-primary"><SecretPayField value={budget} /></div>
-        </Card>
+      <div className="grid gap-7 border-t pt-6 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
+        <section aria-labelledby="alerts-heading" className="min-w-0">
+          <div className="flex items-center gap-2"><BellRing className="h-4 w-4 text-gold" /><h2 id="alerts-heading" className="text-base font-semibold">آخر التنبيهات</h2><span className="ms-auto rounded-md bg-muted px-2 py-1 text-xs num text-muted-foreground">{kpis.data ? number(kpis.data.notifications.length) : "—"}</span></div>
+          <ul className="mt-4 divide-y text-sm">{kpis.data?.notifications.map(n => <li key={n.id} className="flex items-start gap-3 py-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /><div className="min-w-0">{n.ref_user_id ? <Link to="/employees/$id" params={{ id: n.ref_user_id }} className="font-medium hover:text-primary">{n.title}</Link> : <span className="font-medium">{n.title}</span>}{n.body && <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">{n.body}</p>}</div></li>)}</ul>
+          {kpis.isPending ? <p className="py-8 text-sm text-muted-foreground">جارٍ تحميل التنبيهات…</p> : !kpis.data?.notifications.length && <div className="flex min-h-28 items-center gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary text-primary"><CheckCheck className="h-5 w-5" /></span><div><p className="text-sm font-medium">لا توجد تنبيهات غير مقروءة</p><p className="mt-1 text-xs text-muted-foreground">{dateLabel}</p></div></div>}
+        </section>
+        <section aria-labelledby="holidays-heading" className="min-w-0">
+          <h2 id="holidays-heading" className="flex items-center gap-2 text-base font-semibold"><CalendarDays className="h-4 w-4 text-primary" />العطلات الرسمية القادمة</h2>
+          <ul className="mt-4 divide-y text-sm">{holidays.map(h => <li key={h.holiday_date + h.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"><span className="min-w-0 font-medium">{h.name}</span><time className="num text-xs text-muted-foreground" dateTime={h.holiday_date} dir="ltr">{h.holiday_date}</time></li>)}</ul>
+          {!holidays.length && <div className="flex min-h-28 items-center gap-3 text-muted-foreground"><CalendarDays className="h-8 w-8 shrink-0 opacity-40" /><p className="text-sm">لا توجد عطلات قادمة ضمن قائمة هذا العام.</p></div>}
+        </section>
       </div>
-
-      <div className="mt-6 flex flex-wrap gap-2">
-        {actions.map((a) => (
-          <Link key={a.to} to={a.to} className="inline-flex items-center gap-2 rounded-md border bg-card px-4 py-2 text-sm font-medium hover:border-gold hover:text-primary">
-            <a.icon className="h-4 w-4 text-gold" /> {a.label}
-          </Link>
-        ))}
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="flex items-center gap-2 font-semibold"><BellRing className="h-4 w-4 text-gold" /> تنبيهات</h2>
-          <ul className="mt-3 divide-y text-sm">
-            {kpis.data?.notifications.map((n) => (
-              <li key={n.id} className="py-2">
-                {n.ref_user_id ? (
-                  <Link to="/employees/$id" params={{ id: n.ref_user_id }} className="font-medium hover:text-primary">{n.title}</Link>
-                ) : (
-                  <span className="font-medium">{n.title}</span>
-                )}
-                {n.body && <p className="text-xs text-muted-foreground">{n.body}</p>}
-              </li>
-            ))}
-            {kpis.data?.notifications.length === 0 && <li className="py-2 text-muted-foreground">لا توجد تنبيهات.</li>}
-          </ul>
-        </Card>
-        <Card className="p-5">
-          <h2 className="font-semibold">العطلات الرسمية القادمة</h2>
-          <ul className="mt-3 divide-y text-sm">
-            {holidays.map((h) => (
-              <li key={h.holiday_date + h.name} className="flex justify-between py-2">
-                <span>{h.name}</span>
-                <span className="num text-muted-foreground" dir="ltr">{h.holiday_date}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-    </>
+    </div>
   );
 }

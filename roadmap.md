@@ -22,6 +22,7 @@
 - [x] Salary PIN verified server-side (8h unlock)
 
 ## Phase 2 — Operations dashboard & monthly attendance report (done)
+- [ ] Refresh operations dashboard presentation with Nawah identity; verify signed-in search, navigation and salary lock.
 - [x] Live board on dashboard: 7 counters (on-time, late, absent, not-yet-recorded, leave/mission, holiday) refreshing every minute
 - [x] Missing-schedule alert + multi-field employee search (name/code/phone/email)
 - [x] Monthly report page /attendance-report: month + site + search filters, per-employee aggregation, daily chart, CSV export (Arabic, Excel-safe)
