@@ -4,7 +4,7 @@ import {
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
   Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -20,10 +20,10 @@ import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
 const MOBILE_TABS: NavItem[] = [
-  { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
-  { to: "/inbox", label: "الطلبات", icon: Inbox },
-  { to: "/attendance", label: "الحضور", icon: Fingerprint },
-  { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+  { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard, mgr: true },
+  { to: "/inbox", label: "الطلبات", icon: Inbox, mgr: true },
+  { to: "/attendance", label: "الحضور", icon: Fingerprint, mgr: true },
+  { to: "/m", label: "خدماتي", icon: Smartphone },
   { to: "/courier", label: "توصيلاتي", icon: Truck, courier: true },
   { to: "/payroll", label: "الرواتب", icon: Wallet, hr: true },
 ];
@@ -31,11 +31,11 @@ const SECTIONS: NavSection[] = [
   {
     title: "الرئيسية", icon: LayoutDashboard,
     items: [
-      { to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard },
-      { to: "/m", label: "بوابة الهاتف", icon: Smartphone },
+      { to: "/dashboard", label: "مركز القيادة", icon: LayoutDashboard, mgr: true },
+      { to: "/m", label: "خدماتي", icon: Smartphone },
     ],
   },
-  { title: "الطلبات", icon: Inbox, items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox }] },
+  { title: "الطلبات", icon: Inbox, items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox, mgr: true }] },
   {
     title: "الموظفون", icon: Users,
     items: [
@@ -48,7 +48,7 @@ const SECTIONS: NavSection[] = [
   {
     title: "الحضور والانصراف", icon: Fingerprint,
     items: [
-      { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
+      { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint, mgr: true },
       { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays, mgr: true },
       { to: "/attendance-edit", label: "تعديل بأثر رجعي", icon: PencilLine, hr: true },
       { to: "/attendance-import", label: "استيراد البصمة", icon: FileUp, hr: true },
@@ -58,7 +58,7 @@ const SECTIONS: NavSection[] = [
     title: "الرواتب والمستحقات", icon: Wallet,
     items: [
       { to: "/payroll", label: "مسير الرواتب", icon: Wallet, hr: true },
-      { to: "/advances", label: "السلف والأقساط", icon: HandCoins },
+      { to: "/advances", label: "السلف والأقساط", icon: HandCoins, mgr: true },
       { to: "/end-of-service", label: "مكافأة نهاية الخدمة", icon: Calculator, hr: true },
     ],
   },
@@ -97,6 +97,8 @@ export function AppShell() {
   const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.mgr || me?.isHr || me?.roles.includes("manager")) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter(canSee) })).filter((s) => s.items.length);
   const blocked = !!me && SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i)));
+  const employeeOnly = !!me && !me.isHr && !me.isDispatcher && !me.roles.includes("manager");
+  useEffect(() => { if (employeeOnly && path === "/dashboard") navigate({ to: "/m", replace: true }); }, [employeeOnly, path, navigate]);
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
@@ -145,7 +147,7 @@ export function AppShell() {
               </SheetContent>
             </Sheet>
 
-            <Link to="/dashboard" className="me-2 shrink-0" aria-label="الرئيسية">
+            <Link to={employeeOnly ? "/m" : "/dashboard"} className="me-2 shrink-0" aria-label="الرئيسية">
               <img src={logo} alt="شعار نواة" width={240} height={100} className="h-9 w-20 object-contain" />
             </Link>
 
