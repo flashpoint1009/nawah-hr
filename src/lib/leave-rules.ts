@@ -29,15 +29,18 @@ export function annualEligibility(hireDate: string, months = 6): string {
 }
 
 /**
- * Days accrued by `asOf`: 1.75 per month since eligibility, cumulative — a negative
- * balance carries into the next month instead of resetting with the calendar year.
+ * Days accrued by `asOf` counted inside the calendar year of `asOf` only:
+ * 1.75 per elapsed month of that year (credited from eligibility for first-year
+ * employees), and the balance resets to zero on 1 January.
  */
 export function annualAccrued(hireDate: string, asOf: string, policy?: Partial<LeavePolicy>): number {
   const eligible = annualEligibility(hireDate, policy?.annual_eligibility_months ?? 6);
   if (asOf < eligible) return 0;
-  const [y1, m1] = eligible.split("-").map(Number) as [number, number];
+  const yearStart = asOf.slice(0, 4) + "-01-01";
+  const from = eligible > yearStart ? eligible : yearStart;
+  const [y1, m1] = from.split("-").map(Number) as [number, number];
   const [y2, m2] = asOf.split("-").map(Number) as [number, number];
-  const months = (y2 - y1) * 12 + (m2 - m1) + 1; // current month is credited
+  const months = Math.min(12, (y2 - y1) * 12 + (m2 - m1) + 1); // current month is credited
   return months * (policy?.annual_monthly_accrual ?? ANNUAL_MONTHLY_ACCRUAL);
 }
 

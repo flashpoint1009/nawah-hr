@@ -75,7 +75,7 @@ export type LeaveBalances = {
   sick: { used: number };
 };
 
-/** Leave balances for the portal cards: annual accrues 1.75/month cumulatively (may go negative), casual capped at 6/year, sick counted. */
+/** Leave balances for the portal cards: annual accrues 1.75/month within the current year only (resets on 1 January), casual capped at 6/year, sick counted. */
 export function leaveBalances(hireDate: string, leaves: PortalLeave[], today: string, policy?: Partial<CompanyPolicy>): LeaveBalances {
   const casualMax = policy?.casual_max_per_year ?? CASUAL_MAX_PER_YEAR;
   const year = today.slice(0, 4);
@@ -84,7 +84,7 @@ export function leaveBalances(hireDate: string, leaves: PortalLeave[], today: st
   const sum = (rows: PortalLeave[], type: string, field: "days" | "paid_days") =>
     rows.filter((l) => l.leave_type === type).reduce((s, l) => s + l[field], 0);
   const annualTotal = annualAccrued(hireDate, today, policy);
-  const annualUsed = sum(approved, "annual", "paid_days"); // cumulative, like the accrual
+  const annualUsed = sum(thisYear, "annual", "paid_days"); // same-year only, like the accrual
   const casualUsed = sum(thisYear, "casual", "days");
   return {
     annual: { total: annualTotal, used: annualUsed, remaining: annualTotal - annualUsed },
