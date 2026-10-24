@@ -41,6 +41,29 @@ describe("monthHours", () => {
   });
 });
 
+describe("monthDaysPresent", () => {
+  const rows = [
+    { user_id: "u1", date: "2026-10-01", status: "present", check_in_at: "2026-10-01T08:00:00Z", check_out_at: null, late_minutes: 0, overtime_minutes: 0 },
+    { user_id: "u1", date: "2026-10-04", status: "late", check_in_at: "2026-10-04T09:30:00Z", check_out_at: null, late_minutes: 15, overtime_minutes: 0 },
+    { user_id: "u1", date: "2026-10-05", status: "absent", check_in_at: null, check_out_at: null, late_minutes: 0, overtime_minutes: 0 },
+    { user_id: "u1", date: "2026-09-30", status: "present", check_in_at: "2026-09-30T08:00:00Z", check_out_at: null, late_minutes: 0, overtime_minutes: 0 },
+  ];
+  it("counts only days with a check-in punch inside the month", () => {
+    // Elapsed workdays through 2026-10-05: Oct 1, 4, 5 (Oct 2 is Friday, Oct 3 Saturday is a workday in EG default [5]).
+    const d = monthDaysPresent(rows, "2026-10", "2026-10-05");
+    expect(d.attended).toBe(2);
+    expect(d.elapsedWorkdays).toBe(4); // Oct 1, 3, 4, 5
+    expect(d.pct).toBe(50);
+  });
+  it("caps the percentage at 100", () => {
+    const many = Array.from({ length: 4 }, (_, i) => ({
+      user_id: "u1", date: `2026-10-0${i + 1}`, status: "present",
+      check_in_at: "2026-10-01T08:00:00Z", check_out_at: null, late_minutes: 0, overtime_minutes: 0,
+    }));
+    expect(monthDaysPresent(many, "2026-10", "2026-10-04").pct).toBe(100);
+  });
+});
+
 describe("leaveBalances", () => {
   const leaves = [
     { user_id: "u1", leave_type: "annual", days: 5, paid_days: 5, status: "approved", start_date: "2026-03-01", end_date: "2026-03-05" },
