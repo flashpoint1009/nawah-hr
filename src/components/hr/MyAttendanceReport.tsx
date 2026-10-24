@@ -16,8 +16,8 @@ export function MyAttendanceReport({ open, onOpenChange, days, month }: {
   const title = new Date(month + "-01T12:00:00Z").toLocaleDateString("ar-EG", { month: "long", year: "numeric", timeZone: "Africa/Cairo" });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="max-h-[85dvh] max-w-2xl overflow-hidden p-0">
-        <DialogHeader className="border-b px-6 pb-4 pt-6 text-right">
+      <DialogContent dir="rtl" className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden p-0">
+        <DialogHeader className="border-b py-5 pl-5 pr-12 text-right sm:text-right">
           <DialogTitle>تقرير حضوري — {title}</DialogTitle>
           <DialogDescription>سجل الدخول والخروج وحالة كل يوم · بتوقيت القاهرة</DialogDescription>
         </DialogHeader>
