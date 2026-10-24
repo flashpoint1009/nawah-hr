@@ -22,6 +22,15 @@ export const ROLE_LABELS: Record<AssignableRole, string> = {
 /** Roles that count as HR access (must stay in sync with hr-staff.functions.ts HR_ROLES). */
 export const HR_ACCESS_ROLES: AssignableRole[] = ["admin", "company_admin", "hr_manager", "hr_clerk"];
 
+/** Inbox access is separate from full HR access; reporting links remain authoritative. */
+export function canAccessApprovals(roles: readonly string[], hasDirectReports: boolean): boolean {
+  return hasDirectReports || roles.some((r) => HR_ACCESS_ROLES.some((hr) => hr === r));
+}
+
+export function canDecideClearance(isHr: boolean, isDirectReport: boolean, isSelf: boolean, stepKey: string): boolean {
+  return !isSelf && (isHr || (isDirectReport && stepKey === "manager"));
+}
+
 export function isAssignableRole(r: string): r is AssignableRole {
   return (ASSIGNABLE_ROLES as readonly string[]).includes(r);
 }

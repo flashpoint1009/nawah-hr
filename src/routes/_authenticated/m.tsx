@@ -61,7 +61,7 @@ function MobilePortal() {
         supabase.from("hr_requests").select("*").eq("status", "pending"),
         supabase.from("hr_official_holidays").select("holiday_date,name").gte("holiday_date", ym + "-01").lte("holiday_date", monthRange(ym).to),
       ]);
-      for (const result of [att, leaves, reqs, holidays]) if (result.error) throw result.error;
+      for (const result of [att, leaves, reqs, holidays, team, teamAtt, teamLeaves, teamReqs]) if (result.error) throw result.error;
       return {
         att: att.data ?? [], leaves: leaves.data ?? [], reqs: reqs.data ?? [],
         team: team.data ?? [], teamAtt: teamAtt.data ?? [],
@@ -122,10 +122,11 @@ function MobilePortal() {
   const decide = useMutation({
     mutationFn: async ({ item, status }: { item: (typeof pending)[number]; status: "approved" | "rejected" }) => {
       const table = item.kind === "leave" ? "hr_leave_requests" : "hr_requests";
-      const { error } = await supabase.from(table).update({ status, decided_by: uid ?? null, decided_at: new Date().toISOString() }).eq("id", item.id);
+      const { data, error } = await supabase.from(table).update({ status, decided_by: uid ?? null, decided_at: new Date().toISOString() }).eq("id", item.id).eq("status", "pending").select("id").single();
       if (error) throw error;
+      if (!data) throw new Error("لم يتم حفظ القرار");
     },
-    onSuccess: () => { toast.success("تم"); qc.invalidateQueries({ queryKey: ["portal"] }); },
+    onSuccess: () => { toast.success("تم حفظ القرار"); qc.invalidateQueries({ queryKey: ["portal"] }); qc.invalidateQueries({ queryKey: ["inbox"] }); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -152,6 +153,12 @@ function MobilePortal() {
 
       {tab === "home" && (
         <div className="space-y-4">
+          {me?.canApprove && (
+            <Link to="/inbox" className="flex items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 shadow-card">
+              <span className="flex items-center gap-3"><Check className="h-6 w-6 text-primary" /><span><span className="block font-semibold">طلبات بانتظار إقراري</span><span className="text-xs text-muted-foreground">{portal.isPending ? "جارٍ التحميل…" : portal.isError ? "تعذر تحميل الطلبات" : `${pending.length.toLocaleString("ar-EG")} طلب بانتظار القرار`}</span></span></span>
+              <ChevronLeft className="h-5 w-5 shrink-0 text-primary" />
+            </Link>
+          )}
           {me?.isCourier && subscription.has("courier") && (
             <Link to="/courier" className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 p-4 shadow-card">
               <span className="flex items-center gap-3"><Truck className="h-6 w-6 text-primary" /><span><span className="block font-semibold">مهامي في التوصيل</span><span className="text-xs text-muted-foreground">الطلبات والتسليم والتحصيل</span></span></span>
@@ -264,10 +271,10 @@ function MobilePortal() {
                     : `${i.request_date} · ${i.minutes} دقيقة`}
                 </div>
                 <div className="mt-3 flex gap-2">
-                  <Button size="sm" className="flex-1" onClick={() => decide.mutate({ item: i, status: "approved" })}>
+                  <Button size="sm" className="flex-1" disabled={decide.isPending} onClick={() => decide.mutate({ item: i, status: "approved" })}>
                     <Check className="h-4 w-4" /> اعتماد
                   </Button>
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => decide.mutate({ item: i, status: "rejected" })}>
+                  <Button size="sm" variant="outline" className="flex-1" disabled={decide.isPending} onClick={() => decide.mutate({ item: i, status: "rejected" })}>
                     <X className="h-4 w-4" /> رفض
                   </Button>
                 </div>
