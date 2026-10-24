@@ -22,6 +22,7 @@ import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { requestFeature } from "@/lib/subscription-rules";
+import { monthRange } from "@/lib/date-range";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -51,14 +52,14 @@ function MobilePortal() {
     queryFn: async () => {
       if (!uid) throw new Error("سجل الدخول لعرض حضورك");
       const [att, leaves, reqs, team, teamAtt, teamLeaves, teamReqs, holidays] = await Promise.all([
-        supabase.from("hr_attendance").select("*").eq("user_id", uid).gte("date", ym + "-01").lte("date", ym + "-31".replace("31", String(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate()))),
+        supabase.from("hr_attendance").select("*").eq("user_id", uid).gte("date", ym + "-01").lte("date", monthRange(ym).to),
         supabase.from("hr_leave_requests").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
         supabase.from("hr_requests").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
         supabase.from("profiles_access").select("*").eq("manager_id", uid),
         supabase.from("hr_attendance").select("*").eq("date", today),
         supabase.from("hr_leave_requests").select("*").eq("status", "pending"),
         supabase.from("hr_requests").select("*").eq("status", "pending"),
-        supabase.from("hr_official_holidays").select("holiday_date,name").gte("holiday_date", ym + "-01").lte("holiday_date", today),
+        supabase.from("hr_official_holidays").select("holiday_date,name").gte("holiday_date", ym + "-01").lte("holiday_date", monthRange(ym).to),
       ]);
       for (const result of [att, leaves, reqs, holidays]) if (result.error) throw result.error;
       return {
