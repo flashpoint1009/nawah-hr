@@ -324,15 +324,14 @@ export function PenaltiesTab({ draft, set, canEdit, scope = "company" }: TabProp
 
 export function LeaveTab({ draft, set, canEdit }: TabProps) {
   const example = useMemo(() => {
+    // same as the database: accrual counts months of the current calendar year only
     const months = 12;
-    // same as the database: the current month is credited once eligible
-    const accruedMonths = months >= draft.annual_eligibility_months ? months - draft.annual_eligibility_months + 1 : 0;
-    return { months, balance: accruedMonths * draft.annual_monthly_accrual };
+    return { months, balance: months * draft.annual_monthly_accrual };
   }, [draft]);
   const unlimited = draft.annual_max_days_per_request === 0;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Section title="رصيد الإجازة الاعتيادية (السنوية)" hint="الرصيد بيتجمع شهريًا ويترحّل، والطلب بيتوزع تلقائي بين مدفوع وغير مدفوع">
+      <Section title="رصيد الإجازة الاعتيادية (السنوية)" hint="الرصيد بيتجمع شهريًا داخل السنة الحالية بس ويتصفّر مع أول يناير، والطلب بيتوزع تلقائي بين مدفوع وغير مدفوع">
         <div className="grid gap-4 sm:grid-cols-2">
           <NumberField label="تبدأ بعد" unit="شهر من التعيين" value={draft.annual_eligibility_months} def={DEFAULT_POLICY.annual_eligibility_months} disabled={!canEdit} onChange={(v) => set("annual_eligibility_months", v)} />
           <NumberField label="الرصيد الشهري" unit="يوم / شهر" step={0.25} value={draft.annual_monthly_accrual} def={DEFAULT_POLICY.annual_monthly_accrual} disabled={!canEdit} onChange={(v) => set("annual_monthly_accrual", v)} />
@@ -340,7 +339,7 @@ export function LeaveTab({ draft, set, canEdit }: TabProps) {
           <NumberField label="مسموح بالسالب حتى" unit="يوم" step={0.5} hint="بعدها الأيام بتبقى غير مدفوعة وتتخصم من المرتب" value={draft.annual_borrow_limit} def={DEFAULT_POLICY.annual_borrow_limit} disabled={!canEdit} onChange={(v) => set("annual_borrow_limit", v)} />
         </div>
         <div className="mt-4 rounded-xl bg-muted/50 p-3 text-sm">
-          مثال: موظف معين من {fmt(example.months)} شهر رصيده <b className="num">{fmt(example.balance)}</b> يوم، ويقدر يطلب لحد <b className="num">{fmt(example.balance + draft.annual_borrow_limit)}</b> يوم مدفوع.
+          مثال: في ديسمبر رصيد الموظف <b className="num">{fmt(example.balance)}</b> يوم ({fmt(example.months)} شهر × الرصيد الشهري)، ويقدر يطلب لحد <b className="num">{fmt(example.balance + draft.annual_borrow_limit)}</b> يوم مدفوع. ومع أول يناير الرصيد بيرجع يبدأ من جديد.
         </div>
       </Section>
 
