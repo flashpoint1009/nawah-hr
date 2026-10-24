@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaveBalances, monthDaysPresent, monthHours, shiftMinutes, teamAbsentToday, teamPending, workedMinutes } from "../portal-rules";
+import { leaveBalances, monthDaysPresent, monthHours, portalMonthReport, shiftMinutes, teamAbsentToday, teamPending, workedMinutes } from "../portal-rules";
 
 describe("shiftMinutes", () => {
   it("computes a regular day shift", () => {
@@ -7,6 +7,32 @@ describe("shiftMinutes", () => {
   });
   it("wraps overnight shifts past midnight", () => {
     expect(shiftMinutes("22:00", "06:00", true)).toBe(480);
+  });
+});
+
+describe("portalMonthReport", () => {
+  const report = (leaves: Parameters<typeof portalMonthReport>[1] = []) => portalMonthReport([], leaves, [], [], "2026-10", "2026-10-24", [5, 6]);
+  it("includes every calendar day with the employee's Friday and Saturday rest", () => {
+    expect(report()).toHaveLength(31);
+    expect(report().find((d) => d.date === "2026-10-02")?.status).toBe("off");
+    expect(report().find((d) => d.date === "2026-10-03")?.status).toBe("off");
+  });
+  it("distinguishes approved leave from absence and ignores pending leave", () => {
+    const leave = { user_id: "u", leave_type: "annual", days: 1, paid_days: 1, status: "approved", start_date: "2026-10-04", end_date: "2026-10-04" };
+    expect(report([leave]).find((d) => d.date === "2026-10-04")?.status).toBe("leave");
+    expect(report([{ ...leave, status: "pending" }]).find((d) => d.date === "2026-10-04")?.status).toBe("unrecorded");
+  });
+  it("does not mark future working days absent", () => {
+    expect(report().find((d) => d.date === "2026-10-25")?.status).toBe("future");
+  });
+  it("preserves exact punches and shows approved permission without treating it as a day off", () => {
+    const row = { user_id: "u", date: "2026-10-04", status: "late", check_in_at: "2026-10-04T06:30:00Z", check_out_at: "2026-10-04T14:00:00Z", late_minutes: 15, overtime_minutes: 0 };
+    const days = portalMonthReport([row], [], [{ request_date: row.date, status: "approved", kind: "permission", minutes: 60 }], [], "2026-10", "2026-10-24");
+    expect(days.find((d) => d.date === row.date)).toMatchObject({ status: "late", checkIn: row.check_in_at, checkOut: row.check_out_at, permissionMinutes: 60 });
+  });
+  it("shows a company-approved holiday instead of an absent record", () => {
+    const row = { user_id: "u", date: "2026-10-06", status: "absent", check_in_at: null, check_out_at: null, late_minutes: 0, overtime_minutes: 0 };
+    expect(portalMonthReport([row], [], [], [{ holiday_date: row.date, name: "عيد" }], "2026-10", "2026-10-24").find((d) => d.date === row.date)?.status).toBe("holiday");
   });
 });
 

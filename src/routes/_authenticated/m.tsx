@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Check, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, User, Users, X, Zap,
+  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, User, Users, X, Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -15,22 +15,23 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
 import { todayCairo } from "@/hooks/use-hr-data";
-import { monthDaysPresent, teamAbsentToday, teamPending } from "@/lib/portal-rules";
+import { monthDaysPresent, portalMonthReport, teamAbsentToday, teamPending } from "@/lib/portal-rules";
+import { MyAttendanceReport, attendanceTime } from "@/components/hr/MyAttendanceReport";
 import { recordGpsPunch } from "@/lib/gps-attendance.functions";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { requestFeature } from "@/lib/subscription-rules";
+import { monthRange } from "@/lib/date-range";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
-  head: () => pageHead("بوابة الهاتف | نواة", "نواة — بوابة الهاتف لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
+  head: () => pageHead("خدماتي | نواة", "خدمات الموظف في نواة: تسجيل الحضور وتقرير الأيام والطلبات والرواتب."),
   component: MobilePortal,
 });
 
 const LEAVE: Record<string, string> = { annual: "اعتيادية", casual: "عارضة", sick: "مرضية", unpaid: "بدون أجر", mission: "مأمورية" };
-const fmtTime = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "—";
+const fmtTime = attendanceTime;
 
 type Tab = "home" | "requests" | "team" | "me";
 
@@ -40,6 +41,7 @@ function MobilePortal() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("home");
   const [askOpen, setAskOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const today = todayCairo();
   const ym = today.slice(0, 7);
   const uid = me?.user.id;
@@ -48,19 +50,23 @@ function MobilePortal() {
     queryKey: ["portal", uid, ym],
     enabled: !!uid,
     queryFn: async () => {
-      const [att, leaves, reqs, team, teamAtt, teamLeaves, teamReqs] = await Promise.all([
-        supabase.from("hr_attendance").select("*").eq("user_id", uid!).gte("date", ym + "-01"),
-        supabase.from("hr_leave_requests").select("*").eq("user_id", uid!).order("created_at", { ascending: false }),
-        supabase.from("hr_requests").select("*").eq("user_id", uid!).order("created_at", { ascending: false }),
-        supabase.from("profiles_access").select("*").eq("manager_id", uid!),
+      if (!uid) throw new Error("سجل الدخول لعرض حضورك");
+      const [att, leaves, reqs, team, teamAtt, teamLeaves, teamReqs, holidays] = await Promise.all([
+        supabase.from("hr_attendance").select("*").eq("user_id", uid).gte("date", ym + "-01").lte("date", monthRange(ym).to),
+        supabase.from("hr_leave_requests").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
+        supabase.from("hr_requests").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
+        supabase.from("profiles_access").select("*").eq("manager_id", uid),
         supabase.from("hr_attendance").select("*").eq("date", today),
         supabase.from("hr_leave_requests").select("*").eq("status", "pending"),
         supabase.from("hr_requests").select("*").eq("status", "pending"),
+        supabase.from("hr_official_holidays").select("holiday_date,name").gte("holiday_date", ym + "-01").lte("holiday_date", monthRange(ym).to),
       ]);
+      for (const result of [att, leaves, reqs, holidays]) if (result.error) throw result.error;
       return {
         att: att.data ?? [], leaves: leaves.data ?? [], reqs: reqs.data ?? [],
         team: team.data ?? [], teamAtt: teamAtt.data ?? [],
         teamLeaves: teamLeaves.data ?? [], teamReqs: teamReqs.data ?? [],
+        holidays: holidays.data ?? [],
       };
     },
     refetchInterval: 60_000,
@@ -73,7 +79,10 @@ function MobilePortal() {
     queryKey: ["gps_attendance", me?.profile?.tenant_id],
     enabled: !!me?.profile?.tenant_id,
     queryFn: async () => {
-      const { data } = await supabase.from("payroll_settings").select("gps_attendance_enabled").eq("tenant_id", me!.profile!.tenant_id!).maybeSingle();
+      const tenantId = me?.profile?.tenant_id;
+      if (!tenantId) return false;
+      const { data, error } = await supabase.from("payroll_settings").select("gps_attendance_enabled").eq("tenant_id", tenantId).maybeSingle();
+      if (error) throw error;
       return data?.gps_attendance_enabled === true;
     },
   });
@@ -91,6 +100,7 @@ function MobilePortal() {
   });
 
   const d = portal.data;
+  const reportDays = useMemo(() => portalMonthReport(d?.att ?? [], d?.leaves ?? [], d?.reqs ?? [], d?.holidays ?? [], ym, today, policy.weekend_days, me?.profile?.hire_date), [d, ym, today, policy.weekend_days, me?.profile?.hire_date]);
   const days = useMemo(() => monthDaysPresent(d?.att ?? [], ym, today, policy.weekend_days), [d, ym, today, policy.weekend_days]);
   const todayRow = d?.att.find((a) => a.date === today);
   const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
@@ -167,30 +177,28 @@ function MobilePortal() {
             {todayRow && todayRow.late_minutes > 0 && (
               <p className="mt-3 text-center text-xs text-gold">تأخير اليوم: {todayRow.late_minutes} دقيقة</p>
             )}
-            {gpsEnabled.data === true && (
               <div className="mt-5 flex flex-col items-center gap-2.5">
-                <button
+                <Button
                   type="button"
                   onClick={() => punch.mutate()}
-                  disabled={punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
-                  aria-label="تسجيل الحضور بالبصمة"
-                  className="relative grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-primary to-primary/75 text-primary-foreground shadow-gold ring-4 ring-gold/25 transition-transform hover:scale-105 active:scale-95 disabled:opacity-70"
+                  disabled={gpsEnabled.data !== true || punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
+                  aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
+                  className="relative grid h-24 w-24 place-items-center rounded-full p-0 shadow-gold ring-4 ring-gold/25 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 [&_svg]:size-12 motion-reduce:transform-none"
                 >
-                  {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40" />}
+                  {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
                   <Fingerprint className="h-10 w-10" strokeWidth={1.5} />
-                </button>
+                </Button>
                 <span className="text-xs font-medium text-muted-foreground">
-                  {punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة لتسجيل الانصراف" : "تم تسجيل حضور اليوم"}
+                  {gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة لتسجيل الانصراف" : "تم تسجيل حضور اليوم"}
                 </span>
               </div>
-            )}
           </div>
 
           {/* Month attendance days */}
-          <div className="rounded-2xl border bg-card p-5 shadow-card">
+          <Button variant="outline" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block h-auto w-full whitespace-normal rounded-2xl bg-card p-5 text-right shadow-card">
             <div className="flex items-center justify-between text-sm">
               <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> أيام حضورك هذا الشهر</h2>
-              <span className="num font-display text-lg font-bold text-primary">{days.attended} يوم</span>
+              <span className="flex items-center gap-2"><span className="num font-display text-lg font-bold text-primary">{days.attended} يوم</span><ChevronLeft className="text-muted-foreground" /></span>
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
               <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${days.pct}%` }} />
@@ -199,7 +207,8 @@ function MobilePortal() {
               <span>حضرت: {days.attended} يوم</span>
               <span>أيام العمل حتى اليوم: {days.elapsedWorkdays}</span>
             </div>
-          </div>
+          </Button>
+          {portal.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل تقرير الحضور. <Button variant="link" onClick={() => portal.refetch()}>إعادة المحاولة</Button></p>}
         </div>
       )}
 
@@ -305,6 +314,7 @@ function MobilePortal() {
         <Plus className="h-6 w-6" />
       </button>
       <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />
+      <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />
 
       {/* Bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">

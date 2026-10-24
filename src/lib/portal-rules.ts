@@ -58,6 +58,46 @@ export function monthHours(rows: PortalAttendance[], shiftMin: number, ym: strin
 
 export type MonthDays = { attended: number; elapsedWorkdays: number; pct: number };
 
+export type DailyAttendanceStatus = "present" | "late" | "absent" | "leave" | "mission" | "off" | "holiday" | "unrecorded" | "future";
+export type PortalPermission = { request_date: string; kind: string; status: string; minutes: number };
+export type PortalDay = {
+  date: string;
+  status: DailyAttendanceStatus;
+  checkIn: string | null;
+  checkOut: string | null;
+  leaveType: string | null;
+  holidayName: string | null;
+  permissionMinutes: number;
+};
+
+/** Read-only calendar: approved time off is distinguished from missing records. */
+export function portalMonthReport(
+  rows: PortalAttendance[], leaves: PortalLeave[], permissions: PortalPermission[],
+  holidays: { holiday_date: string; name: string }[], ym: string, today: string,
+  weekendDays: readonly number[] = [5], hireDate?: string,
+): PortalDay[] {
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+  return monthDays(ym).filter((date) => !hireDate || date >= hireDate).map((date) => {
+    const row = byDate.get(date);
+    const leave = leaves.find((l) => l.status === "approved" && l.start_date <= date && l.end_date >= date);
+    const holiday = holidays.find((h) => h.holiday_date === date);
+    const punched = Boolean(row?.check_in_at || row?.check_out_at);
+    let status: DailyAttendanceStatus;
+    if (punched) status = row?.status === "late" || (row?.late_minutes ?? 0) > 0 ? "late" : "present";
+    else if (holiday) status = "holiday";
+    else if (isWeekend(date, weekendDays) || row?.status === "off") status = "off";
+    else if (leave) status = leave.leave_type === "mission" ? "mission" : "leave";
+    else if (date > today) status = "future";
+    else if (row && ["absent", "leave", "mission", "holiday"].includes(row.status)) status = row.status as DailyAttendanceStatus;
+    else status = "unrecorded";
+    return {
+      date, status, checkIn: row?.check_in_at ?? null, checkOut: row?.check_out_at ?? null,
+      leaveType: leave?.leave_type ?? null, holidayName: holiday?.name ?? null,
+      permissionMinutes: permissions.filter((p) => p.status === "approved" && p.kind === "permission" && p.request_date === date).reduce((sum, p) => sum + p.minutes, 0),
+    };
+  });
+}
+
 /**
  * Month-attendance progress in days: days with an actual check-in punch vs
  * elapsed working days. Fridays (or the company's weekend days) don't count.
