@@ -17,7 +17,7 @@ import { NotificationBell } from "./NotificationBell";
 import { useSubscription } from "@/hooks/use-subscription";
 import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 
-type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean };
+type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
 const MOBILE_TABS: NavItem[] = [
   { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
@@ -39,17 +39,17 @@ const SECTIONS: NavSection[] = [
   {
     title: "الموظفون", icon: Users,
     items: [
-      { to: "/employees", label: "دليل الموظفين", icon: Users },
-      { to: "/departments", label: "الأقسام", icon: Building2 },
-      { to: "/org-chart", label: "الهيكل التنظيمي", icon: Network },
-      { to: "/reporting-lines", label: "من يدير من", icon: GitBranch },
+      { to: "/employees", label: "دليل الموظفين", icon: Users, mgr: true },
+      { to: "/departments", label: "الأقسام", icon: Building2, mgr: true },
+      { to: "/org-chart", label: "الهيكل التنظيمي", icon: Network, mgr: true },
+      { to: "/reporting-lines", label: "من يدير من", icon: GitBranch, mgr: true },
     ],
   },
   {
     title: "الحضور والانصراف", icon: Fingerprint,
     items: [
       { to: "/attendance", label: "الحضور اليومي", icon: Fingerprint },
-      { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays },
+      { to: "/attendance-report", label: "تقرير الحضور", icon: CalendarDays, mgr: true },
       { to: "/attendance-edit", label: "تعديل بأثر رجعي", icon: PencilLine, hr: true },
       { to: "/attendance-import", label: "استيراد البصمة", icon: FileUp, hr: true },
     ],
@@ -59,7 +59,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: "/payroll", label: "مسير الرواتب", icon: Wallet, hr: true },
       { to: "/advances", label: "السلف والأقساط", icon: HandCoins },
-      { to: "/end-of-service", label: "مكافأة نهاية الخدمة", icon: Calculator },
+      { to: "/end-of-service", label: "مكافأة نهاية الخدمة", icon: Calculator, hr: true },
     ],
   },
   { title: "التقارير", icon: BarChart3, items: [{ to: "/reports", label: "مركز التقارير", icon: BarChart3, hr: true }] },
@@ -94,8 +94,9 @@ export function AppShell() {
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
-  const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
+  const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.mgr || me?.isHr || me?.roles.includes("manager")) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter(canSee) })).filter((s) => s.items.length);
+  const blocked = !!me && SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i)));
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
@@ -190,7 +191,7 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
-          {subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
+          {blocked ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">هذه الصفحة غير متاحة لدورك</h1></div> : subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
             <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
           ) : <Outlet />}
         </main>
