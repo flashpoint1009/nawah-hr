@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  CalendarDays, Check, Clock, FileText, Home, Truck, LayoutDashboard, LogOut, MapPin, Palmtree, Plus, Stethoscope, User, Users, X, Zap,
+  Check, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, User, Users, X, Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
 import { todayCairo } from "@/hooks/use-hr-data";
-import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
+import { monthDaysPresent, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import { recordGpsPunch } from "@/lib/gps-attendance.functions";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
@@ -29,7 +29,6 @@ export const Route = createFileRoute("/_authenticated/m")({
 });
 
 const LEAVE: Record<string, string> = { annual: "اعتيادية", casual: "عارضة", sick: "مرضية", unpaid: "بدون أجر", mission: "مأمورية" };
-const fmtMin = (m: number) => `${Math.floor(m / 60)}س ${m % 60}د`;
 const fmtTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "—";
 
@@ -69,10 +68,6 @@ function MobilePortal() {
 
   const { policyFor } = usePolicyFor();
   const policy = policyFor(me?.profile);
-  const shifts = useQuery({
-    queryKey: ["hr_shifts"],
-    queryFn: async () => (await supabase.from("hr_shifts").select("*")).data ?? [],
-  });
 
   const gpsEnabled = useQuery({
     queryKey: ["gps_attendance", me?.profile?.tenant_id],
@@ -96,13 +91,7 @@ function MobilePortal() {
   });
 
   const d = portal.data;
-  const myShift = shifts.data?.find((s) => s.id === me?.profile?.shift_id);
-  const shiftMin = myShift ? shiftMinutes(myShift.start_time, myShift.end_time, myShift.is_overnight) : 8 * 60;
-  const hours = useMemo(() => monthHours(d?.att ?? [], shiftMin, ym, today, policy.weekend_days), [d, shiftMin, ym, today, policy.weekend_days]);
-  const balances = useMemo(
-    () => leaveBalances(me?.profile?.hire_date ?? today, d?.leaves ?? [], today, policy),
-    [me, d, today, policy],
-  );
+  const days = useMemo(() => monthDaysPresent(d?.att ?? [], ym, today, policy.weekend_days), [d, ym, today, policy.weekend_days]);
   const todayRow = d?.att.find((a) => a.date === today);
   const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
   const isManager = teamIds.length > 0;
