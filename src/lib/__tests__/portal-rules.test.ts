@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending, workedMinutes } from "../portal-rules";
+import { leaveBalances, monthDaysPresent, monthHours, shiftMinutes, teamAbsentToday, teamPending, workedMinutes } from "../portal-rules";
 
 describe("shiftMinutes", () => {
   it("computes a regular day shift", () => {
