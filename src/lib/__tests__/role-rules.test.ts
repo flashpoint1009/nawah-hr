@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { canManageRole, canRevokeSelf, nextRoles, HR_ACCESS_ROLES } from "../role-rules";
+import { canAccessApprovals, canDecideClearance, canManageRole, canRevokeSelf, nextRoles, HR_ACCESS_ROLES } from "../role-rules";
 
 describe("role-rules", () => {
+  it("supervisors with direct reports can access approvals without HR access", () => {
+    expect(canAccessApprovals(["manager"], true)).toBe(true);
+    expect(canAccessApprovals(["employee"], false)).toBe(false);
+    expect(canAccessApprovals(["manager"], false)).toBe(false);
+    expect(canAccessApprovals(["hr_manager"], false)).toBe(true);
+  });
+  it("supervisors can decide only their direct report's manager clearance step", () => {
+    expect(canDecideClearance(false, true, false, "manager")).toBe(true);
+    expect(canDecideClearance(false, true, false, "hr")).toBe(false);
+    expect(canDecideClearance(false, false, false, "manager")).toBe(false);
+    expect(canDecideClearance(true, true, true, "manager")).toBe(false);
+  });
   it("only admins can grant or revoke the admin role", () => {
     expect(canManageRole(["admin"], "admin")).toBe(true);
     expect(canManageRole(["hr_manager"], "admin")).toBe(false);

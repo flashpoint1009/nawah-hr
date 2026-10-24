@@ -18,6 +18,7 @@ import { employeeRowFilter } from "@/lib/report-filters";
 import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-rules";
 import { useSubscription } from "@/hooks/use-subscription";
 import { requestFeature } from "@/lib/subscription-rules";
+import { canDecideClearance } from "@/lib/role-rules";
 
 export const Route = createFileRoute("/_authenticated/inbox")({
   staticData: { sitemap: false },
@@ -52,6 +53,7 @@ function useInbox() {
         supabase.from("hr_clearance_requests").select("*").order("created_at", { ascending: false }),
         supabase.from("hr_clearance_steps").select("*").order("step_order"),
       ]);
+      for (const result of [lv, rq, adv, clr, steps]) if (result.error) throw result.error;
       const items: Item[] = [
         ...(lv.data ?? []).map((l) => ({
           key: "l" + l.id, table: "hr_leave_requests" as const, id: l.id, user_id: l.user_id,
@@ -80,20 +82,21 @@ function InboxPage() {
   const { data: me } = useMe();
   const nameOf = useNameOf();
   const qc = useQueryClient();
-  const { data } = useInbox();
+  const { data, isPending, isError, refetch } = useInbox();
   const uid = me?.user.id;
   const { data: emps } = useEmployees();
   const { filters, setFilters } = useReportFilters();
   const [kindFilter, setKindFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("pending");
 
   const decide = useMutation({
     mutationFn: async ({ item, status }: { item: Item; status: "approved" | "rejected" }) => {
       const patch = item.table === "hr_advances" ? { status } : { status, decided_by: uid, decided_at: new Date().toISOString() };
-      const { error } = await supabase.from(item.table).update(patch as never).eq("id", item.id);
+      const { data, error } = await supabase.from(item.table).update(patch as never).eq("id", item.id).eq("status", "pending").select("id").single();
       if (error) throw error;
+      if (!data) throw new Error("لم يتم حفظ القرار");
     },
-    onSuccess: () => { toast.success("تم"); qc.invalidateQueries({ queryKey: ["inbox"] }); },
+    onSuccess: () => { toast.success("تم حفظ القرار"); qc.invalidateQueries({ queryKey: ["inbox"] }); qc.invalidateQueries({ queryKey: ["portal"] }); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -107,7 +110,8 @@ function InboxPage() {
   });
 
   const mine = data?.items.filter((i) => i.user_id === uid) ?? [];
-  const allToDecide = data?.items.filter((i) => i.user_id !== uid) ?? [];
+  const directReports = new Set((emps ?? []).filter((e) => e.manager_id === uid).map((e) => e.id));
+  const allToDecide = data?.items.filter((i) => i.user_id !== uid && (me?.isHr || (i.table !== "hr_advances" && directReports.has(i.user_id)))) ?? [];
   const keep = employeeRowFilter(emps ?? [], filters);
   const toDecide = allToDecide.filter((i) => keep(i.user_id) && (!kindFilter || i.title === kindFilter) && (!statusFilter || i.status === statusFilter));
   const kinds = [...new Set(allToDecide.map((i) => i.title))];
@@ -125,8 +129,8 @@ function InboxPage() {
       </div>
       {canDecide && i.status === "pending" && (
         <div className="flex gap-2">
-          <Button size="sm" onClick={() => decide.mutate({ item: i, status: "approved" })}><Check className="h-4 w-4" /> اعتماد</Button>
-          <Button size="sm" variant="outline" onClick={() => decide.mutate({ item: i, status: "rejected" })}><X className="h-4 w-4" /> رفض</Button>
+          <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ item: i, status: "approved" })}><Check className="h-4 w-4" /> اعتماد</Button>
+          <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ item: i, status: "rejected" })}><X className="h-4 w-4" /> رفض</Button>
         </div>
       )}
     </Card>
@@ -135,9 +139,11 @@ function InboxPage() {
   return (
     <>
       <PageHeader title="الطلبات والموافقات" subtitle="الإجازات، الإضافي، الأذونات، السلف، وإخلاء الطرف" />
+      {isPending && <p className="mb-4 text-sm text-muted-foreground">جارٍ تحميل الطلبات…</p>}
+      {isError && <p role="alert" className="mb-4 text-sm text-destructive">تعذر تحميل الطلبات. <Button variant="link" onClick={() => refetch()}>إعادة المحاولة</Button></p>}
       <Tabs defaultValue="decide" dir="rtl">
         <TabsList>
-          <TabsTrigger value="decide">بانتظار قراري</TabsTrigger>
+          <TabsTrigger value="decide">بانتظار قراري ({allToDecide.filter((i) => i.status === "pending").length.toLocaleString("ar-EG")})</TabsTrigger>
           <TabsTrigger value="mine">طلباتي</TabsTrigger>
           {subscription.has("clearance") && <TabsTrigger value="clearance">إخلاء الطرف</TabsTrigger>}
           <TabsTrigger value="new">طلب جديد</TabsTrigger>
@@ -187,7 +193,7 @@ function InboxPage() {
                 <ol className="mt-4 grid gap-2 sm:grid-cols-5">
                   {steps.map((s) => {
                     const label = CLEARANCE_STEPS.find((x) => x.key === s.step_key)?.label ?? s.step_key;
-                    const active = s.step_order === next && c.user_id !== uid;
+                    const active = s.status === "pending" && s.step_order === next && canDecideClearance(!!me?.isHr, directReports.has(c.user_id), c.user_id === uid, s.step_key);
                     return (
                       <li key={s.id} className={`rounded-md border p-3 text-sm ${active ? "border-gold bg-gold-soft" : ""}`}>
                         <div className="text-xs text-muted-foreground">{s.step_order}. {label}</div>

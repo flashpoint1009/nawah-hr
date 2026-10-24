@@ -17,11 +17,11 @@ import { NotificationBell } from "./NotificationBell";
 import { useSubscription } from "@/hooks/use-subscription";
 import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 
-type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean };
+type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
 const MOBILE_TABS: NavItem[] = [
   { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard, mgr: true },
-  { to: "/inbox", label: "الطلبات", icon: Inbox, mgr: true },
+  { to: "/inbox", label: "الطلبات", icon: Inbox, approvals: true },
   { to: "/attendance", label: "الحضور", icon: Fingerprint, mgr: true },
   { to: "/m", label: "خدماتي", icon: Smartphone },
   { to: "/courier", label: "توصيلاتي", icon: Truck, courier: true },
@@ -35,7 +35,7 @@ const SECTIONS: NavSection[] = [
       { to: "/m", label: "خدماتي", icon: Smartphone },
     ],
   },
-  { title: "الطلبات", icon: Inbox, items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox, mgr: true }] },
+  { title: "الطلبات", icon: Inbox, items: [{ to: "/inbox", label: "صندوق الطلبات", icon: Inbox, approvals: true }] },
   {
     title: "الموظفون", icon: Users,
     items: [
@@ -94,7 +94,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
-  const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
+  const canSee = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter(canSee) })).filter((s) => s.items.length);
   const blocked = !!me && SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i)));
   const employeeOnly = !!me && !me.isHr;
