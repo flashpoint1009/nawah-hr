@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 # Architecture rules
+- App emails use the managed server-only send helper and React Email registry; delivery, suppression and unsubscribe remain managed, with no local queues or generic send endpoint. Why: keep sending secure and avoid duplicate infrastructure.
 - Landing previews use a browser-safe component with labelled synthetic data; public brand colors are scoped in global CSS. Why: marketing must never expose tenant data or retheme app screens.
 - Sitemap URLs come from required `staticData.sitemap`; private, auth and API routes excluded, no fabricated lastmod. Why: never advertise private pages.
 - Subscription entitlements live on subscription_plans.features and are enforced by restrictive RLS, salary-safe profiles_access reads, profile mutation triggers, and privileged push recipient checks; UI uses useSubscription and pure subscription-rules. Why: hidden navigation alone cannot prevent direct access or service-role bypasses.
