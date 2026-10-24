@@ -72,11 +72,11 @@ describe("leaveBalances", () => {
     { user_id: "u1", leave_type: "annual", days: 4, paid_days: 4, status: "pending", start_date: "2026-11-01", end_date: "2026-11-04" },
     { user_id: "u1", leave_type: "annual", days: 7, paid_days: 7, status: "approved", start_date: "2025-08-01", end_date: "2025-08-07" },
   ];
-  it("computes annual remaining from cumulative accrual minus all approved paid days", () => {
+  it("computes annual remaining from this-year accrual minus this-year approved paid days", () => {
     const b = leaveBalances("2020-01-01", leaves, "2026-10-22");
-    expect(b.annual.total).toBe(76 * 1.75); // Jul 2020 → Oct 2026 at 1.75/month
-    expect(b.annual.used).toBe(12); // pending excluded; last year counts (accrual is cumulative)
-    expect(b.annual.remaining).toBe(76 * 1.75 - 12);
+    expect(b.annual.total).toBe(10 * 1.75); // Jan..Oct of 2026 only (resets on 1 January)
+    expect(b.annual.used).toBe(5); // 2026 approved annual paid days; last year lapsed
+    expect(b.annual.remaining).toBe(10 * 1.75 - 5);
   });
   it("caps casual leave at 6 per year", () => {
     const b = leaveBalances("2020-01-01", leaves, "2026-10-22");
