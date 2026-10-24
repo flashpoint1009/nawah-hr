@@ -168,50 +168,38 @@ function MobilePortal() {
               <p className="mt-3 text-center text-xs text-gold">تأخير اليوم: {todayRow.late_minutes} دقيقة</p>
             )}
             {gpsEnabled.data === true && (
-              <Button
-                className="mt-4 w-full rounded-xl"
-                disabled={punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
-                onClick={() => punch.mutate()}
-              >
-                <MapPin className="h-4 w-4" />
-                {punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "تسجيل الحضور بالموقع" : !todayRow?.check_out_at ? "تسجيل الانصراف بالموقع" : "تم تسجيل حضور اليوم"}
-              </Button>
+              <div className="mt-5 flex flex-col items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => punch.mutate()}
+                  disabled={punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
+                  aria-label="تسجيل الحضور بالبصمة"
+                  className="relative grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-primary to-primary/75 text-primary-foreground shadow-gold ring-4 ring-gold/25 transition-transform hover:scale-105 active:scale-95 disabled:opacity-70"
+                >
+                  {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40" />}
+                  <Fingerprint className="h-10 w-10" strokeWidth={1.5} />
+                </button>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة لتسجيل الانصراف" : "تم تسجيل حضور اليوم"}
+                </span>
+              </div>
             )}
           </div>
 
-          {/* Month hours progress */}
+          {/* Month attendance days */}
           <div className="rounded-2xl border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between text-sm">
-              <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> ساعات الشهر</h2>
-              <span className="num font-display text-lg font-bold text-primary">{hours.pct}%</span>
+              <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> أيام حضورك هذا الشهر</h2>
+              <span className="num font-display text-lg font-bold text-primary">{days.attended} يوم</span>
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${hours.pct}%` }} />
+              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${days.pct}%` }} />
             </div>
             <div className="num mt-2 flex justify-between text-xs text-muted-foreground">
-              <span>عملت: {fmtMin(hours.worked)}</span>
-              <span>المطلوب: {fmtMin(hours.required)}</span>
+              <span>حضرت: {days.attended} يوم</span>
+              <span>أيام العمل حتى اليوم: {days.elapsedWorkdays}</span>
             </div>
           </div>
-
-          {/* Leave balances */}
-          {subscription.has("leaves") && <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
-              <Palmtree className="mx-auto h-5 w-5 text-gold" />
-              <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.annual.remaining}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">اعتيادية متبقية</div>
-            </div>
-            <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
-              <CalendarDays className="mx-auto h-5 w-5 text-gold" />
-              <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.casual.remaining}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">عارضة متبقية</div>
-            </div>
-            <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
-              <Stethoscope className="mx-auto h-5 w-5 text-gold" />
-              <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.sick.used}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">مرضية مستخدمة</div>
-            </div>
-          </div>}
         </div>
       )}
 
