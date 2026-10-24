@@ -56,6 +56,19 @@ export function monthHours(rows: PortalAttendance[], shiftMin: number, ym: strin
   return { worked, required, pct };
 }
 
+export type MonthDays = { attended: number; elapsedWorkdays: number; pct: number };
+
+/**
+ * Month-attendance progress in days: days with an actual check-in punch vs
+ * elapsed working days. Fridays (or the company's weekend days) don't count.
+ */
+export function monthDaysPresent(rows: PortalAttendance[], ym: string, today: string, weekendDays: readonly number[] = [5]): MonthDays {
+  const elapsedWorkdays = monthDays(ym).filter((d) => d <= today && !isWeekend(d, weekendDays)).length;
+  const attended = rows.filter((r) => r.date.startsWith(ym) && r.check_in_at).length;
+  const pct = elapsedWorkdays > 0 ? Math.min(100, Math.round((attended / elapsedWorkdays) * 100)) : 0;
+  return { attended, elapsedWorkdays, pct };
+}
+
 export type LeaveBalances = {
   annual: { total: number; used: number; remaining: number };
   casual: { total: number; used: number; remaining: number };

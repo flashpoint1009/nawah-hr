@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  CalendarDays, Check, Clock, FileText, Home, Truck, LayoutDashboard, LogOut, MapPin, Palmtree, Plus, Stethoscope, User, Users, X, Zap,
+  Check, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, User, Users, X, Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
 import { todayCairo } from "@/hooks/use-hr-data";
-import { leaveBalances, monthHours, shiftMinutes, teamAbsentToday, teamPending } from "@/lib/portal-rules";
+import { monthDaysPresent, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import { recordGpsPunch } from "@/lib/gps-attendance.functions";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
@@ -29,7 +29,6 @@ export const Route = createFileRoute("/_authenticated/m")({
 });
 
 const LEAVE: Record<string, string> = { annual: "اعتيادية", casual: "عارضة", sick: "مرضية", unpaid: "بدون أجر", mission: "مأمورية" };
-const fmtMin = (m: number) => `${Math.floor(m / 60)}س ${m % 60}د`;
 const fmtTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "—";
 
@@ -69,10 +68,6 @@ function MobilePortal() {
 
   const { policyFor } = usePolicyFor();
   const policy = policyFor(me?.profile);
-  const shifts = useQuery({
-    queryKey: ["hr_shifts"],
-    queryFn: async () => (await supabase.from("hr_shifts").select("*")).data ?? [],
-  });
 
   const gpsEnabled = useQuery({
     queryKey: ["gps_attendance", me?.profile?.tenant_id],
@@ -96,13 +91,7 @@ function MobilePortal() {
   });
 
   const d = portal.data;
-  const myShift = shifts.data?.find((s) => s.id === me?.profile?.shift_id);
-  const shiftMin = myShift ? shiftMinutes(myShift.start_time, myShift.end_time, myShift.is_overnight) : 8 * 60;
-  const hours = useMemo(() => monthHours(d?.att ?? [], shiftMin, ym, today, policy.weekend_days), [d, shiftMin, ym, today, policy.weekend_days]);
-  const balances = useMemo(
-    () => leaveBalances(me?.profile?.hire_date ?? today, d?.leaves ?? [], today, policy),
-    [me, d, today, policy],
-  );
+  const days = useMemo(() => monthDaysPresent(d?.att ?? [], ym, today, policy.weekend_days), [d, ym, today, policy.weekend_days]);
   const todayRow = d?.att.find((a) => a.date === today);
   const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
   const isManager = teamIds.length > 0;
@@ -179,50 +168,38 @@ function MobilePortal() {
               <p className="mt-3 text-center text-xs text-gold">تأخير اليوم: {todayRow.late_minutes} دقيقة</p>
             )}
             {gpsEnabled.data === true && (
-              <Button
-                className="mt-4 w-full rounded-xl"
-                disabled={punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
-                onClick={() => punch.mutate()}
-              >
-                <MapPin className="h-4 w-4" />
-                {punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "تسجيل الحضور بالموقع" : !todayRow?.check_out_at ? "تسجيل الانصراف بالموقع" : "تم تسجيل حضور اليوم"}
-              </Button>
+              <div className="mt-5 flex flex-col items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => punch.mutate()}
+                  disabled={punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
+                  aria-label="تسجيل الحضور بالبصمة"
+                  className="relative grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-primary to-primary/75 text-primary-foreground shadow-gold ring-4 ring-gold/25 transition-transform hover:scale-105 active:scale-95 disabled:opacity-70"
+                >
+                  {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40" />}
+                  <Fingerprint className="h-10 w-10" strokeWidth={1.5} />
+                </button>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة لتسجيل الانصراف" : "تم تسجيل حضور اليوم"}
+                </span>
+              </div>
             )}
           </div>
 
-          {/* Month hours progress */}
+          {/* Month attendance days */}
           <div className="rounded-2xl border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between text-sm">
-              <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> ساعات الشهر</h2>
-              <span className="num font-display text-lg font-bold text-primary">{hours.pct}%</span>
+              <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> أيام حضورك هذا الشهر</h2>
+              <span className="num font-display text-lg font-bold text-primary">{days.attended} يوم</span>
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${hours.pct}%` }} />
+              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${days.pct}%` }} />
             </div>
             <div className="num mt-2 flex justify-between text-xs text-muted-foreground">
-              <span>عملت: {fmtMin(hours.worked)}</span>
-              <span>المطلوب: {fmtMin(hours.required)}</span>
+              <span>حضرت: {days.attended} يوم</span>
+              <span>أيام العمل حتى اليوم: {days.elapsedWorkdays}</span>
             </div>
           </div>
-
-          {/* Leave balances */}
-          {subscription.has("leaves") && <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
-              <Palmtree className="mx-auto h-5 w-5 text-gold" />
-              <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.annual.remaining}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">اعتيادية متبقية</div>
-            </div>
-            <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
-              <CalendarDays className="mx-auto h-5 w-5 text-gold" />
-              <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.casual.remaining}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">عارضة متبقية</div>
-            </div>
-            <div className="rounded-2xl border bg-card p-4 text-center shadow-card">
-              <Stethoscope className="mx-auto h-5 w-5 text-gold" />
-              <div className="num mt-2 font-display text-2xl font-bold text-primary">{balances.sick.used}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">مرضية مستخدمة</div>
-            </div>
-          </div>}
         </div>
       )}
 
