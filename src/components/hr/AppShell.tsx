@@ -94,10 +94,10 @@ export function AppShell() {
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
-  const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.mgr || me?.isHr || me?.roles.includes("manager")) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
+  const canSee = (i: NavItem) => (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to);
   const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter(canSee) })).filter((s) => s.items.length);
   const blocked = !!me && SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i)));
-  const employeeOnly = !!me && !me.isHr && !me.isDispatcher && !me.roles.includes("manager");
+  const employeeOnly = !!me && !me.isHr;
   useEffect(() => { if (employeeOnly && path === "/dashboard") navigate({ to: "/m", replace: true }); }, [employeeOnly, path, navigate]);
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
