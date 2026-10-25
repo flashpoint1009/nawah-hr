@@ -1,0 +1,74 @@
+import { HR_ACCESS_ROLES } from "./role-rules";
+import { REPORTS, type ReportType } from "./report-center";
+import { routeFeature, type Entitlement } from "./subscription-rules";
+
+export type AccessContext = { roles: readonly string[]; canApprove: boolean };
+export type ScreenChoice = { key: string; label: string; group: string; boundary: "all" | "hr" | "approvals" | "dispatch" | "courier" | "admin" | "access"; feature?: Entitlement; parent?: string };
+const hr = (key: string, label: string, group: string): ScreenChoice => ({ key, label, group, boundary: "hr" });
+export const SCREEN_CHOICES: ScreenChoice[] = [
+  { key: "self:attendance", label: "البصمة — حضور وانصراف", group: "خدماتي", boundary: "all", feature: "attendance" },
+  { key: "self:report", label: "تقرير أيام حضوري", group: "خدماتي", boundary: "all", feature: "attendance" },
+  { key: "self:requests", label: "طلباتي وتقديم طلب جديد", group: "خدماتي", boundary: "all" },
+  { key: "self:pay", label: "راتبي وقسائمي", group: "خدماتي", boundary: "all", feature: "payroll" },
+  { key: "self:team", label: "فريقي وطلبات الإقرار", group: "خدماتي", boundary: "approvals" },
+  hr("/dashboard", "مركز القيادة", "الإدارة"),
+  { key: "/inbox", label: "صندوق الطلبات والإقرار", group: "الإدارة", boundary: "approvals" },
+  hr("/employees", "دليل الموظفين وملفاتهم", "الموظفون"),
+  hr("/departments", "الأقسام والوظائف", "الموظفون"),
+  hr("/org-chart", "الهيكل التنظيمي", "الموظفون"),
+  hr("/reporting-lines", "من يدير من", "الموظفون"),
+  hr("/attendance", "الحضور اليومي", "الحضور"),
+  hr("/attendance-report", "تقرير الحضور", "الحضور"),
+  hr("/attendance-edit", "تعديل الحضور بأثر رجعي", "الحضور"),
+  hr("/attendance-import", "استيراد البصمة", "الحضور"),
+  hr("/payroll", "مسير الرواتب", "الرواتب"),
+  hr("/advances", "السلف والأقساط", "الرواتب"),
+  hr("/end-of-service", "مكافأة نهاية الخدمة", "الرواتب"),
+  { ...hr("payroll:insurance", "تقرير التأمينات والضرائب", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
+  { ...hr("payroll:bank", "التصدير البنكي", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
+  { ...hr("payroll:form2", "نموذج ٢ — تأمينات", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
+  { ...hr("payroll:form4", "نموذج ٤ — اشتراكات", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
+  hr("/reports", "مركز التقارير", "التقارير"),
+  ...Object.entries(REPORTS).map(([key, value]): ScreenChoice => ({ ...hr(`report:${key}`, value.title, "التقارير"), parent: "/reports", feature: key === "attendance" ? "advanced_reports" : key === "payroll" ? "payroll" : key === "advances" ? "advances" : undefined })),
+  { key: "/delivery", label: "لوحة التوصيل والتسويات والخريطة", group: "التوصيل", boundary: "dispatch", feature: "courier" },
+  { key: "/courier", label: "توصيلاتي", group: "التوصيل", boundary: "courier", feature: "courier" },
+  hr("/settings", "إعدادات الشركة", "الإعدادات"),
+  ...[["attendance", "الحضور والتأخير"], ["shifts", "الورديات والمواقع"], ["penalties", "الجزاءات والخصومات"], ["leave", "الإجازات والعطلات"], ["salary", "الرواتب والخطط"], ["devices", "الأجهزة"]].map(([key, label]): ScreenChoice => ({ ...hr(`settings:${key}`, label ?? "", "الإعدادات"), parent: "/settings", feature: key === "salary" ? "payroll" : undefined })),
+  { key: "settings:access", label: "إدارة الأدوار والصلاحيات", group: "الإعدادات", boundary: "access", parent: "/settings" },
+  { key: "/companies", label: "الشركات وطلبات الديمو", group: "إدارة النظام", boundary: "admin" },
+];
+
+export function canManageScreens(roles: readonly string[]): boolean {
+  return roles.some((r) => ["admin", "company_admin", "hr_manager"].includes(r));
+}
+
+export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
+  const isHr = ctx.roles.some((r) => HR_ACCESS_ROLES.includes(r as typeof HR_ACCESS_ROLES[number]));
+  switch (choice.boundary) {
+    case "all": return true;
+    case "hr": return isHr;
+    case "approvals": return ctx.canApprove;
+    case "dispatch": return ctx.roles.some((r) => ["admin", "company_admin", "delivery_manager"].includes(r));
+    case "courier": return ctx.roles.includes("courier");
+    case "admin": return ctx.roles.includes("admin");
+    case "access": return canManageScreens(ctx.roles);
+  }
+}
+
+export function screenAllowed(key: string, ctx: AccessContext, selected: readonly string[] | null, hasFeature: (f: Entitlement) => boolean = () => true): boolean {
+  const choice = SCREEN_CHOICES.find((c) => c.key === key);
+  if (!choice || !withinRole(choice, ctx)) return false;
+  const feature = choice.feature ?? (key.startsWith("/") ? routeFeature(key) : null);
+  if (feature && !hasFeature(feature)) return false;
+  if (selected !== null && !selected.includes(key)) return false;
+  return !choice.parent || screenAllowed(choice.parent, ctx, selected, hasFeature);
+}
+
+export function screenForPath(path: string): string | null {
+  if (path.startsWith("/payslip/")) return "self:pay";
+  if (path.startsWith("/employees/")) return "/employees";
+  const aliases: Record<string, string> = { "/sites": "settings:shifts", "/shifts": "settings:shifts", "/devices": "settings:devices", "/holidays": "settings:leave", "/statutory": "settings:salary", "/pay-plans": "settings:salary", "/hr-permissions": "settings:access" };
+  return aliases[path] ?? (SCREEN_CHOICES.some((c) => c.key === path) ? path : null);
+}
+
+export const reportScreen = (type: ReportType) => `report:${type}`;
