@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, User, Users, X, Zap,
+  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, Users, Wallet, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -130,12 +130,35 @@ function MobilePortal() {
     onError: (e) => toast.error(e.message),
   });
 
-  const tabs: { key: Tab; label: string; icon: typeof Home }[] = [
-    { key: "home", label: "الرئيسية", icon: Home },
-    { key: "requests", label: "طلباتي", icon: FileText },
-    ...(isManager ? [{ key: "team" as Tab, label: "فريقي", icon: Users }] : []),
-    { key: "me", label: "ملفي", icon: User },
-  ];
+  const pay = useQuery({
+    queryKey: ["my-payslips", uid],
+    enabled: !!uid && tab === "me",
+    queryFn: async () => {
+      const { data, error } = await supabase.from("payroll_entries").select("id,net_salary,payroll_run_id,created_at").eq("user_id", uid!).order("created_at", { ascending: false }).limit(12);
+      if (error) throw error;
+      const ids = (data ?? []).map((e) => e.payroll_run_id);
+      const runs = ids.length ? (await supabase.from("payroll_runs").select("id,period_start,period_end,status").in("id", ids)).data ?? [] : [];
+      return (data ?? []).map((e) => ({ ...e, run: runs.find((r) => r.id === e.payroll_run_id) }));
+    },
+  });
+
+  const past = reportDays.filter((x) => x.date <= today);
+  const stats = {
+    absent: past.filter((x) => x.status === "absent" || (x.status === "unrecorded" && x.date < today)).length,
+    lateDays: past.filter((x) => x.status === "late").length,
+    lateMin: (d?.att ?? []).reduce((s, a) => s + (a.late_minutes ?? 0), 0),
+    permMin: reportDays.reduce((s, x) => s + x.permissionMinutes, 0),
+    permCount: reportDays.filter((x) => x.permissionMinutes > 0).length,
+  };
+  const punchDone = !!todayRow?.check_in_at && !!todayRow?.check_out_at;
+  const punchHint = gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة بالأسفل لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة بالأسفل لتسجيل الانصراف" : "تم تسجيل حضور اليوم";
+  const showCourier = !!me?.isCourier && subscription.has("courier");
+
+  const tabBtn = (key: Tab, label: string, Icon: typeof Home) => (
+    <button key={key} onClick={() => setTab(key)} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
+      <Icon className="h-5 w-5" />{label}
+    </button>
+  );
 
   return (
     <div className="mx-auto max-w-md pb-24">
@@ -159,62 +182,38 @@ function MobilePortal() {
               <ChevronLeft className="h-5 w-5 shrink-0 text-primary" />
             </Link>
           )}
-          {me?.isCourier && subscription.has("courier") && (
-            <Link to="/courier" className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 p-4 shadow-card">
-              <span className="flex items-center gap-3"><Truck className="h-6 w-6 text-primary" /><span><span className="block font-semibold">مهامي في التوصيل</span><span className="text-xs text-muted-foreground">الطلبات والتسليم والتحصيل</span></span></span>
-              <span className="text-primary">←</span>
-            </Link>
-          )}
-          {/* Today card */}
-          <div className="rounded-2xl border bg-card p-5 shadow-card">
+          {/* Month attendance days — big card */}
+          <button type="button" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block w-full rounded-2xl bg-primary p-5 text-right text-primary-foreground shadow-card disabled:opacity-70">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Clock className="h-4 w-4 text-gold" /> حضور اليوم</h2>
-              {todayRow && <StatusBadge status={todayRow.status === "present" ? "approved" : todayRow.status === "late" ? "pending" : "rejected"} />}
+              <span className="text-sm opacity-90">أيام حضورك هذا الشهر</span>
+              <ChevronLeft className="h-5 w-5 opacity-80" />
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-xl bg-secondary p-3">
-                <div className="text-xs text-muted-foreground">تسجيل الدخول</div>
-                <div className="num mt-1 font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_in_at ?? null)}</div>
-              </div>
-              <div className="rounded-xl bg-secondary p-3">
-                <div className="text-xs text-muted-foreground">تسجيل الخروج</div>
-                <div className="num mt-1 font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</div>
-              </div>
+            <div className="num mt-2 font-display text-3xl font-bold">{days.attended}<span className="text-base font-medium opacity-75"> / {days.elapsedWorkdays} يوم</span></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-primary-foreground/25">
+              <div className="h-full rounded-full bg-primary-foreground transition-all" style={{ width: `${days.pct}%` }} />
             </div>
-            {todayRow && todayRow.late_minutes > 0 && (
-              <p className="mt-3 text-center text-xs text-gold">تأخير اليوم: {todayRow.late_minutes} دقيقة</p>
-            )}
-              <div className="mt-5 flex flex-col items-center gap-2.5">
-                <Button
-                  type="button"
-                  onClick={() => punch.mutate()}
-                  disabled={gpsEnabled.data !== true || punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
-                  aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
-                  className="relative grid h-24 w-24 place-items-center rounded-full p-0 shadow-gold ring-4 ring-gold/25 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 [&_svg]:size-12 motion-reduce:transform-none"
-                >
-                  {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
-                  <Fingerprint className="h-10 w-10" strokeWidth={1.5} />
-                </Button>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة لتسجيل الانصراف" : "تم تسجيل حضور اليوم"}
-                </span>
-              </div>
+            <div className="mt-2 text-xs opacity-80">اضغط لعرض تقرير كل يوم</div>
+          </button>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-3">
+            <Stat icon={X} tone="text-destructive" value={`${stats.absent} يوم`} label="غياب" />
+            <Stat icon={Clock} tone="text-gold" value={`${stats.lateDays} يوم`} label={`تأخير · ${stats.lateMin} دقيقة`} />
+            <Stat icon={FileText} tone="text-primary" value={`${stats.permMin} دقيقة`} label={`أذونات مستخدمة · ${stats.permCount} إذن`} wide />
           </div>
 
-          {/* Month attendance days */}
-          <Button variant="outline" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block h-auto w-full whitespace-normal rounded-2xl bg-card p-5 text-right shadow-card">
-            <div className="flex items-center justify-between text-sm">
-              <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> أيام حضورك هذا الشهر</h2>
-              <span className="flex items-center gap-2"><span className="num font-display text-lg font-bold text-primary">{days.attended} يوم</span><ChevronLeft className="text-muted-foreground" /></span>
+          {/* Today */}
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Fingerprint className="h-4 w-4 text-gold" /> حضور اليوم</h2>
+              {todayRow && <StatusBadge status={todayRow.status === "present" ? "approved" : todayRow.status === "late" ? "pending" : "rejected"} />}
             </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${days.pct}%` }} />
+            <div className="mt-3 grid grid-cols-2 gap-3 text-center">
+              <div className="rounded-xl bg-secondary p-2.5"><div className="text-xs text-muted-foreground">الدخول</div><div className="num font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_in_at ?? null)}</div></div>
+              <div className="rounded-xl bg-secondary p-2.5"><div className="text-xs text-muted-foreground">الخروج</div><div className="num font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</div></div>
             </div>
-            <div className="num mt-2 flex justify-between text-xs text-muted-foreground">
-              <span>حضرت: {days.attended} يوم</span>
-              <span>أيام العمل حتى اليوم: {days.elapsedWorkdays}</span>
-            </div>
-          </Button>
+            <p className="mt-3 text-center text-xs text-muted-foreground">{punchHint}</p>
+          </div>
           {portal.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل تقرير الحضور. <Button variant="link" onClick={() => portal.refetch()}>إعادة المحاولة</Button></p>}
         </div>
       )}
@@ -288,25 +287,24 @@ function MobilePortal() {
       )}
 
       {tab === "me" && (
-        <div className="space-y-4">
-          <div className="rounded-2xl border bg-card p-5 text-center shadow-card">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-hero font-display text-2xl font-bold text-primary-foreground">
-              {me?.profile?.full_name?.slice(0, 1) ?? "؟"}
-            </div>
-            <div className="mt-3 font-display text-lg font-bold">{me?.profile?.full_name}</div>
-            <div className="text-sm text-muted-foreground">{me?.profile?.job_title}</div>
-            <div className="num mt-1 text-xs text-muted-foreground" dir="ltr">{me?.profile?.employee_code}</div>
-          </div>
-          <Link
-            to="/dashboard"
-            className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium shadow-card hover:border-gold"
-          >
-            <LayoutDashboard className="h-4 w-4 text-gold" /> فتح التطبيق الكامل
-          </Link>
-          <button
-            onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-destructive shadow-card"
-          >
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold">قسائم راتبي</h2>
+          {pay.isPending && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
+          {pay.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل القسائم.</p>}
+          {pay.data?.map((p) => (
+            <Link key={p.id} to="/payslip/$id" params={{ id: p.id }} className="flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card">
+              <span>
+                <span className="num block text-sm font-semibold" dir="ltr">{p.run ? `${p.run.period_start} ← ${p.run.period_end}` : p.created_at.slice(0, 10)}</span>
+                <span className="num text-xs text-muted-foreground">صافي: {Number(p.net_salary).toLocaleString("ar-EG")} ج.م</span>
+              </span>
+              <span className="flex items-center gap-2">{p.run && <StatusBadge status={p.run.status} />}<ChevronLeft className="h-4 w-4 text-muted-foreground" /></span>
+            </Link>
+          ))}
+          {pay.data?.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">لا توجد قسائم راتب بعد.</p>}
+          {me?.isHr && (
+            <Link to="/dashboard" className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium shadow-card"><LayoutDashboard className="h-4 w-4 text-gold" /> فتح التطبيق الكامل</Link>
+          )}
+          <button onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }} className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-destructive shadow-card">
             <LogOut className="h-4 w-4" /> تسجيل الخروج
           </button>
         </div>
@@ -316,28 +314,35 @@ function MobilePortal() {
       <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
-        className="fixed bottom-20 left-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
+        className="fixed bottom-24 left-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
       >
-        <Plus className="h-6 w-6" />
+        <Plus className="h-5 w-5" />
       </button>
       <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />
       <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />
 
-      {/* Bottom tab bar */}
+      {/* Bottom bar with the fingerprint in the middle */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-md">
-          {tabs.map((t) => (
+        <div className="mx-auto flex max-w-md items-end">
+          {tabBtn("home", "الرئيسية", Home)}
+          {tabBtn("requests", "طلباتي", FileText)}
+          <div className="flex flex-1 flex-col items-center">
             <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${
-                tab === t.key ? "text-gold" : "text-muted-foreground"
-              }`}
+              type="button"
+              onClick={() => punch.mutate()}
+              disabled={gpsEnabled.data !== true || punch.isPending || punchDone}
+              aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
+              className="relative -mt-7 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-gold ring-4 ring-card transition-transform active:scale-95 disabled:opacity-60 motion-reduce:transform-none"
             >
-              <t.icon className="h-5 w-5" />
-              {t.label}
+              {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
+              <Fingerprint className="h-9 w-9" strokeWidth={1.5} />
             </button>
-          ))}
+            <span className="pb-2 pt-1 text-[11px] font-medium text-muted-foreground">{punchDone ? "تم" : todayRow?.check_in_at ? "انصراف" : "بصمة"}</span>
+          </div>
+          {showCourier ? (
+            <Link to="/courier" className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground"><Truck className="h-5 w-5" />توصيلاتي</Link>
+          ) : isManager ? tabBtn("team", "فريقي", Users) : <div className="flex-1" />}
+          {tabBtn("me", "راتبي", Wallet)}
         </div>
       </nav>
     </div>
@@ -419,5 +424,17 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Stat({ icon: Icon, tone, value, label, wide }: { icon: typeof Home; tone: string; value: string; label: string; wide?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card ${wide ? "col-span-2" : ""}`}>
+      <div>
+        <div className="num font-display text-xl font-bold">{value}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+      </div>
+      <Icon className={`h-6 w-6 ${tone}`} />
+    </div>
   );
 }
