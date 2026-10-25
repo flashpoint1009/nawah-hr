@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/hr/LegalPage";
 
@@ -35,15 +36,11 @@ const SECTIONS: LegalSection[] = [
 export const Route = createFileRoute("/privacy")({
   staticData: { sitemap: true },
   head: () => ({
+    ...pageHead("سياسة الخصوصية | حماية بيانات الموظفين في نواة", "كيف تتعامل نواة مع بيانات الموظفين والموقع الجغرافي: ما نجمعه، متى يُسجَّل الموقع، من يراه، والاحتفاظ والحذف."),
     meta: [
-      { title: "سياسة الخصوصية — نواة" },
-      { name: "description", content: "كيف تتعامل نواة مع بيانات الموظفين والموقع الجغرافي: ما نجمعه، متى يُسجَّل الموقع، من يراه، والاحتفاظ والحذف." },
-      { property: "og:title", content: "سياسة الخصوصية — نواة" },
-      { property: "og:description", content: "شفافية كاملة حول بيانات الموظفين والموقع في منصة نواة." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      ...pageHead("سياسة الخصوصية | حماية بيانات الموظفين في نواة", "كيف تتعامل نواة مع بيانات الموظفين والموقع الجغرافي: ما نجمعه، متى يُسجَّل الموقع، من يراه، والاحتفاظ والحذف.").meta,
+      { property: "og:url", content: "https://nawah.storhup.com/privacy" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/privacy" }],
-  }),
-  component: () => <LegalPage title="سياسة الخصوصية" subtitle="نوثّق العمل، لا نتتبع الأشخاص." sections={SECTIONS} />,
+  }), component: () => <LegalPage title="سياسة الخصوصية" subtitle="نوثّق العمل، لا نتتبع الأشخاص." sections={SECTIONS} />,
 });

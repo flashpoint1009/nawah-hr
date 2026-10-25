@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronDown, Fingerprint, Menu, ShieldCheck, Smartphone, Users, Wallet, X } from "lucide-react";
@@ -8,17 +9,13 @@ import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
   head: () => ({
+    ...pageHead("أسعار نواة | ابدأ بـ30 جنيه للموظف في الشهر", "ابدأ مع نواة بـ30 جنيه للموظف في الشهر، ما يعادل جنيهًا واحدًا في اليوم. برنامج موارد بشرية وحضور ورواتب للشركات في مصر. اطلب عرضًا تجريبيًا."),
     meta: [
-      { title: "الأسعار — نواة | جنيه واحد للموظف في اليوم" },
-      { name: "description", content: "باقة نواة بجنيه واحد للموظف في اليوم (30 جنيهًا للموظف في الشهر): ابدأ من غير باقات فرعية ولا رسوم مخفية — الرواتب والتأمينات، الحضور والبصمة، الطلبات، والتقارير." },
-      { property: "og:title", content: "الأسعار — نواة | جنيه واحد للموظف في اليوم" },
-      { property: "og:description", content: "30 جنيهًا للموظف في الشهر بس. ابدأ من غير رسوم مخفية. اطلب عرضًا تجريبيًا." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      ...pageHead("أسعار نواة | ابدأ بـ30 جنيه للموظف في الشهر", "ابدأ مع نواة بـ30 جنيه للموظف في الشهر، ما يعادل جنيهًا واحدًا في اليوم. برنامج موارد بشرية وحضور ورواتب للشركات في مصر. اطلب عرضًا تجريبيًا.").meta,
+      { property: "og:url", content: "https://nawah.storhup.com/pricing" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/pricing" }],
-  }),
-  component: Pricing,
+  }), component: Pricing,
 });
 
 const included: [typeof Users, string, string][] = [

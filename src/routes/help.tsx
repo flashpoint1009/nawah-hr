@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/hr/LegalPage";
 
@@ -43,15 +44,11 @@ const SECTIONS: LegalSection[] = [
 export const Route = createFileRoute("/help")({
   staticData: { sitemap: true },
   head: () => ({
+    ...pageHead("مركز المساعدة | دليل الحضور والرواتب في نواة", "دليل استخدام نواة: تهيئة الشركة، استيراد الموظفين والبصمات، الحضور بالموقع، دورة الرواتب، وفهم قسيمة الراتب."),
     meta: [
-      { title: "مركز المساعدة — نواة" },
-      { name: "description", content: "دليل استخدام نواة: تهيئة الشركة، استيراد الموظفين والبصمات، الحضور بالموقع، دورة الرواتب، وفهم قسيمة الراتب." },
-      { property: "og:title", content: "مركز المساعدة — نواة" },
-      { property: "og:description", content: "دليل استخدام نواة خطوة بخطوة: التهيئة، الاستيراد، الحضور، والرواتب." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      ...pageHead("مركز المساعدة | دليل الحضور والرواتب في نواة", "دليل استخدام نواة: تهيئة الشركة، استيراد الموظفين والبصمات، الحضور بالموقع، دورة الرواتب، وفهم قسيمة الراتب.").meta,
+      { property: "og:url", content: "https://nawah.storhup.com/help" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/help" }],
-  }),
-  component: () => <LegalPage title="مركز المساعدة" subtitle="دليل مختصر لأهم مهام نواة، خطوة بخطوة." sections={SECTIONS} />,
+  }), component: () => <LegalPage title="مركز المساعدة" subtitle="دليل مختصر لأهم مهام نواة، خطوة بخطوة." sections={SECTIONS} />,
 });

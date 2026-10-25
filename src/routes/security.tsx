@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/hr/LegalPage";
 
@@ -35,15 +36,11 @@ const SECTIONS: LegalSection[] = [
 export const Route = createFileRoute("/security")({
   staticData: { sitemap: true },
   head: () => ({
+    ...pageHead("الأمان | حماية بيانات الشركات والرواتب في نواة", "كيف تحمي نواة بيانات شركتك: عزل بين الشركات، صلاحيات حسب الدور والفرع، حماية الرواتب برمز إضافي وسجل تدقيق."),
     meta: [
-      { title: "الأمان — نواة" },
-      { name: "description", content: "كيف تحمي نواة بيانات شركتك: عزل كامل بين الشركات، صلاحيات حسب الدور، حماية الرواتب برمز إضافي، وسجل تدقيق غير قابل للتعديل." },
-      { property: "og:title", content: "الأمان — نواة" },
-      { property: "og:description", content: "عزل كامل بين الشركات، صلاحيات حسب الدور، وحماية إضافية للرواتب." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      ...pageHead("الأمان | حماية بيانات الشركات والرواتب في نواة", "كيف تحمي نواة بيانات شركتك: عزل بين الشركات، صلاحيات حسب الدور والفرع، حماية الرواتب برمز إضافي وسجل تدقيق.").meta,
+      { property: "og:url", content: "https://nawah.storhup.com/security" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/security" }],
-  }),
-  component: () => <LegalPage title="الأمان في نواة" subtitle="بيانات شركتك ورواتب موظفيك محمية بطبقات متعددة، مفروضة من قاعدة البيانات نفسها." sections={SECTIONS} />,
+  }), component: () => <LegalPage title="الأمان في نواة" subtitle="بيانات شركتك ورواتب موظفيك محمية بطبقات متعددة، مفروضة من قاعدة البيانات نفسها." sections={SECTIONS} />,
 });
