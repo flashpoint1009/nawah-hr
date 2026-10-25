@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Bell, Building2, CalendarClock, CheckCircle2, ChevronDown, Fingerprint, Menu, ShieldCheck, Smartphone, Users, Wallet, X } from "lucide-react";
@@ -9,18 +10,15 @@ import { LandingPhone, LandingPreview } from "@/components/hr/LandingPreview";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  head: () => ({ meta: [
-    { title: "نواة — قلب شركتك ينبض في نواة | الموارد البشرية والرواتب" },
-    { name: "description", content: "نواة منصة عربية لإدارة موظفي شركتك، الحضور والورديات، الطلبات والرواتب. اطلب عرضًا مخصصًا لشركتك." },
-    { property: "og:title", content: "نواة — قلب شركتك ينبض في نواة" },
-    { property: "og:description", content: "موظفوك، حضورك، ورواتبك في مساحة عمل واحدة. اكتشف نواة واطلب ديمو لشركتك." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-    { property: "og:url", content: "https://nawah.storhup.com/" },
-    { property: "og:image", content: "https://nawah.storhup.com/og-nawah-v2.jpg" },
-    { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" },
-    { property: "og:image:alt", content: "نواة — قلب شركتك ينبض في نواة" },
-    { name: "twitter:image", content: "https://nawah.storhup.com/og-nawah-v2.jpg" },
-  ], links: [{ rel: "canonical", href: "https://nawah.storhup.com/" }] }), component: Index,
+  head: () => ({
+    ...pageHead("نواة | برنامج الموارد البشرية والرواتب في مصر", "نواة منصة عربية لإدارة الموارد البشرية والرواتب في مصر: الحضور والانصراف، الإجازات، التأمينات وضريبة كسب العمل، وفق قانون العمل 14/2025. اطلب عرضًا تجريبيًا."),
+    meta: [
+      ...pageHead("نواة | برنامج الموارد البشرية والرواتب في مصر", "نواة منصة عربية لإدارة الموارد البشرية والرواتب في مصر: الحضور والانصراف، الإجازات، التأمينات وضريبة كسب العمل، وفق قانون العمل 14/2025. اطلب عرضًا تجريبيًا.").meta,
+      { property: "og:url", content: "https://nawah.storhup.com/" },
+    ],
+    links: [{ rel: "canonical", href: "https://nawah.storhup.com/" }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify([{"@context": "https://schema.org", "@type": "Organization", "@id": "https://nawah.storhup.com/#organization", "name": "نواة", "alternateName": "Nawah HR", "url": "https://nawah.storhup.com/"}, {"@context": "https://schema.org", "@type": "WebSite", "name": "نواة", "url": "https://nawah.storhup.com/", "inLanguage": "ar-EG", "publisher": {"@id": "https://nawah.storhup.com/#organization"}}, {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "نواة", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://nawah.storhup.com/", "description": "نواة منصة عربية لإدارة الموارد البشرية والرواتب في مصر: الحضور والانصراف، الإجازات، التأمينات وضريبة كسب العمل، وفق قانون العمل 14/2025. اطلب عرضًا تجريبيًا.", "inLanguage": "ar-EG"}]) }],
+  }), component: Index,
 });
 const modules = [
   { icon: Fingerprint, title: "حضور واضح. ورديات منظمة.", text: "تابع الحضور والانصراف، واستورد سجلات البصمة، وراجع التأخير والورديات من مكان واحد.", tag: "الحضور والورديات", points: ["استيراد البصمة من Excel", "تقرير شهري للتأخير", "أجهزة لكل فرع"] },

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/page-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/hr/LegalPage";
 
@@ -35,15 +36,11 @@ const SECTIONS: LegalSection[] = [
 export const Route = createFileRoute("/terms")({
   staticData: { sitemap: true },
   head: () => ({
+    ...pageHead("الشروط والأحكام | استخدام منصة نواة", "شروط استخدام منصة نواة للموارد البشرية والرواتب: الحساب والاشتراك، مسؤوليات العميل، ملكية البيانات وحدود المسؤولية."),
     meta: [
-      { title: "الشروط والأحكام — نواة" },
-      { name: "description", content: "شروط استخدام منصة نواة: الحساب والاشتراك، مسؤوليات العميل، ملكية البيانات وحدود المسؤولية." },
-      { property: "og:title", content: "الشروط والأحكام — نواة" },
-      { property: "og:description", content: "شروط استخدام منصة نواة لإدارة الموارد البشرية والرواتب." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      ...pageHead("الشروط والأحكام | استخدام منصة نواة", "شروط استخدام منصة نواة للموارد البشرية والرواتب: الحساب والاشتراك، مسؤوليات العميل، ملكية البيانات وحدود المسؤولية.").meta,
+      { property: "og:url", content: "https://nawah.storhup.com/terms" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/terms" }],
-  }),
-  component: () => <LegalPage title="الشروط والأحكام" subtitle="شروط استخدام منصة نواة لإدارة الموارد البشرية والحضور والرواتب." sections={SECTIONS} />,
+  }), component: () => <LegalPage title="الشروط والأحكام" subtitle="شروط استخدام منصة نواة لإدارة الموارد البشرية والحضور والرواتب." sections={SECTIONS} />,
 });
