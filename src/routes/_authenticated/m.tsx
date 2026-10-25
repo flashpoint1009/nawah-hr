@@ -144,8 +144,9 @@ function MobilePortal() {
       const { data, error } = await supabase.from("payroll_entries").select("id,net_salary,payroll_run_id,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(12);
       if (error) throw error;
       const ids = (data ?? []).map((e) => e.payroll_run_id);
-      const runs = ids.length ? (await supabase.from("payroll_runs").select("id,period_start,period_end,status").in("id", ids)).data ?? [] : [];
-      return (data ?? []).map((e) => ({ ...e, run: runs.find((r) => r.id === e.payroll_run_id) }));
+      // Self-service shows only approved payslips — drafts never reach the employee, even HR's own.
+      const runs = ids.length ? (await supabase.from("payroll_runs").select("id,period_start,period_end,status").in("id", ids).in("status", ["finalized", "paid"])).data ?? [] : [];
+      return (data ?? []).flatMap((e) => { const run = runs.find((r) => r.id === e.payroll_run_id); return run ? [{ ...e, run }] : []; });
     },
   });
 
