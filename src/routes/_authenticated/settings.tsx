@@ -22,6 +22,7 @@ import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { useSubscription } from "@/hooks/use-subscription";
 import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "@/lib/company-policy";
 import { payrollCycle } from "@/lib/payroll-cycle";
+import { screenAllowed } from "@/lib/screen-access";
 
 const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access"] as const;
 type Tab = (typeof TABS)[number];
@@ -43,6 +44,7 @@ function SettingsPage() {
   const subscription = useSubscription();
   const hasPayroll = subscription.has("payroll");
   const hasPlans = subscription.has("pay_plans");
+  const allowedTabs = TABS.filter((key) => !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
   const canEdit = !!me?.isHr;
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CompanyPolicy>(policy);
@@ -54,9 +56,10 @@ function SettingsPage() {
   const save = useMutation({
     mutationFn: async () => {
       if (errors.length) throw new Error(errors[0]);
+      if (!me?.profile?.tenant_id) throw new Error("سجل الدخول");
       const { error } = await supabase.from("payroll_settings").upsert({
-        tenant_id: me!.profile!.tenant_id, ...draft, late_tiers: draft.late_tiers as unknown as Json,
-        updated_by: me!.user.id, updated_at: new Date().toISOString(),
+        tenant_id: me.profile.tenant_id, ...draft, late_tiers: draft.late_tiers as unknown as Json,
+        updated_by: me.user.id, updated_at: new Date().toISOString(),
       });
       if (error) throw error;
     },
@@ -65,10 +68,11 @@ function SettingsPage() {
   });
 
   if (isLoading) return <div className="p-8 text-center text-muted-foreground">جارٍ التحميل…</div>;
-  const active: Tab = tab === "salary" && !hasPayroll ? "attendance" : tab;
+  const active: Tab = allowedTabs.includes(tab) ? tab : allowedTabs[0] ?? "attendance";
   const props: TabProps = { draft, set, canEdit, hasPlans };
   const policyTab = active === "attendance" || active === "penalties" || active === "leave";
 
+  if (!allowedTabs.length) return <p className="py-10 text-center text-muted-foreground">لا توجد إعدادات متاحة لحسابك.</p>;
   return (
     <>
       <PageHeader
@@ -77,13 +81,13 @@ function SettingsPage() {
       />
       <Tabs value={active} onValueChange={(v) => navigate({ search: { tab: v as Tab }, replace: true })} dir="rtl">
         <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
-          <TabsTrigger value="attendance" className="gap-2"><CalendarClock className="h-4 w-4" /> الحضور والتأخير</TabsTrigger>
-          <TabsTrigger value="shifts" className="gap-2"><Clock className="h-4 w-4" /> الورديات والمواقع</TabsTrigger>
-          <TabsTrigger value="penalties" className="gap-2"><Gavel className="h-4 w-4" /> الجزاءات والخصومات</TabsTrigger>
-          <TabsTrigger value="leave" className="gap-2"><CalendarDays className="h-4 w-4" /> الإجازات والعطلات</TabsTrigger>
-          {hasPayroll && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الرواتب والخطط</TabsTrigger>}
-          <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>
-          <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>
+          {allowedTabs.includes("attendance") && <TabsTrigger value="attendance" className="gap-2"><CalendarClock className="h-4 w-4" /> الحضور والتأخير</TabsTrigger>}
+          {allowedTabs.includes("shifts") && <TabsTrigger value="shifts" className="gap-2"><Clock className="h-4 w-4" /> الورديات والمواقع</TabsTrigger>}
+          {allowedTabs.includes("penalties") && <TabsTrigger value="penalties" className="gap-2"><Gavel className="h-4 w-4" /> الجزاءات والخصومات</TabsTrigger>}
+          {allowedTabs.includes("leave") && <TabsTrigger value="leave" className="gap-2"><CalendarDays className="h-4 w-4" /> الإجازات والعطلات</TabsTrigger>}
+          {allowedTabs.includes("salary") && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الرواتب والخطط</TabsTrigger>}
+          {allowedTabs.includes("devices") && <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>}
+          {allowedTabs.includes("access") && <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>}
         </TabsList>
 
         {policyTab && hasPlans && (

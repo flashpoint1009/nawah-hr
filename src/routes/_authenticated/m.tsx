@@ -23,6 +23,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { requestFeature } from "@/lib/subscription-rules";
 import { monthRange } from "@/lib/date-range";
+import { screenAllowed } from "@/lib/screen-access";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -38,6 +39,7 @@ type Tab = "home" | "requests" | "team" | "me";
 function MobilePortal() {
   const subscription = useSubscription();
   const { data: me } = useMe();
+  const can = (key: string) => !!me && screenAllowed(key, me, me.screens, subscription.has);
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("home");
   const [askOpen, setAskOpen] = useState(false);
@@ -88,6 +90,7 @@ function MobilePortal() {
   });
   const punch = useMutation({
     mutationFn: async () => {
+      if (!can("self:attendance")) throw new Error("تسجيل الحضور غير متاح لحسابك");
       const pos = await new Promise<GeolocationPosition>((ok, fail) =>
         navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
       return recordGpsPunch({ data: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } });
@@ -132,9 +135,10 @@ function MobilePortal() {
 
   const pay = useQuery({
     queryKey: ["my-payslips", uid],
-    enabled: !!uid && tab === "me",
+    enabled: !!uid && tab === "me" && can("self:pay"),
     queryFn: async () => {
-      const { data, error } = await supabase.from("payroll_entries").select("id,net_salary,payroll_run_id,created_at").eq("user_id", uid!).order("created_at", { ascending: false }).limit(12);
+      if (!uid) throw new Error("سجل الدخول");
+      const { data, error } = await supabase.from("payroll_entries").select("id,net_salary,payroll_run_id,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(12);
       if (error) throw error;
       const ids = (data ?? []).map((e) => e.payroll_run_id);
       const runs = ids.length ? (await supabase.from("payroll_runs").select("id,period_start,period_end,status").in("id", ids)).data ?? [] : [];
@@ -152,7 +156,7 @@ function MobilePortal() {
   };
   const punchDone = !!todayRow?.check_in_at && !!todayRow?.check_out_at;
   const punchHint = gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة بالأسفل لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة بالأسفل لتسجيل الانصراف" : "تم تسجيل حضور اليوم";
-  const showCourier = !!me?.isCourier && subscription.has("courier");
+  const showCourier = can("/courier");
 
   const tabBtn = (key: Tab, label: string, Icon: typeof Home) => (
     <button key={key} onClick={() => setTab(key)} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
@@ -183,7 +187,7 @@ function MobilePortal() {
             </Link>
           )}
           {/* Month attendance days — big card */}
-          <button type="button" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block w-full rounded-2xl bg-primary p-5 text-right text-primary-foreground shadow-card disabled:opacity-70">
+          {can("self:report") && <button type="button" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block w-full rounded-2xl bg-primary p-5 text-right text-primary-foreground shadow-card disabled:opacity-70">
             <div className="flex items-center justify-between">
               <span className="text-sm opacity-90">أيام حضورك هذا الشهر</span>
               <ChevronLeft className="h-5 w-5 opacity-80" />
@@ -193,14 +197,14 @@ function MobilePortal() {
               <div className="h-full rounded-full bg-primary-foreground transition-all" style={{ width: `${days.pct}%` }} />
             </div>
             <div className="mt-2 text-xs opacity-80">اضغط لعرض تقرير كل يوم</div>
-          </button>
+          </button>}
 
           {/* Stats */}
-          <div className="grid grid-cols-2 gap-3">
+          {can("self:report") && <div className="grid grid-cols-2 gap-3">
             <Stat icon={X} tone="text-destructive" value={`${stats.absent} يوم`} label="غياب" />
             <Stat icon={Clock} tone="text-gold" value={`${stats.lateDays} يوم`} label={`تأخير · ${stats.lateMin} دقيقة`} />
             <Stat icon={FileText} tone="text-primary" value={`${stats.permMin} دقيقة`} label={`أذونات مستخدمة · ${stats.permCount} إذن`} wide />
-          </div>
+          </div>}
 
           {/* Today */}
           <div className="rounded-2xl border bg-card p-4 shadow-card">
@@ -218,7 +222,7 @@ function MobilePortal() {
         </div>
       )}
 
-      {tab === "requests" && (
+      {tab === "requests" && can("self:requests") && (
         <div className="space-y-3">
           {[...(d?.leaves ?? []).map((l) => ({
             key: "l" + l.id,
@@ -245,7 +249,7 @@ function MobilePortal() {
         </div>
       )}
 
-      {tab === "team" && isManager && (
+      {tab === "team" && isManager && can("self:team") && (
         <div className="space-y-4">
           {absentToday.length > 0 && (
             <div className="rounded-2xl border border-gold bg-gold-soft p-4">
@@ -286,7 +290,7 @@ function MobilePortal() {
         </div>
       )}
 
-      {tab === "me" && (
+      {tab === "me" && can("self:pay") && (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold">قسائم راتبي</h2>
           {pay.isPending && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
@@ -311,26 +315,26 @@ function MobilePortal() {
       )}
 
       {/* FAB — new request */}
-      <button
+      {can("self:requests") && <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
         className="fixed bottom-24 left-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
       >
         <Plus className="h-5 w-5" />
-      </button>
-      <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />
-      <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />
+      </button>}
+      {can("self:requests") && <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />}
+      {can("self:report") && <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />}
 
       {/* Bottom bar with the fingerprint in the middle */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-md items-end">
           {tabBtn("home", "الرئيسية", Home)}
-          {tabBtn("requests", "طلباتي", FileText)}
+          {can("self:requests") && tabBtn("requests", "طلباتي", FileText)}
           <div className="flex flex-1 flex-col items-center">
             <button
               type="button"
               onClick={() => punch.mutate()}
-              disabled={gpsEnabled.data !== true || punch.isPending || punchDone}
+              disabled={!can("self:attendance") || gpsEnabled.data !== true || punch.isPending || punchDone}
               aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
               className="relative -mt-7 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-gold ring-4 ring-card transition-transform active:scale-95 disabled:opacity-60 motion-reduce:transform-none"
             >
@@ -341,8 +345,8 @@ function MobilePortal() {
           </div>
           {showCourier ? (
             <Link to="/courier" className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground"><Truck className="h-5 w-5" />توصيلاتي</Link>
-          ) : isManager ? tabBtn("team", "فريقي", Users) : <div className="flex-1" />}
-          {tabBtn("me", "راتبي", Wallet)}
+          ) : isManager && can("self:team") ? tabBtn("team", "فريقي", Users) : <div className="flex-1" />}
+          {can("self:pay") && tabBtn("me", "راتبي", Wallet)}
         </div>
       </nav>
     </div>
@@ -359,6 +363,7 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
 
   const submit = useMutation({
     mutationFn: async () => {
+      if (!me || !screenAllowed("self:requests", me, me.screens, subscription.has)) throw new Error("الطلبات غير متاحة لحسابك");
       if (!subscription.has(requestFeature(kind))) throw new Error("نوع الطلب غير مشمول في الباقة");
       const uid = me?.user.id;
       const tenant_id = me?.profile?.tenant_id;

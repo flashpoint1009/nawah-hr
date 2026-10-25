@@ -24,6 +24,7 @@ import { attendancePaidDays, daysLeftInCycle, payrollCycle, payrollMonthOf, with
 import { employeeRowFilter } from "@/lib/report-filters";
 import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
 import { rangeDays, type DateRange } from "@/lib/date-range";
+import { screenAllowed } from "@/lib/screen-access";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   staticData: { sitemap: false },
@@ -49,6 +50,7 @@ function useEntries(runId: string | undefined) {
 
 function Payroll() {
   const { data: me } = useMe();
+  const can = (key: string) => !!me && screenAllowed(key, me, me.screens);
   const { data: emps } = useEmployees();
   const { data: depts } = useDepartments();
   const { data: plans } = usePayPlans();
@@ -429,7 +431,7 @@ function Payroll() {
               )}
               {me?.isHr && runId && status === "finalized" && <Button onClick={() => markPaid.mutate()} disabled={markPaid.isPending}><Banknote className="h-4 w-4" /> تأكيد الصرف</Button>}
               {runId && (status === "finalized" || status === "paid") && <span className="rounded-md bg-muted px-3 py-2 text-sm">🔒 معتمد — لا يمكن حذفه أو تعديله</span>}
-              {runId && <Button variant="outline" onClick={exportBank}><Download className="h-4 w-4" /> تصدير بنكي</Button>}
+              {runId && can("payroll:bank") && <Button variant="outline" onClick={exportBank}><Download className="h-4 w-4" /> تصدير بنكي</Button>}
               {runId && <Button variant="outline" onClick={printAllSlips} disabled={!data.length}><Printer className="h-4 w-4" /> طباعة كل القسائم ({data.length})</Button>}
               {runId && <Button variant="outline" onClick={printSheet}><Printer className="h-4 w-4" /> طباعة</Button>}
             </div>
@@ -450,7 +452,7 @@ function Payroll() {
           <div className="space-y-4 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
               <div className="inline-flex rounded-xl bg-muted p-1" role="tablist" aria-label="عرض الكشف">
-                {([["sheet", "كشف الرواتب", Receipt], ["insurance", "تقرير التأمينات والضرائب", Shield]] as const).map(([k, l, Icon]) => (
+                {([["sheet", "كشف الرواتب", Receipt], ["insurance", "تقرير التأمينات والضرائب", Shield]] as const).filter(([k]) => k === "sheet" || can("payroll:insurance")).map(([k, l, Icon]) => (
                   <button key={k} type="button" role="tab" aria-selected={sheetView === k} onClick={() => setSheetView(k)}
                     className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${sheetView === k ? "bg-card text-primary shadow-card" : "text-muted-foreground hover:text-foreground"}`}>
                     <Icon className="h-4 w-4" /> {l}
@@ -460,8 +462,8 @@ function Payroll() {
               {sheetView === "insurance" && (
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={printInsurance}><Printer className="h-4 w-4" /> طباعة تقرير التأمينات</Button>
-                  <Button variant="outline" size="sm" onClick={printForm1}><Printer className="h-4 w-4" /> نموذج (1) أجور العاملين</Button>
-                  <Button variant="outline" size="sm" onClick={printForm2}><Printer className="h-4 w-4" /> نموذج (2) الاشتراكات الشهرية</Button>
+                  {can("payroll:form1") && <Button variant="outline" size="sm" onClick={printForm1}><Printer className="h-4 w-4" /> نموذج (1) أجور العاملين</Button>}
+                  {can("payroll:form2") && <Button variant="outline" size="sm" onClick={printForm2}><Printer className="h-4 w-4" /> نموذج (2) الاشتراكات الشهرية</Button>}
                 </div>
               )}
             </div>

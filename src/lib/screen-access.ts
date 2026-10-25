@@ -3,7 +3,7 @@ import { REPORTS, type ReportType } from "./report-center";
 import { routeFeature, type Entitlement } from "./subscription-rules";
 
 export type AccessContext = { roles: readonly string[]; canApprove: boolean };
-export type ScreenChoice = { key: string; label: string; group: string; boundary: "all" | "hr" | "approvals" | "dispatch" | "courier" | "admin" | "access"; feature?: Entitlement; parent?: string };
+export type ScreenChoice = { key: string; label: string; group: string; boundary: "all" | "hr" | "approvals" | "dispatch" | "courier" | "admin" | "access"; feature?: Entitlement | undefined; parent?: string };
 const hr = (key: string, label: string, group: string): ScreenChoice => ({ key, label, group, boundary: "hr" });
 export const SCREEN_CHOICES: ScreenChoice[] = [
   { key: "self:attendance", label: "البصمة — حضور وانصراف", group: "خدماتي", boundary: "all", feature: "attendance" },
@@ -26,8 +26,8 @@ export const SCREEN_CHOICES: ScreenChoice[] = [
   hr("/end-of-service", "مكافأة نهاية الخدمة", "الرواتب"),
   { ...hr("payroll:insurance", "تقرير التأمينات والضرائب", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
   { ...hr("payroll:bank", "التصدير البنكي", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
-  { ...hr("payroll:form2", "نموذج ٢ — تأمينات", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
-  { ...hr("payroll:form4", "نموذج ٤ — اشتراكات", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
+  { ...hr("payroll:form1", "نموذج ١ — أجور العاملين", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
+  { ...hr("payroll:form2", "نموذج ٢ — الاشتراكات الشهرية", "تقارير الرواتب"), parent: "/payroll", feature: "payroll" },
   hr("/reports", "مركز التقارير", "التقارير"),
   ...Object.entries(REPORTS).map(([key, value]): ScreenChoice => ({ ...hr(`report:${key}`, value.title, "التقارير"), parent: "/reports", feature: key === "attendance" ? "advanced_reports" : key === "payroll" ? "payroll" : key === "advances" ? "advances" : undefined })),
   { key: "/delivery", label: "لوحة التوصيل والتسويات والخريطة", group: "التوصيل", boundary: "dispatch", feature: "courier" },
