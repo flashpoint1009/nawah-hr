@@ -5,7 +5,7 @@ import {
   Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -106,12 +106,37 @@ export function AppShell() {
 
   return (
     <PayLockProvider>
-      <div className="flex min-h-screen flex-col">
-        <header className={`sticky top-0 z-40 border-b bg-card/90 backdrop-blur print:hidden ${isPortal ? "hidden md:block" : ""}`}>
-          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 md:px-6">
+      <div className="flex min-h-screen">
+        {!employeeOnly && <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e bg-sidebar print:hidden lg:flex" aria-label="أقسام نواة">
+          <Link to="/dashboard" className="px-6 pb-4 pt-6" aria-label="الرئيسية"><img src={logo} alt="شعار نواة" width={240} height={100} className="h-11 w-28 object-contain object-right" /></Link>
+          <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+            {visible.map((s) => (
+              <div key={s.title}>
+                <div className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground/80">{s.title}</div>
+                {s.items.map((n) => {
+                  const on = isIn(path, n.to);
+                  return (
+                    <Link key={n.to} to={n.to} className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-sidebar-foreground hover:bg-muted hover:text-foreground"}`}>
+                      {on && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-sidebar-primary" />}
+                      <n.icon className="h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110" /> <span className="truncate">{n.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+          <div className="m-3 rounded-2xl bg-ink p-4 text-primary-foreground">
+            <div className="text-sm font-semibold">{me?.profile?.full_name ?? "…"}</div>
+            <div className="truncate text-xs opacity-75">{me?.profile?.job_title}</div>
+            <button onClick={signOut} className="mt-3 flex items-center gap-2 text-xs opacity-80 hover:opacity-100"><LogOut className="h-3.5 w-3.5" /> تسجيل الخروج</button>
+          </div>
+        </aside>}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className={`sticky top-0 z-40 border-b glass print:hidden ${isPortal ? "hidden md:block" : ""}`}>
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 md:px-6">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
-                <button type="button" aria-label="فتح القائمة" className="grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted">
+                <button type="button" aria-label="فتح القائمة" className={`grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted ${employeeOnly ? "" : "lg:hidden"}`}>
                   <Menu className="h-5 w-5" />
                 </button>
               </SheetTrigger>
@@ -149,34 +174,9 @@ export function AppShell() {
               </SheetContent>
             </Sheet>
 
-            <Link to={employeeOnly ? "/m" : "/dashboard"} className="me-2 shrink-0" aria-label="الرئيسية">
+            <Link to={employeeOnly ? "/m" : "/dashboard"} className={`me-2 shrink-0 ${employeeOnly ? "" : "lg:hidden"}`} aria-label="الرئيسية">
               <img src={logo} alt="شعار نواة" width={240} height={100} className="h-9 w-20 object-contain" />
             </Link>
-
-            <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="أقسام نواة">
-              {visible.map((s) => {
-                const on = activeSection === s.title;
-                const cls = `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
-                if (s.items.length === 1) {
-                  const only = s.items[0]!;
-                  return <Link key={s.title} to={only.to} className={cls}><s.icon className="h-4 w-4" /> {s.title}</Link>;
-                }
-                return (
-                  <DropdownMenu key={s.title} dir="rtl" modal={false}>
-                    <DropdownMenuTrigger className={`${cls} outline-none data-[state=open]:bg-muted data-[state=open]:text-foreground`}>
-                      <s.icon className="h-4 w-4" /> {s.title} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="min-w-56 rounded-xl p-1.5">
-                      {s.items.map((n) => (
-                        <DropdownMenuItem key={n.to} asChild className={`cursor-pointer gap-2 rounded-lg py-2 ${isIn(path, n.to) ? "bg-sidebar-accent font-semibold text-sidebar-primary" : ""}`}>
-                          <Link to={n.to}><n.icon className="h-4 w-4" /> {n.label}</Link>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                );
-              })}
-            </nav>
 
             <div className="ms-auto flex items-center gap-2">
               {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
@@ -214,6 +214,7 @@ export function AppShell() {
           </nav>
         )}
       </div>
+      </div>
     </PayLockProvider>
   );
 }
@@ -234,7 +235,7 @@ export function PageHeader({ title, subtitle, action, pay }: { title: string; su
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border bg-card shadow-card ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-border/60 bg-card shadow-card ${className}`}>{children}</div>;
 }
 
 export function StatusBadge({ status }: { status: string }) {

@@ -137,6 +137,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- Modern app surfaces (mobile portal + dashboard) ---- */
+:root {
+  --gradient-ink: linear-gradient(135deg, oklch(0.31 0.052 230) 0%, oklch(0.37 0.065 214) 55%, oklch(0.46 0.085 190) 100%);
+  --gradient-teal: linear-gradient(135deg, oklch(0.6 0.1 182), oklch(0.5 0.087 190));
+  --shadow-float: 0 18px 40px -18px oklch(0.335 0.054 228 / 35%), 0 2px 6px oklch(0.335 0.054 228 / 6%);
+  --shadow-glow: 0 0 0 8px oklch(0.651 0.112 181 / 14%), 0 14px 30px -10px oklch(0.537 0.087 187 / 60%);
+  --tint-teal: oklch(0.955 0.025 185);
+  --tint-coral: oklch(0.962 0.028 40);
+  --tint-ink: oklch(0.955 0.012 230);
+}
+@utility bg-ink { background-image: var(--gradient-ink); }
+@utility bg-teal-grad { background-image: var(--gradient-teal); }
+@utility shadow-float { box-shadow: var(--shadow-float); }
+@utility shadow-glow { box-shadow: var(--shadow-glow); }
+@utility bg-tint-teal { background-color: var(--tint-teal); }
+@utility bg-tint-coral { background-color: var(--tint-coral); }
+@utility bg-tint-ink { background-color: var(--tint-ink); }
+@utility glass {
+  background: color-mix(in oklab, var(--card) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+@utility press { transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease; &:active { transform: scale(.96); } }
+@utility lift { transition: transform .25s ease, box-shadow .25s ease; &:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); } }
+@utility rise-in { animation: rise-in .5s cubic-bezier(.22,1,.36,1) both; }
+@utility ripple-ring { animation: ripple-ring 2.4s ease-out infinite; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ripple-ring { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rise-in, .ripple-ring { animation: none !important; } }
+
 /* Operational dashboard uses workspace tokens; public brand styles stay isolated. */
 .operations-dashboard { letter-spacing: 0; }
 .operations-total { background: var(--foreground); color: var(--card); border-color: var(--foreground); box-shadow: var(--shadow-card); }

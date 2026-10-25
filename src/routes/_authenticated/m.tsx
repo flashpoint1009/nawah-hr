@@ -162,64 +162,71 @@ function MobilePortal() {
   const showCourier = can("/courier");
 
   const tabBtn = (key: Tab, label: string, Icon: typeof Home) => (
-    <button key={key} onClick={() => setTab(key)} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
-      <Icon className="h-5 w-5" />{label}
+    <button key={key} onClick={() => setTab(key)} className={`press flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
+      <span className={`grid h-8 w-12 place-items-center rounded-full transition-colors ${tab === key ? "bg-tint-teal" : ""}`}><Icon className="h-5 w-5" /></span>{label}
     </button>
   );
 
+  const firstName = (me?.profile?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Cairo" }).format(new Date()));
+  const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
+  const ringR = 34, ringC = 2 * Math.PI * ringR;
+  const monthLabel = new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric", timeZone: "Africa/Cairo" }).format(new Date(`${today}T12:00:00Z`));
+
   return (
-    <div className="mx-auto max-w-md pb-24">
-      {/* Charcoal brand header */}
-      <div className="bg-hero -mx-6 mb-5 rounded-b-3xl px-6 pb-6 pt-6 text-primary-foreground md:-mx-8">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <img src={logo} alt="شعار نواة" width={240} height={100} className="h-12 w-28 rounded-md bg-card object-contain p-2" />
-          </div>
-          <span className="num text-xs opacity-70" dir="ltr">{today}</span>
+    <div className="mx-auto max-w-md pb-32">
+      {/* Greeting header */}
+      <header className="rise-in flex items-center justify-between gap-3 pb-5 pt-2">
+        <div className="min-w-0">
+          <img src={logo} alt="شعار نواة" width={240} height={100} className="mb-3 h-8 w-20 object-contain object-right" />
+          <h1 className="truncate font-display text-2xl font-bold">{greeting} يا {firstName || "…"}</h1>
+          <p className="mt-1 truncate text-sm text-muted-foreground">{me?.profile?.job_title ?? "يوم جديد .. لفرص جديدة"}</p>
         </div>
-        <h1 className="mt-4 font-display text-xl font-bold">أهلاً، {me?.profile?.full_name ?? "…"}</h1>
-        <p className="mt-0.5 text-sm opacity-75">{me?.profile?.job_title ?? "بوابة الموظف"}</p>
-      </div>
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-grad font-display text-xl font-bold text-primary-foreground shadow-glow">{firstName.charAt(0) || "؟"}</span>
+      </header>
 
       {tab === "home" && (
         <div className="space-y-4">
           {me?.canApprove && (
-            <Link to="/inbox" className="flex items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 shadow-card">
-              <span className="flex items-center gap-3"><Check className="h-6 w-6 text-primary" /><span><span className="block font-semibold">طلبات بانتظار إقراري</span><span className="text-xs text-muted-foreground">{portal.isPending ? "جارٍ التحميل…" : portal.isError ? "تعذر تحميل الطلبات" : `${pending.length.toLocaleString("ar-EG")} طلب بانتظار القرار`}</span></span></span>
+            <Link to="/inbox" className="press rise-in flex items-center justify-between gap-3 rounded-3xl bg-tint-teal p-4">
+              <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-card text-primary shadow-card"><Check className="h-5 w-5" /></span><span><span className="block font-semibold">طلبات بانتظار إقراري</span><span className="text-xs text-muted-foreground">{portal.isPending ? "جارٍ التحميل…" : portal.isError ? "تعذر تحميل الطلبات" : `${pending.length.toLocaleString("ar-EG")} طلب بانتظار القرار`}</span></span></span>
               <ChevronLeft className="h-5 w-5 shrink-0 text-primary" />
             </Link>
           )}
-          {/* Month attendance days — big card */}
-          {can("self:report") && <button type="button" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block w-full rounded-2xl bg-primary p-5 text-right text-primary-foreground shadow-card disabled:opacity-70">
-            <div className="flex items-center justify-between">
-              <span className="text-sm opacity-90">أيام حضورك هذا الشهر</span>
-              <ChevronLeft className="h-5 w-5 opacity-80" />
+          {/* Month attendance — hero card with ring */}
+          {can("self:report") && <button type="button" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="press rise-in relative block w-full overflow-hidden rounded-3xl bg-ink p-5 text-right text-primary-foreground shadow-float disabled:opacity-80">
+            <span aria-hidden className="absolute -left-10 -top-10 h-40 w-40 rounded-full bg-primary-foreground/5" />
+            <div className="relative flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <span className="text-sm opacity-85">أيام حضورك هذا الشهر</span>
+                <div className="num mt-2 font-display text-5xl font-bold leading-none">{days.attended}<span className="text-2xl font-semibold text-primary-foreground/70"> / {days.elapsedWorkdays}</span></div>
+                <div className="mt-3 flex items-center gap-1.5 text-xs opacity-80">{monthLabel} · اضغط لعرض كل يوم <ChevronLeft className="h-3.5 w-3.5" /></div>
+              </div>
+              <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0 -rotate-90" aria-hidden>
+                <circle cx="40" cy="40" r={ringR} fill="none" strokeWidth="8" className="stroke-primary-foreground/15" />
+                <circle cx="40" cy="40" r={ringR} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-ring transition-[stroke-dashoffset] duration-1000" strokeDasharray={ringC} strokeDashoffset={ringC * (1 - Math.min(100, days.pct) / 100)} />
+              </svg>
             </div>
-            <div className="num mt-2 font-display text-3xl font-bold">{days.attended}<span className="text-base font-medium opacity-75"> / {days.elapsedWorkdays} يوم</span></div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-primary-foreground/25">
-              <div className="h-full rounded-full bg-primary-foreground transition-all" style={{ width: `${days.pct}%` }} />
-            </div>
-            <div className="mt-2 text-xs opacity-80">اضغط لعرض تقرير كل يوم</div>
           </button>}
 
-          {/* Stats */}
-          {can("self:report") && <div className="grid grid-cols-2 gap-3">
-            <Stat icon={X} tone="text-destructive" value={`${stats.absent} يوم`} label="غياب" />
-            <Stat icon={Clock} tone="text-gold" value={`${stats.lateDays} يوم`} label={`تأخير · ${stats.lateMin} دقيقة`} />
-            <Stat icon={FileText} tone="text-primary" value={`${stats.permMin} دقيقة`} label={`أذونات مستخدمة · ${stats.permCount} إذن`} wide />
+          {/* Stats tiles */}
+          {can("self:report") && <div className="rise-in grid grid-cols-3 gap-3 [animation-delay:80ms]">
+            <Stat icon={Clock} tile="bg-tint-coral" tone="text-gold" value={stats.lateDays} label="تأخير" hint={`${stats.lateMin} دقيقة`} />
+            <Stat icon={X} tile="bg-tint-coral" tone="text-destructive" value={stats.absent} label="غياب" hint="يوم" />
+            <Stat icon={FileText} tile="bg-tint-ink" tone="text-primary" value={stats.permCount} label="أذونات" hint={`${stats.permMin} دقيقة`} />
           </div>}
 
-          {/* Today */}
-          <div className="rounded-2xl border bg-card p-4 shadow-card">
+          {/* Today timeline */}
+          <div className="rise-in rounded-3xl bg-card p-5 shadow-card [animation-delay:140ms]">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Fingerprint className="h-4 w-4 text-gold" /> حضور اليوم</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Fingerprint className="h-4 w-4 text-primary" /> حضور اليوم</h2>
               {todayRow && <StatusBadge status={todayRow.status === "present" ? "approved" : todayRow.status === "late" ? "pending" : "rejected"} />}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-xl bg-secondary p-2.5"><div className="text-xs text-muted-foreground">الدخول</div><div className="num font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_in_at ?? null)}</div></div>
-              <div className="rounded-xl bg-secondary p-2.5"><div className="text-xs text-muted-foreground">الخروج</div><div className="num font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</div></div>
-            </div>
-            <p className="mt-3 text-center text-xs text-muted-foreground">{punchHint}</p>
+            <ol className="relative mt-4 space-y-4 border-s-2 border-dashed border-border ps-5">
+              <li className="relative"><span className={`absolute -start-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-card ${todayRow?.check_in_at ? "bg-success" : "bg-border"}`} /><div className="flex items-center justify-between"><span className="text-sm font-medium">بصمة الدخول</span><span className="num font-display text-base font-bold" dir="ltr">{fmtTime(todayRow?.check_in_at ?? null)}</span></div></li>
+              <li className="relative"><span className={`absolute -start-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-card ${todayRow?.check_out_at ? "bg-muted-foreground" : "bg-border"}`} /><div className="flex items-center justify-between"><span className="text-sm font-medium">بصمة الخروج</span><span className="num font-display text-base font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</span></div></li>
+            </ol>
+            <p className="mt-4 rounded-2xl bg-tint-teal px-3 py-2 text-center text-xs text-muted-foreground">{punchHint}</p>
           </div>
           {portal.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل تقرير الحضور. <Button variant="link" onClick={() => portal.refetch()}>إعادة المحاولة</Button></p>}
         </div>
@@ -321,7 +328,7 @@ function MobilePortal() {
       {can("self:requests") && <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
-        className="fixed bottom-24 left-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
+        className="press fixed bottom-28 left-5 z-40 grid h-12 w-12 place-items-center rounded-2xl bg-gold text-gold-foreground shadow-gold"
       >
         <Plus className="h-5 w-5" />
       </button>}
@@ -330,8 +337,8 @@ function MobilePortal() {
 
       {/* Bottom bar with the fingerprint in the middle */}
       {!can("self:pay") && <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}><LogOut className="h-4 w-4" /> تسجيل الخروج</Button>}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-end">
+      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-[28px] border border-border/60 glass shadow-float">
+        <div className="flex items-end px-1">
           {tabBtn("home", "الرئيسية", Home)}
           {can("self:requests") && tabBtn("requests", "طلباتي", FileText)}
           <div className="flex flex-1 flex-col items-center">
@@ -340,10 +347,11 @@ function MobilePortal() {
               onClick={() => punch.mutate()}
               disabled={!can("self:attendance") || gpsEnabled.data !== true || punch.isPending || punchDone}
               aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
-              className="relative -mt-7 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-gold ring-4 ring-card transition-transform active:scale-95 disabled:opacity-60 motion-reduce:transform-none"
+              className="press relative -mt-8 grid h-[70px] w-[70px] place-items-center rounded-full bg-teal-grad text-primary-foreground shadow-glow ring-4 ring-card disabled:opacity-70"
             >
-              {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
-              <Fingerprint className="h-9 w-9" strokeWidth={1.5} />
+              {!punchDone && <span aria-hidden className="ripple-ring absolute inset-0 rounded-full border-2 border-ring" />}
+              {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-ring/40 motion-reduce:animate-none" />}
+              <Fingerprint className="relative h-9 w-9" strokeWidth={1.5} />
             </button>
             <span className="pb-2 pt-1 text-[11px] font-medium text-muted-foreground">{punchDone ? "تم" : todayRow?.check_in_at ? "انصراف" : "بصمة"}</span>
           </div>
@@ -436,14 +444,13 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function Stat({ icon: Icon, tone, value, label, wide }: { icon: typeof Home; tone: string; value: string; label: string; wide?: boolean }) {
+function Stat({ icon: Icon, tone, tile, value, label, hint }: { icon: typeof Home; tone: string; tile: string; value: number; label: string; hint: string }) {
   return (
-    <div className={`flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card ${wide ? "col-span-2" : ""}`}>
-      <div>
-        <div className="num font-display text-xl font-bold">{value}</div>
-        <div className="text-xs text-muted-foreground">{label}</div>
-      </div>
-      <Icon className={`h-6 w-6 ${tone}`} />
+    <div className={`lift flex flex-col items-center rounded-3xl p-3.5 text-center ${tile}`}>
+      <span className={`grid h-10 w-10 place-items-center rounded-2xl bg-card shadow-card ${tone}`}><Icon className="h-5 w-5" /></span>
+      <span className="mt-2 text-xs font-semibold">{label}</span>
+      <span className="num font-display text-2xl font-bold">{value.toLocaleString("ar-EG")}</span>
+      <span className="num text-[10px] text-muted-foreground">{hint}</span>
     </div>
   );
 }
