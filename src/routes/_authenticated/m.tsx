@@ -287,25 +287,24 @@ function MobilePortal() {
       )}
 
       {tab === "me" && (
-        <div className="space-y-4">
-          <div className="rounded-2xl border bg-card p-5 text-center shadow-card">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-hero font-display text-2xl font-bold text-primary-foreground">
-              {me?.profile?.full_name?.slice(0, 1) ?? "؟"}
-            </div>
-            <div className="mt-3 font-display text-lg font-bold">{me?.profile?.full_name}</div>
-            <div className="text-sm text-muted-foreground">{me?.profile?.job_title}</div>
-            <div className="num mt-1 text-xs text-muted-foreground" dir="ltr">{me?.profile?.employee_code}</div>
-          </div>
-          <Link
-            to="/dashboard"
-            className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium shadow-card hover:border-gold"
-          >
-            <LayoutDashboard className="h-4 w-4 text-gold" /> فتح التطبيق الكامل
-          </Link>
-          <button
-            onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-destructive shadow-card"
-          >
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold">قسائم راتبي</h2>
+          {pay.isPending && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
+          {pay.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل القسائم.</p>}
+          {pay.data?.map((p) => (
+            <Link key={p.id} to="/payslip/$id" params={{ id: p.id }} className="flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card">
+              <span>
+                <span className="num block text-sm font-semibold" dir="ltr">{p.run ? `${p.run.period_start} ← ${p.run.period_end}` : p.created_at.slice(0, 10)}</span>
+                <span className="num text-xs text-muted-foreground">صافي: {Number(p.net_salary).toLocaleString("ar-EG")} ج.م</span>
+              </span>
+              <span className="flex items-center gap-2">{p.run && <StatusBadge status={p.run.status} />}<ChevronLeft className="h-4 w-4 text-muted-foreground" /></span>
+            </Link>
+          ))}
+          {pay.data?.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">لا توجد قسائم راتب بعد.</p>}
+          {me?.isHr && (
+            <Link to="/dashboard" className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium shadow-card"><LayoutDashboard className="h-4 w-4 text-gold" /> فتح التطبيق الكامل</Link>
+          )}
+          <button onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }} className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-destructive shadow-card">
             <LogOut className="h-4 w-4" /> تسجيل الخروج
           </button>
         </div>
@@ -315,28 +314,35 @@ function MobilePortal() {
       <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
-        className="fixed bottom-20 left-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
+        className="fixed bottom-24 left-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
       >
-        <Plus className="h-6 w-6" />
+        <Plus className="h-5 w-5" />
       </button>
       <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />
       <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />
 
-      {/* Bottom tab bar */}
+      {/* Bottom bar with the fingerprint in the middle */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-md">
-          {tabs.map((t) => (
+        <div className="mx-auto flex max-w-md items-end">
+          {tabBtn("home", "الرئيسية", Home)}
+          {tabBtn("requests", "طلباتي", FileText)}
+          <div className="flex flex-1 flex-col items-center">
             <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${
-                tab === t.key ? "text-gold" : "text-muted-foreground"
-              }`}
+              type="button"
+              onClick={() => punch.mutate()}
+              disabled={gpsEnabled.data !== true || punch.isPending || punchDone}
+              aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
+              className="relative -mt-7 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-gold ring-4 ring-card transition-transform active:scale-95 disabled:opacity-60 motion-reduce:transform-none"
             >
-              <t.icon className="h-5 w-5" />
-              {t.label}
+              {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
+              <Fingerprint className="h-9 w-9" strokeWidth={1.5} />
             </button>
-          ))}
+            <span className="pb-2 pt-1 text-[11px] font-medium text-muted-foreground">{punchDone ? "تم" : todayRow?.check_in_at ? "انصراف" : "بصمة"}</span>
+          </div>
+          {showCourier ? (
+            <Link to="/courier" className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground"><Truck className="h-5 w-5" />توصيلاتي</Link>
+          ) : isManager ? tabBtn("team", "فريقي", Users) : <div className="flex-1" />}
+          {tabBtn("me", "راتبي", Wallet)}
         </div>
       </nav>
     </div>
