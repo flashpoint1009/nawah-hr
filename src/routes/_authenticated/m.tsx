@@ -1,6 +1,6 @@
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -42,6 +42,9 @@ function MobilePortal() {
   const can = (key: string) => !!me && screenAllowed(key, me, me.screens, subscription.has);
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("home");
+  useEffect(() => {
+    if ((tab === "requests" && !can("self:requests")) || (tab === "team" && !can("self:team")) || (tab === "me" && !can("self:pay"))) setTab("home");
+  }, [tab, me, subscription.data]);
   const [askOpen, setAskOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const today = todayCairo();
@@ -306,7 +309,7 @@ function MobilePortal() {
           ))}
           {pay.data?.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">لا توجد قسائم راتب بعد.</p>}
           {me?.isHr && (
-            <Link to="/dashboard" className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium shadow-card"><LayoutDashboard className="h-4 w-4 text-gold" /> فتح التطبيق الكامل</Link>
+            can("/dashboard") && <Link to="/dashboard" className="flex items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium shadow-card"><LayoutDashboard className="h-4 w-4 text-gold" /> فتح التطبيق الكامل</Link>
           )}
           <button onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }} className="flex w-full items-center justify-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-destructive shadow-card">
             <LogOut className="h-4 w-4" /> تسجيل الخروج
@@ -326,6 +329,7 @@ function MobilePortal() {
       {can("self:report") && <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />}
 
       {/* Bottom bar with the fingerprint in the middle */}
+      {!can("self:pay") && <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}><LogOut className="h-4 w-4" /> تسجيل الخروج</Button>}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-md items-end">
           {tabBtn("home", "الرئيسية", Home)}
