@@ -182,62 +182,38 @@ function MobilePortal() {
               <ChevronLeft className="h-5 w-5 shrink-0 text-primary" />
             </Link>
           )}
-          {me?.isCourier && subscription.has("courier") && (
-            <Link to="/courier" className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/5 p-4 shadow-card">
-              <span className="flex items-center gap-3"><Truck className="h-6 w-6 text-primary" /><span><span className="block font-semibold">مهامي في التوصيل</span><span className="text-xs text-muted-foreground">الطلبات والتسليم والتحصيل</span></span></span>
-              <span className="text-primary">←</span>
-            </Link>
-          )}
-          {/* Today card */}
-          <div className="rounded-2xl border bg-card p-5 shadow-card">
+          {/* Month attendance days — big card */}
+          <button type="button" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block w-full rounded-2xl bg-primary p-5 text-right text-primary-foreground shadow-card disabled:opacity-70">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Clock className="h-4 w-4 text-gold" /> حضور اليوم</h2>
-              {todayRow && <StatusBadge status={todayRow.status === "present" ? "approved" : todayRow.status === "late" ? "pending" : "rejected"} />}
+              <span className="text-sm opacity-90">أيام حضورك هذا الشهر</span>
+              <ChevronLeft className="h-5 w-5 opacity-80" />
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-xl bg-secondary p-3">
-                <div className="text-xs text-muted-foreground">تسجيل الدخول</div>
-                <div className="num mt-1 font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_in_at ?? null)}</div>
-              </div>
-              <div className="rounded-xl bg-secondary p-3">
-                <div className="text-xs text-muted-foreground">تسجيل الخروج</div>
-                <div className="num mt-1 font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</div>
-              </div>
+            <div className="num mt-2 font-display text-3xl font-bold">{days.attended}<span className="text-base font-medium opacity-75"> / {days.elapsedWorkdays} يوم</span></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-primary-foreground/25">
+              <div className="h-full rounded-full bg-primary-foreground transition-all" style={{ width: `${days.pct}%` }} />
             </div>
-            {todayRow && todayRow.late_minutes > 0 && (
-              <p className="mt-3 text-center text-xs text-gold">تأخير اليوم: {todayRow.late_minutes} دقيقة</p>
-            )}
-              <div className="mt-5 flex flex-col items-center gap-2.5">
-                <Button
-                  type="button"
-                  onClick={() => punch.mutate()}
-                  disabled={gpsEnabled.data !== true || punch.isPending || (!!todayRow?.check_in_at && !!todayRow?.check_out_at)}
-                  aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
-                  className="relative grid h-24 w-24 place-items-center rounded-full p-0 shadow-gold ring-4 ring-gold/25 transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 [&_svg]:size-12 motion-reduce:transform-none"
-                >
-                  {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
-                  <Fingerprint className="h-10 w-10" strokeWidth={1.5} />
-                </Button>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة لتسجيل الانصراف" : "تم تسجيل حضور اليوم"}
-                </span>
-              </div>
+            <div className="mt-2 text-xs opacity-80">اضغط لعرض تقرير كل يوم</div>
+          </button>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-3">
+            <Stat icon={X} tone="text-destructive" value={`${stats.absent} يوم`} label="غياب" />
+            <Stat icon={Clock} tone="text-gold" value={`${stats.lateDays} يوم`} label={`تأخير · ${stats.lateMin} دقيقة`} />
+            <Stat icon={FileText} tone="text-primary" value={`${stats.permMin} دقيقة`} label={`أذونات مستخدمة · ${stats.permCount} إذن`} wide />
           </div>
 
-          {/* Month attendance days */}
-          <Button variant="outline" onClick={() => setReportOpen(true)} aria-label="فتح تقرير أيام حضوري هذا الشهر" disabled={portal.isPending || portal.isError} className="block h-auto w-full whitespace-normal rounded-2xl bg-card p-5 text-right shadow-card">
-            <div className="flex items-center justify-between text-sm">
-              <h2 className="flex items-center gap-2 font-semibold"><Zap className="h-4 w-4 text-gold" /> أيام حضورك هذا الشهر</h2>
-              <span className="flex items-center gap-2"><span className="num font-display text-lg font-bold text-primary">{days.attended} يوم</span><ChevronLeft className="text-muted-foreground" /></span>
+          {/* Today */}
+          <div className="rounded-2xl border bg-card p-4 shadow-card">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Fingerprint className="h-4 w-4 text-gold" /> حضور اليوم</h2>
+              {todayRow && <StatusBadge status={todayRow.status === "present" ? "approved" : todayRow.status === "late" ? "pending" : "rejected"} />}
             </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
-              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${days.pct}%` }} />
+            <div className="mt-3 grid grid-cols-2 gap-3 text-center">
+              <div className="rounded-xl bg-secondary p-2.5"><div className="text-xs text-muted-foreground">الدخول</div><div className="num font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_in_at ?? null)}</div></div>
+              <div className="rounded-xl bg-secondary p-2.5"><div className="text-xs text-muted-foreground">الخروج</div><div className="num font-display text-lg font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</div></div>
             </div>
-            <div className="num mt-2 flex justify-between text-xs text-muted-foreground">
-              <span>حضرت: {days.attended} يوم</span>
-              <span>أيام العمل حتى اليوم: {days.elapsedWorkdays}</span>
-            </div>
-          </Button>
+            <p className="mt-3 text-center text-xs text-muted-foreground">{punchHint}</p>
+          </div>
           {portal.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل تقرير الحضور. <Button variant="link" onClick={() => portal.refetch()}>إعادة المحاولة</Button></p>}
         </div>
       )}
