@@ -352,7 +352,7 @@ function MobilePortal() {
 
       {/* Bottom bar with the fingerprint in the middle */}
       {!can("self:pay") && <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}><LogOut className="h-4 w-4" /> تسجيل الخروج</Button>}
-      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-[28px] border border-border/60 glass shadow-float">
+      <nav className={`fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[28px] border border-border/60 glass shadow-float transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] ${dockHidden ? "translate-y-[160%]" : ""}`}>
         <div className="flex items-end px-1">
           {tabBtn("home", "الرئيسية", Home)}
           {can("self:requests") && tabBtn("requests", "طلباتي", FileText)}
