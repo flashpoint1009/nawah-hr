@@ -9,3 +9,5 @@
 
 - Paid official holidays come only from the company-approved `hr_official_holidays` calendar (Egyptian list in `egypt-holidays.ts` is a suggestion HR approves); in `attendancePaidDays` an approved holiday beats absent/unrecorded, and `withoutHolidays` strips holiday lateness and forgotten-punch charges. Why: moon-sighted dates and company decisions differ, and a holiday must never reduce salary.
 - Generated employee sign-in emails come from pure `login-email.ts` using `tenants.email_domain`. Why: one consistent naming rule per company.
+- Pure domain engines live in `src/lib/*.ts` with zero React/DOM/DB imports, tested in `src/lib/__tests__`. Why: payroll and attendance math must be fully testable.
+- Credential imports match exact codes in the actor's company, update Auth only after server admin/target-role checks, never store/log passwords, change roles or create employees. Why: tenant isolation.
