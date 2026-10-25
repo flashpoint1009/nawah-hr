@@ -3,6 +3,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canManageRole, canRevokeSelf, isAssignableRole, DELIVERY_ROLES } from "@/lib/role-rules";
 import { sameCompany } from "@/lib/saas-rules";
 import { z } from "zod";
+import { loginEmail } from "@/lib/login-email";
+
+async function companyDomain(admin: any, tenantId: string): Promise<string> {
+  const { data } = await admin.from("tenants").select("email_domain").eq("id", tenantId).single();
+  return (data?.email_domain as string | null) || "staff.company.invalid";
+}
 
 const PAY_UNLOCK_HOURS = 8;
 
@@ -79,7 +85,8 @@ export const createEmployee = createServerFn({ method: "POST" })
     const { count } = await supabaseAdmin.from("profiles").select("id", { count: "exact", head: true });
     const code = `F${String((count ?? 0) + 1).padStart(5, "0")}`;
 
-    const email = factory ? `emp${code.toLowerCase()}@staff.company.invalid` : data.email?.trim();
+    const domain = await companyDomain(supabaseAdmin, me.tenant_id);
+    const email = factory || !data.email?.trim() ? loginEmail(data.full_name, code, domain) : data.email.trim();
     if (!email) throw new Error("البريد الإلكتروني مطلوب");
     const password = factory || !data.password ? crypto.randomUUID() + "Aa1!" : data.password;
     const provisionId = crypto.randomUUID();
@@ -166,6 +173,7 @@ export const importEmployees = createServerFn({ method: "POST" })
     ]);
     const byName = (list: { id: string; name: string }[] | null) => new Map((list ?? []).map((x) => [x.name.trim(), x.id]));
     const deptMap = byName(depts as never), siteMap = byName(sites as never), shiftMap = byName(shifts as never);
+    const domain = await companyDomain(supabaseAdmin, me.tenant_id);
     const codes = new Set(((existing ?? []) as { employee_code: string }[]).map((p) => p.employee_code.toLowerCase()));
 
     const results: { code: string; ok: boolean; message: string }[] = [];
@@ -181,7 +189,7 @@ export const importEmployees = createServerFn({ method: "POST" })
         if (row.site && !siteId) { results.push({ code, ok: false, message: `فرع غير معروف: ${row.site}` }); continue; }
         if (row.shift && !shiftId) { results.push({ code, ok: false, message: `وردية غير معروفة: ${row.shift}` }); continue; }
 
-        const email = (row.email?.trim() || `emp${code.toLowerCase()}@staff.company.invalid`).toLowerCase();
+        const email = (row.email?.trim() || loginEmail(row.name, code, domain)).toLowerCase();
         const provisionId = crypto.randomUUID();
         const { error: permitError } = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: provisionId, tenant_id: me.tenant_id, provisioned_by: context.userId });
         if (permitError) { results.push({ code, ok: false, message: "تعذّر اعتماد الإنشاء" }); continue; }

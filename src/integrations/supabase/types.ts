@@ -2467,16 +2467,19 @@ export type Database = {
       tenants: {
         Row: {
           created_at: string
+          email_domain: string | null
           id: string
           name: string
         }
         Insert: {
           created_at?: string
+          email_domain?: string | null
           id?: string
           name: string
         }
         Update: {
           created_at?: string
+          email_domain?: string | null
           id?: string
           name?: string
         }
