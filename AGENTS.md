@@ -34,3 +34,4 @@
 - Delivery (`dl_*`): the database owns numbering, status flow, courier field whitelist, events, alerts and `dl_settle`, mirrored by `src/lib/delivery-rules.ts`; screens `/delivery` (dispatchers) and `/courier`; roles `delivery_manager`/`courier`. Proof photos sit in private `delivery-proofs` under `<tenant_id>/<order_id>/`, signed links. Why: cash and parcel custody must stay auditable whatever path changes an order.
 - Subdirectories have their own `AGENTS.md` (e.g. `src/lib/AGENTS.md` for payroll, attendance, policy and push engines); read it before changing files there.
 - `/reports` builds all reports from `src/lib/report-center.ts` (pay columns hidden until pay unlock); saved layouts in HR-only tenant `hr_saved_reports`. Why: consistent, salary-safe reports.
+- Generated employee sign-in emails come from pure `src/lib/login-email.ts` using `tenants.email_domain`. Why: one consistent naming rule per company.
