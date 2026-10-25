@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, User, Users, X, Zap,
+  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, Users, Wallet, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -424,5 +424,17 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Stat({ icon: Icon, tone, value, label, wide }: { icon: typeof Home; tone: string; value: string; label: string; wide?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card ${wide ? "col-span-2" : ""}`}>
+      <div>
+        <div className="num font-display text-xl font-bold">{value}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+      </div>
+      <Icon className={`h-6 w-6 ${tone}`} />
+    </div>
   );
 }
