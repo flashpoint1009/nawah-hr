@@ -21,7 +21,7 @@ export const Route = createFileRoute("/pricing")({
   component: Pricing,
 });
 
-const included = [
+const included: [typeof Users, string, string][] = [
   [Users, "الموظفون والهيكل", "ملفات كاملة، أقسام وفروع، وصلاحيات حسب الدور."],
   [Fingerprint, "الحضور والبصمة", "بصمة من الموبايل بالموقع، واستيراد سجلات الأجهزة من Excel."],
   [Wallet, "الرواتب والتأمينات", "حساب القسيمة بالمصروف الفعلي، والتأمينات وضريبة كسب العمل تلقائيًا."],
