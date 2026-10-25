@@ -136,7 +136,7 @@ export function AppShell() {
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 md:px-6">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
-                <button type="button" aria-label="فتح القائمة" className="grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted">
+                <button type="button" aria-label="فتح القائمة" className={`grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted ${employeeOnly ? "" : "lg:hidden"}`}>
                   <Menu className="h-5 w-5" />
                 </button>
               </SheetTrigger>
@@ -174,34 +174,9 @@ export function AppShell() {
               </SheetContent>
             </Sheet>
 
-            <Link to={employeeOnly ? "/m" : "/dashboard"} className="me-2 shrink-0" aria-label="الرئيسية">
+            <Link to={employeeOnly ? "/m" : "/dashboard"} className={`me-2 shrink-0 ${employeeOnly ? "" : "lg:hidden"}`} aria-label="الرئيسية">
               <img src={logo} alt="شعار نواة" width={240} height={100} className="h-9 w-20 object-contain" />
             </Link>
-
-            <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="أقسام نواة">
-              {visible.map((s) => {
-                const on = activeSection === s.title;
-                const cls = `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`;
-                if (s.items.length === 1) {
-                  const only = s.items[0]!;
-                  return <Link key={s.title} to={only.to} className={cls}><s.icon className="h-4 w-4" /> {s.title}</Link>;
-                }
-                return (
-                  <DropdownMenu key={s.title} dir="rtl" modal={false}>
-                    <DropdownMenuTrigger className={`${cls} outline-none data-[state=open]:bg-muted data-[state=open]:text-foreground`}>
-                      <s.icon className="h-4 w-4" /> {s.title} <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="min-w-56 rounded-xl p-1.5">
-                      {s.items.map((n) => (
-                        <DropdownMenuItem key={n.to} asChild className={`cursor-pointer gap-2 rounded-lg py-2 ${isIn(path, n.to) ? "bg-sidebar-accent font-semibold text-sidebar-primary" : ""}`}>
-                          <Link to={n.to}><n.icon className="h-4 w-4" /> {n.label}</Link>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                );
-              })}
-            </nav>
 
             <div className="ms-auto flex items-center gap-2">
               {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
@@ -238,6 +213,7 @@ export function AppShell() {
             </div>
           </nav>
         )}
+      </div>
       </div>
     </PayLockProvider>
   );
