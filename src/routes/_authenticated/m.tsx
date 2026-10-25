@@ -42,6 +42,20 @@ function MobilePortal() {
   const can = (key: string) => !!me && screenAllowed(key, me, me.screens, subscription.has);
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("home");
+  const [dockHidden, setDockHidden] = useState(false);
+  const lastY = useRef(0);
+  // Facebook-style dock: hides while scrolling down, flies back up on scroll up.
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY.current;
+      if (delta > 6 && y > 120) setDockHidden(true);
+      else if (delta < -6 || y <= 120) setDockHidden(false);
+      lastY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     if ((tab === "requests" && !can("self:requests")) || (tab === "team" && !can("self:team")) || (tab === "me" && !can("self:pay"))) setTab("home");
   }, [tab, me, subscription.data]);
