@@ -5,7 +5,7 @@ import {
   Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -235,7 +235,7 @@ export function PageHeader({ title, subtitle, action, pay }: { title: string; su
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border bg-card shadow-card ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-border/60 bg-card shadow-card ${className}`}>{children}</div>;
 }
 
 export function StatusBadge({ status }: { status: string }) {
