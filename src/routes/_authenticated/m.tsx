@@ -130,12 +130,35 @@ function MobilePortal() {
     onError: (e) => toast.error(e.message),
   });
 
-  const tabs: { key: Tab; label: string; icon: typeof Home }[] = [
-    { key: "home", label: "الرئيسية", icon: Home },
-    { key: "requests", label: "طلباتي", icon: FileText },
-    ...(isManager ? [{ key: "team" as Tab, label: "فريقي", icon: Users }] : []),
-    { key: "me", label: "ملفي", icon: User },
-  ];
+  const pay = useQuery({
+    queryKey: ["my-payslips", uid],
+    enabled: !!uid && tab === "me",
+    queryFn: async () => {
+      const { data, error } = await supabase.from("payroll_entries").select("id,net_salary,payroll_run_id,created_at").eq("user_id", uid!).order("created_at", { ascending: false }).limit(12);
+      if (error) throw error;
+      const ids = (data ?? []).map((e) => e.payroll_run_id);
+      const runs = ids.length ? (await supabase.from("payroll_runs").select("id,period_start,period_end,status").in("id", ids)).data ?? [] : [];
+      return (data ?? []).map((e) => ({ ...e, run: runs.find((r) => r.id === e.payroll_run_id) }));
+    },
+  });
+
+  const past = reportDays.filter((x) => x.date <= today);
+  const stats = {
+    absent: past.filter((x) => x.status === "absent" || (x.status === "unrecorded" && x.date < today)).length,
+    lateDays: past.filter((x) => x.status === "late").length,
+    lateMin: (d?.att ?? []).reduce((s, a) => s + (a.late_minutes ?? 0), 0),
+    permMin: reportDays.reduce((s, x) => s + x.permissionMinutes, 0),
+    permCount: reportDays.filter((x) => x.permissionMinutes > 0).length,
+  };
+  const punchDone = !!todayRow?.check_in_at && !!todayRow?.check_out_at;
+  const punchHint = gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة بالأسفل لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة بالأسفل لتسجيل الانصراف" : "تم تسجيل حضور اليوم";
+  const showCourier = !!me?.isCourier && subscription.has("courier");
+
+  const tabBtn = (key: Tab, label: string, Icon: typeof Home) => (
+    <button key={key} onClick={() => setTab(key)} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
+      <Icon className="h-5 w-5" />{label}
+    </button>
+  );
 
   return (
     <div className="mx-auto max-w-md pb-24">
