@@ -162,8 +162,8 @@ function MobilePortal() {
   const showCourier = can("/courier");
 
   const tabBtn = (key: Tab, label: string, Icon: typeof Home) => (
-    <button key={key} onClick={() => setTab(key)} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
-      <Icon className="h-5 w-5" />{label}
+    <button key={key} onClick={() => setTab(key)} className={`press flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${tab === key ? "text-primary" : "text-muted-foreground"}`}>
+      <span className={`grid h-8 w-12 place-items-center rounded-full transition-colors ${tab === key ? "bg-tint-teal" : ""}`}><Icon className="h-5 w-5" /></span>{label}
     </button>
   );
 
@@ -328,7 +328,7 @@ function MobilePortal() {
       {can("self:requests") && <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
-        className="fixed bottom-24 left-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-gold text-gold-foreground shadow-gold transition-transform hover:scale-105"
+        className="press fixed bottom-28 left-5 z-40 grid h-12 w-12 place-items-center rounded-2xl bg-gold text-gold-foreground shadow-gold"
       >
         <Plus className="h-5 w-5" />
       </button>}
@@ -444,14 +444,13 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function Stat({ icon: Icon, tone, value, label, wide }: { icon: typeof Home; tone: string; value: string; label: string; wide?: boolean }) {
+function Stat({ icon: Icon, tone, tile, value, label, hint }: { icon: typeof Home; tone: string; tile: string; value: number; label: string; hint: string }) {
   return (
-    <div className={`flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card ${wide ? "col-span-2" : ""}`}>
-      <div>
-        <div className="num font-display text-xl font-bold">{value}</div>
-        <div className="text-xs text-muted-foreground">{label}</div>
-      </div>
-      <Icon className={`h-6 w-6 ${tone}`} />
+    <div className={`lift flex flex-col items-center rounded-3xl p-3.5 text-center ${tile}`}>
+      <span className={`grid h-10 w-10 place-items-center rounded-2xl bg-card shadow-card ${tone}`}><Icon className="h-5 w-5" /></span>
+      <span className="mt-2 text-xs font-semibold">{label}</span>
+      <span className="num font-display text-2xl font-bold">{value.toLocaleString("ar-EG")}</span>
+      <span className="num text-[10px] text-muted-foreground">{hint}</span>
     </div>
   );
 }
