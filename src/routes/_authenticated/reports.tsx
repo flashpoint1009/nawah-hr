@@ -24,6 +24,7 @@ import { EMPTY_FILTERS, filterEmployees, type ReportFilters } from "@/lib/report
 import { columnTotals, defaultColumns, parseSavedConfig, REPORTS, sheetRows, visibleColumns, type ReportColumn, type ReportRow, type ReportType } from "@/lib/report-center";
 import type { Entitlement } from "@/lib/subscription-rules";
 import logo from "@/assets/nawah-logo.png";
+import { screenAllowed, reportScreen } from "@/lib/screen-access";
 
 export const Route = createFileRoute("/_authenticated/reports")({
   staticData: { sitemap: false },
@@ -41,8 +42,9 @@ function ReportsCenter() {
   const { data: me } = useMe();
   const sub = useSubscription();
   const { unlocked, ask } = usePayLock();
-  const types = (Object.keys(REPORTS) as ReportType[]).filter((t) => !NEEDS[t] || sub.has(NEEDS[t]!));
-  const [type, setType] = useState<ReportType>("employees");
+  const types = (Object.keys(REPORTS) as ReportType[]).filter((t) => !!me && screenAllowed(reportScreen(t), me, me.screens, sub.has));
+  const [chosenType, setType] = useState<ReportType>("employees");
+  const type = types.includes(chosenType) ? chosenType : types[0] ?? "employees";
   const [columns, setColumns] = useState<string[]>(() => defaultColumns("employees"));
   const { filters, setFilters } = useReportFilters();
   const [status, setStatus] = useState("");
@@ -82,12 +84,14 @@ function ReportsCenter() {
   };
 
   const loadSaved = (cfg: unknown, t: ReportType) => {
+    if (!types.includes(t)) return;
     const c = parseSavedConfig(t, cfg);
     setType(t); setColumns(c.columns);
     setFilters({ ...EMPTY_FILTERS, ...(c.filters as Partial<ReportFilters>) });
     setStatus(c.extra?.["status"] ?? "");
   };
 
+  if (!types.length) return <p className="py-10 text-center text-muted-foreground">لا توجد تقارير متاحة لحسابك.</p>;
   return (
     <>
       <style>{"@media print{@page{size:A4 landscape;margin:10mm}}"}</style>
@@ -114,7 +118,7 @@ function ReportsCenter() {
           </select>
         )}
         <ColumnPicker columns={def.columns} selected={columns} onChange={setColumns} unlocked={unlocked} />
-        <SavedReports type={type} config={{ columns, filters: { ...filters }, extra: { status } }} onLoad={loadSaved} />
+        <SavedReports type={type} allowedTypes={types} config={{ columns, filters: { ...filters }, extra: { status } }} onLoad={loadSaved} />
         <div className="ms-auto flex gap-2">
           {hiddenPay && <Button variant="outline" size="sm" onClick={ask}><Lock className="h-4 w-4" /> إظهار أعمدة الرواتب</Button>}
           <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> طباعة / PDF</Button>
@@ -217,7 +221,7 @@ function ColumnPicker({ columns, selected, onChange, unlocked }: { columns: Repo
   );
 }
 
-function SavedReports({ type, config, onLoad }: { type: ReportType; config: unknown; onLoad: (cfg: unknown, t: ReportType) => void }) {
+function SavedReports({ type, allowedTypes, config, onLoad }: { type: ReportType; allowedTypes: ReportType[]; config: unknown; onLoad: (cfg: unknown, t: ReportType) => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const saved = useQuery({
@@ -247,7 +251,7 @@ function SavedReports({ type, config, onLoad }: { type: ReportType; config: unkn
           <Button size="sm" className="h-8" disabled={!name.trim() || save.isPending}>حفظ</Button>
         </form>
         <div className="max-h-64 space-y-1 overflow-y-auto">
-          {(saved.data ?? []).map((s) => (
+          {(saved.data ?? []).filter((s) => allowedTypes.includes(s.report_type as ReportType)).map((s) => (
             <div key={s.id} className="flex items-center gap-1 rounded-md hover:bg-muted">
               <button type="button" className="flex-1 px-2 py-1.5 text-start text-sm" onClick={() => onLoad(s.config, s.report_type as ReportType)}>
                 <span className="font-medium">{s.name}</span>

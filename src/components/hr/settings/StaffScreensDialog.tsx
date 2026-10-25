@@ -20,7 +20,7 @@ export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onC
   const [inherit, setInherit] = useState(staff.screens === null);
   const save = useMutation({
     mutationFn: () => saveStaffScreens({ data: { userId: staff.id, screens: inherit ? null : selected } }),
-    onSuccess: () => { toast.success("تم حفظ الشاشات المتاحة للموظف"); qc.invalidateQueries({ queryKey: ["staff-roles"] }); qc.invalidateQueries({ queryKey: ["me"] }); onClose(); },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["staff-roles"] }); await qc.invalidateQueries({ queryKey: ["me"] }); toast.success("تم حفظ الشاشات المتاحة للموظف"); onClose(); },
     onError: (e) => toast.error(e.message),
   });
   const toggle = (key: string, checked: boolean) => {
