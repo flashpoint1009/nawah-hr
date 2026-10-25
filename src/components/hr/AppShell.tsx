@@ -106,9 +106,34 @@ export function AppShell() {
 
   return (
     <PayLockProvider>
-      <div className="flex min-h-screen flex-col">
-        <header className={`sticky top-0 z-40 border-b bg-card/90 backdrop-blur print:hidden ${isPortal ? "hidden md:block" : ""}`}>
-          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 md:px-6">
+      <div className="flex min-h-screen">
+        {!employeeOnly && <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e bg-sidebar print:hidden lg:flex" aria-label="أقسام نواة">
+          <Link to="/dashboard" className="px-6 pb-4 pt-6" aria-label="الرئيسية"><img src={logo} alt="شعار نواة" width={240} height={100} className="h-11 w-28 object-contain object-right" /></Link>
+          <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+            {visible.map((s) => (
+              <div key={s.title}>
+                <div className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground/80">{s.title}</div>
+                {s.items.map((n) => {
+                  const on = isIn(path, n.to);
+                  return (
+                    <Link key={n.to} to={n.to} className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-sidebar-foreground hover:bg-muted hover:text-foreground"}`}>
+                      {on && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-sidebar-primary" />}
+                      <n.icon className="h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110" /> <span className="truncate">{n.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+          <div className="m-3 rounded-2xl bg-ink p-4 text-primary-foreground">
+            <div className="text-sm font-semibold">{me?.profile?.full_name ?? "…"}</div>
+            <div className="truncate text-xs opacity-75">{me?.profile?.job_title}</div>
+            <button onClick={signOut} className="mt-3 flex items-center gap-2 text-xs opacity-80 hover:opacity-100"><LogOut className="h-3.5 w-3.5" /> تسجيل الخروج</button>
+          </div>
+        </aside>}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className={`sticky top-0 z-40 border-b glass print:hidden ${isPortal ? "hidden md:block" : ""}`}>
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 md:px-6">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <button type="button" aria-label="فتح القائمة" className="grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted">
