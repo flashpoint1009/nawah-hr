@@ -343,7 +343,7 @@ function MobilePortal() {
       {can("self:requests") && <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
-        className="press fixed bottom-28 left-5 z-40 grid h-12 w-12 place-items-center rounded-2xl bg-gold text-gold-foreground shadow-gold"
+        className={`press fixed bottom-28 left-5 z-40 grid h-12 w-12 place-items-center rounded-2xl bg-gold text-gold-foreground shadow-gold transition-all duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] ${dockHidden ? "translate-y-24 opacity-0" : "opacity-100"}`}
       >
         <Plus className="h-5 w-5" />
       </button>}
