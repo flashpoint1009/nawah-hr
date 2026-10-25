@@ -1,6 +1,6 @@
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -42,6 +42,20 @@ function MobilePortal() {
   const can = (key: string) => !!me && screenAllowed(key, me, me.screens, subscription.has);
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("home");
+  const [dockHidden, setDockHidden] = useState(false);
+  const lastY = useRef(0);
+  // Facebook-style dock: hides while scrolling down, flies back up on scroll up.
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY.current;
+      if (delta > 6 && y > 120) setDockHidden(true);
+      else if (delta < -6 || y <= 120) setDockHidden(false);
+      lastY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     if ((tab === "requests" && !can("self:requests")) || (tab === "team" && !can("self:team")) || (tab === "me" && !can("self:pay"))) setTab("home");
   }, [tab, me, subscription.data]);
@@ -329,7 +343,7 @@ function MobilePortal() {
       {can("self:requests") && <button
         onClick={() => setAskOpen(true)}
         aria-label="طلب جديد"
-        className="press fixed bottom-28 left-5 z-40 grid h-12 w-12 place-items-center rounded-2xl bg-gold text-gold-foreground shadow-gold"
+        className={`press fixed bottom-28 left-5 z-40 grid h-12 w-12 place-items-center rounded-2xl bg-gold text-gold-foreground shadow-gold transition-all duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] ${dockHidden ? "translate-y-24 opacity-0" : "opacity-100"}`}
       >
         <Plus className="h-5 w-5" />
       </button>}
@@ -338,7 +352,7 @@ function MobilePortal() {
 
       {/* Bottom bar with the fingerprint in the middle */}
       {!can("self:pay") && <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}><LogOut className="h-4 w-4" /> تسجيل الخروج</Button>}
-      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-[28px] border border-border/60 glass shadow-float">
+      <nav className={`fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[28px] border border-border/60 glass shadow-float transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] ${dockHidden ? "translate-y-[160%]" : ""}`}>
         <div className="flex items-end px-1">
           {tabBtn("home", "الرئيسية", Home)}
           {can("self:requests") && tabBtn("requests", "طلباتي", FileText)}
