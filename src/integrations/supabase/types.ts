@@ -1622,6 +1622,52 @@ export type Database = {
         }
         Relationships: []
       }
+      hr_screen_access: {
+        Row: {
+          screens: string[]
+          tenant_id: string
+          updated_at: string
+          updated_by: string
+          user_id: string
+        }
+        Insert: {
+          screens?: string[]
+          tenant_id: string
+          updated_at?: string
+          updated_by: string
+          user_id: string
+        }
+        Update: {
+          screens?: string[]
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_screen_access_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_screen_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_screen_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_shifts: {
         Row: {
           created_at: string
@@ -2783,6 +2829,7 @@ export type Database = {
         Args: { _employee: string; _manager: string }
         Returns: boolean
       }
+      my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
       payroll_run_tenant: { Args: { _run: string }; Returns: string }
@@ -2791,6 +2838,10 @@ export type Database = {
         Returns: boolean
       }
       relink_pending_punches: { Args: never; Returns: number }
+      save_staff_screen_access: {
+        Args: { _screens: string[]; _user_id: string }
+        Returns: boolean
+      }
       store_demo_request: {
         Args: {
           p_callback: string
