@@ -337,8 +337,8 @@ function MobilePortal() {
 
       {/* Bottom bar with the fingerprint in the middle */}
       {!can("self:pay") && <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}><LogOut className="h-4 w-4" /> تسجيل الخروج</Button>}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-end">
+      <nav className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-[28px] border border-border/60 glass shadow-float">
+        <div className="flex items-end px-1">
           {tabBtn("home", "الرئيسية", Home)}
           {can("self:requests") && tabBtn("requests", "طلباتي", FileText)}
           <div className="flex flex-1 flex-col items-center">
@@ -347,10 +347,11 @@ function MobilePortal() {
               onClick={() => punch.mutate()}
               disabled={!can("self:attendance") || gpsEnabled.data !== true || punch.isPending || punchDone}
               aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
-              className="relative -mt-7 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-gold ring-4 ring-card transition-transform active:scale-95 disabled:opacity-60 motion-reduce:transform-none"
+              className="press relative -mt-8 grid h-[70px] w-[70px] place-items-center rounded-full bg-teal-grad text-primary-foreground shadow-glow ring-4 ring-card disabled:opacity-70"
             >
-              {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-gold/40 motion-reduce:animate-none" />}
-              <Fingerprint className="h-9 w-9" strokeWidth={1.5} />
+              {!punchDone && <span aria-hidden className="ripple-ring absolute inset-0 rounded-full border-2 border-ring" />}
+              {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-ring/40 motion-reduce:animate-none" />}
+              <Fingerprint className="relative h-9 w-9" strokeWidth={1.5} />
             </button>
             <span className="pb-2 pt-1 text-[11px] font-medium text-muted-foreground">{punchDone ? "تم" : todayRow?.check_in_at ? "انصراف" : "بصمة"}</span>
           </div>
