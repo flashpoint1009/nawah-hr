@@ -74,7 +74,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "نواة" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "نواة | نظام الموارد البشرية والرواتب" },
-      { name: "description", content: "نظام موارد بشرية وحضور ورواتب متوافق مع قانون العمل المصري." },
+      { name: "description", content: "نظام موارد بشرية وحضور ورواتب متوافق مع قانون العمل المصري الجديد 14/2025." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

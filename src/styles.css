@@ -215,6 +215,9 @@
 .hero-content { position: relative; padding-top: 64px; text-align: center; }
 .landing-eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--landing-teal); font-size: 13px; font-weight: 600; background: var(--landing-paper); border: 1px solid var(--landing-line); border-radius: 999px; padding: 7px 16px; }
 .landing-eyebrow > span { width: 7px; height: 7px; border-radius: 50%; background: var(--landing-coral); }
+.hero-law-badge { display: inline-flex; align-items: center; gap: 7px; margin-inline-start: 10px; color: var(--landing-coral); font-size: 13px; font-weight: 700; background: var(--landing-paper); border: 1px solid var(--landing-coral); border-radius: 999px; padding: 6px 14px; vertical-align: middle; }
+.hero-law-badge svg { width: 16px; height: 16px; }
+@media (max-width: 640px) { .hero-law-badge { margin: 8px 0 0; font-size: 11px; padding: 5px 11px; } }
 .landing-hero h1 { font-size: 56px; font-weight: 800; line-height: 1.35; margin-top: 18px; letter-spacing: -.01em; }
 .landing-hero h1 > span { color: var(--landing-teal); }
 .landing-hero h2 { font-size: 24px; line-height: 1.6; font-weight: 500; margin-top: 14px; color: var(--landing-ink); opacity: .85; }
