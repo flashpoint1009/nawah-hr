@@ -234,7 +234,7 @@ export const listStaffRoles = createServerFn({ method: "GET" })
     if (!roles.some((r) => HR_ROLES.includes(r))) throw new Error("غير مصرح");
     const { data: profiles, error } = await context.supabase
       .from("profiles")
-      .select("id, employee_code, full_name, job_title, site_id, is_active")
+      .select("id, employee_code, full_name, job_title, site_id, is_active, manager_id")
       .order("employee_code");
     if (error) throw new Error(error.message);
     const { data: allRoles, error: rErr } = await context.supabase.from("user_roles").select("user_id, role").in("user_id", (profiles ?? []).map(p => p.id));
@@ -243,7 +243,9 @@ export const listStaffRoles = createServerFn({ method: "GET" })
     for (const r of (allRoles ?? []) as { user_id: string; role: string }[]) {
       byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.role]);
     }
-    return (profiles ?? []).map((p) => ({ ...p, roles: byUser.get(p.id) ?? [] }));
+    const { data: access, error: accessError } = await context.supabase.from("hr_screen_access").select("user_id,screens");
+    if (accessError) throw new Error(accessError.message);
+    return (profiles ?? []).map((p) => ({ ...p, roles: byUser.get(p.id) ?? [], canApprove: (profiles ?? []).some((e) => e.manager_id === p.id), screens: access?.find((a) => a.user_id === p.id)?.screens ?? null }));
   });
 
 /** HR-only: grant or revoke one role. Admin role changes require an admin actor. */

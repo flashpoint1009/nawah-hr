@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ShieldCheck, Search, MapPin } from "lucide-react";
+import { ShieldCheck, Search, MapPin, PanelsTopLeft } from "lucide-react";
 import { PageHeader, Card } from "@/components/hr/AppShell";
 import { useMe } from "@/hooks/use-me";
 import { useSites } from "@/hooks/use-hr-data";
@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CredentialImport } from "@/components/hr/CredentialImport";
 import { canImportCredentials } from "@/lib/credential-import";
+import { canManageScreens } from "@/lib/screen-access";
+import { StaffScreensDialog, type ScreenStaff } from "./StaffScreensDialog";
 
 
 export function HrPermissionsPanel() {
@@ -21,6 +23,8 @@ export function HrPermissionsPanel() {
   const qc = useQueryClient();
   const { data: sites } = useSites();
   const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<ScreenStaff | null>(null);
+  const canEditAccess = canManageScreens(me?.roles ?? []);
   const subscription = useSubscription();
   // Delivery roles appear only for companies with the delivery module.
   const roleChoices = ASSIGNABLE_ROLES.filter((r) => !DELIVERY_ROLES.includes(r) || subscription.has("courier"));
@@ -28,7 +32,7 @@ export function HrPermissionsPanel() {
   const { data: staff, isLoading } = useQuery({
     queryKey: ["staff-roles"],
     queryFn: () => listStaffRoles(),
-    enabled: !!me?.isHr,
+    enabled: canEditAccess,
   });
 
   const roleMut = useMutation({
@@ -36,6 +40,7 @@ export function HrPermissionsPanel() {
     onSuccess: () => {
       toast.success("تم تحديث الصلاحية");
       qc.invalidateQueries({ queryKey: ["staff-roles"] });
+      qc.invalidateQueries({ queryKey: ["me"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "تعذّر التحديث"),
   });
@@ -49,7 +54,7 @@ export function HrPermissionsPanel() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "تعذّر التحديث"),
   });
 
-  if (!meLoading && me && !me.isHr) {
+  if (!meLoading && me && !canEditAccess) {
     navigate({ to: "/dashboard" });
     return null;
   }
@@ -65,8 +70,8 @@ export function HrPermissionsPanel() {
   return (
     <div>
       <PageHeader
-        title="صلاحيات الموارد البشرية"
-        subtitle="منح وسحب الأدوار وربط الموظفين بالفروع — كل تغيير يُسجَّل في سجل التدقيق"
+        title="صلاحيات الموظفين"
+        subtitle="الأدوار والشاشات والتقارير المتاحة"
       />
       {canImportCredentials(me?.roles ?? []) && <div className="mb-4"><CredentialImport /></div>}
       <Card className="mb-4 p-4">
@@ -138,10 +143,14 @@ export function HrPermissionsPanel() {
                         className={has ? "rounded-lg bg-primary text-primary-foreground" : "rounded-lg"}
                       >
                         {has && <ShieldCheck className="ms-1 h-3.5 w-3.5" />}
-                        {ROLE_LABELS[role]}
+                      {role === "manager" ? "مشرف / مدير مباشر" : role === "hr_clerk" ? "أخصائي موارد بشرية" : ROLE_LABELS[role]}
                       </Button>
                     );
                   })}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
+                  <Button size="sm" variant="outline" disabled={locked || isSelf} onClick={() => setEditing({ ...p, full_name: p.full_name ?? "موظف" })}><PanelsTopLeft className="h-4 w-4" /> الشاشات والتقارير</Button>
+                  <span className="text-xs text-muted-foreground">{p.screens === null ? "الافتراضي حسب الدور" : `${p.screens.length} اختيار محفوظ`}{isSelf ? " · تعديل حسابك بواسطة مدير آخر" : ""}</span>
                 </div>
                 {locked && <p className="mt-2 text-[11px] text-muted-foreground">صلاحيات مدير النظام يديرها مدير نظام آخر فقط.</p>}
               </Card>
@@ -150,6 +159,7 @@ export function HrPermissionsPanel() {
           {filtered.length === 0 && <p className="text-sm text-muted-foreground">لا نتائج مطابقة.</p>}
         </div>
       )}
+      {editing && <StaffScreensDialog key={editing.id} staff={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
