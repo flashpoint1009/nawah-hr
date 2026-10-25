@@ -29,11 +29,6 @@ const included: [typeof Users, string, string][] = [
   [Smartphone, "تطبيق «خدماتي»", "حضور ورواتب وطلبات لكل موظف من هاتفه."],
 ];
 
-const examples = [
-  { count: 50, month: "1,500", year: "18,000" },
-  { count: 100, month: "3,000", year: "36,000" },
-  { count: 250, month: "7,500", year: "90,000" },
-];
 
 const faqs = [
   ["هل في باقات أو مميزات مدفوعة إضافية؟", "لأ. سعر واحد لكل شركة: جنيه واحد لكل موظف في اليوم، يعني 30 جنيهًا للموظف في الشهر — بدون باقات فرعية ولا رسوم مخفية."],
@@ -75,11 +70,6 @@ function Pricing() {
         </div>
       </div></section>
 
-      <section className="pricing-examples"><div className="landing-container">
-        <h2>أمثلة بسرعة الحساب</h2>
-        <p>عدد موظفيك × 30 جنيهًا = فاتورتك شهريًا. مفيش أي حاجة تانية.</p>
-        <div className="pricing-examples-grid">{examples.map(e => <div key={e.count} className="pricing-example"><span className="pricing-example-count"><Users />{e.count} موظف</span><strong>{e.month} <i>ج/شهر</i></strong><span>{e.year} ج/سنة</span></div>)}</div>
-      </div></section>
 
       <section className="pricing-faq landing-container"><div className="section-heading"><span className="section-kicker">أسئلة حقيقية بجواب مباشر</span><h2>سؤال في بالك؟<br /><span>غالبًا الإجابة هنا.</span></h2></div>
         <div className="faq-list">{faqs.map(([q, a], i) => <details key={q} open={i === 0}><summary><ChevronDown size={18} /><span className="problem-text">{q}</span></summary><div className="solution"><p>{a}</p></div></details>)}</div>
