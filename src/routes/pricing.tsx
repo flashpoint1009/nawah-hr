@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, ChevronDown, Fingerprint, ShieldCheck, Smartphone, Users, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Fingerprint, Menu, ShieldCheck, Smartphone, Users, Wallet, X } from "lucide-react";
 import logo from "@/assets/nawah-logo.png";
 import { Button } from "@/components/ui/button";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
@@ -49,7 +49,7 @@ function Pricing() {
     openFromLink(); window.addEventListener("hashchange", openFromLink); return () => window.removeEventListener("hashchange", openFromLink);
   }, []);
   return <div className="nawah-landing">
-    <header className="landing-header"><div className="landing-container landing-header-inner"><Link to="/" aria-label="نواة — الرئيسية" className="landing-logo"><img src={logo} alt="نواة" width={240} height={100} /></Link><nav className="landing-desktop-nav" aria-label="التنقل الرئيسي"><Link to="/">الرئيسية</Link></nav><div className="landing-header-actions"><Button asChild variant="ghost" className="landing-login"><Link to="/auth">تسجيل الدخول<ArrowLeft /></Link></Button><Button onClick={() => setDemoOpen(true)} className="landing-cta header-demo">اطلب ديمو الآن<ArrowLeft /></Button><Button variant="ghost" size="icon" className="landing-menu-button" aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <ArrowLeft /> : <ArrowLeft />}</Button></div></div>{menuOpen && <nav className="landing-mobile-nav" aria-label="قائمة الهاتف"><Link to="/" onClick={() => setMenuOpen(false)}>الرئيسية</Link><Link to="/auth">تسجيل الدخول</Link></nav>}</header>
+    <header className="landing-header"><div className="landing-container landing-header-inner"><Link to="/" aria-label="نواة — الرئيسية" className="landing-logo"><img src={logo} alt="نواة" width={240} height={100} /></Link><nav className="landing-desktop-nav" aria-label="التنقل الرئيسي"><Link to="/">الرئيسية</Link></nav><div className="landing-header-actions"><Button asChild variant="ghost" className="landing-login"><Link to="/auth">تسجيل الدخول<ArrowLeft /></Link></Button><Button onClick={() => setDemoOpen(true)} className="landing-cta header-demo">اطلب ديمو الآن<ArrowLeft /></Button><Button variant="ghost" size="icon" className="landing-menu-button" aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button></div></div>{menuOpen && <nav className="landing-mobile-nav" aria-label="قائمة الهاتف"><Link to="/" onClick={() => setMenuOpen(false)}>الرئيسية</Link><Link to="/auth">تسجيل الدخول</Link></nav>}</header>
     <main>
       <section className="pricing-hero"><div className="landing-container">
         <span className="section-kicker">سعر واحد. بلا مفاجآت.</span>
