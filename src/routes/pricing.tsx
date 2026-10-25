@@ -10,9 +10,9 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "الأسعار — نواة | جنيه واحد للموظف في اليوم" },
-      { name: "description", content: "باقة نواة بجنيه واحد للموظف في اليوم (30 جنيهًا للموظف في الشهر): الرواتب والتأمينات، الحضور والبصمة، الطلبات، والتقارير — بكل المميزات." },
+      { name: "description", content: "باقة نواة بجنيه واحد للموظف في اليوم (30 جنيهًا للموظف في الشهر): ابدأ من غير باقات فرعية ولا رسوم مخفية — الرواتب والتأمينات، الحضور والبصمة، الطلبات، والتقارير." },
       { property: "og:title", content: "الأسعار — نواة | جنيه واحد للموظف في اليوم" },
-      { property: "og:description", content: "30 جنيهًا للموظف في الشهر، بكل مميزات نواة بدون باقات فرعية. اطلب عرضًا تجريبيًا." },
+      { property: "og:description", content: "30 جنيهًا للموظف في الشهر بس. ابدأ من غير رسوم مخفية. اطلب عرضًا تجريبيًا." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -36,7 +36,7 @@ const examples = [
 ];
 
 const faqs = [
-  ["هل في باقات أو مميزات مدفوعة إضافية؟", "لأ. سعر واحد لكل شركة: جنيه واحد لكل موظف في اليوم، وكل مميزات نواة متاحة لك بالكامل — الرواتب، الحضور، الطلبات، التوصيل، والتقارير."],
+  ["هل في باقات أو مميزات مدفوعة إضافية؟", "لأ. سعر واحد لكل شركة: جنيه واحد لكل موظف في اليوم، يعني 30 جنيهًا للموظف في الشهر — بدون باقات فرعية ولا رسوم مخفية."],
   ["إزاي بيتحسب عدد الموظفين؟", "كل موظف مسجّل في الشركة بيدخل في الحساب، حتى لو مالوش حساب دخول على النظام."],
   ["لو الموظف مش شغال شهر كامل؟", "السعر بيتحسب على الموظفين المسجّلين في كل يوم. لو موظف اتعيّن أو انتهت خدمته، الحساب بيتغير مع التغيير."],
 ];
@@ -54,15 +54,15 @@ function Pricing() {
       <section className="pricing-hero"><div className="landing-container">
         <span className="section-kicker">سعر واحد. بلا مفاجآت.</span>
         <h1>جنيه واحد للموظف<br /><span>في اليوم.</span></h1>
-        <p>يعني 30 جنيهًا للموظف في الشهر — وكل مميزات نواة متاحة لك بالكامل، بدون باقات فرعية ولا رسوم مخفية.</p>
+        <p>يعني 30 جنيهًا للموظف في الشهر بس. ابدأ من غير باقات فرعية ولا رسوم مخفية — والسعر يتحرك مع عدد موظفيك.</p>
       </div></section>
 
       <section className="landing-section landing-container"><div className="pricing-grid">
         <div className="pricing-card">
-          <span className="pricing-badge">باقة نواة الكاملة</span>
+          <span className="pricing-badge">سعر واحد لكل الشركة</span>
           <div className="pricing-amount"><strong>1</strong><span>جنيه / موظف / يوم</span></div>
           <div className="pricing-monthly">= 30 جنيهًا للموظف في الشهر</div>
-          <Button className="landing-cta pricing-cta" size="lg" onClick={() => setDemoOpen(true)}>اطلب عرضًا تجريبيًا<ArrowLeft /></Button>
+          <Button className="landing-cta pricing-cta" size="lg" onClick={() => setDemoOpen(true)}>ابدأ بـ 30 جنيه<ArrowLeft /></Button>
           <ul className="pricing-notes">
             <li><CheckCircle2 />كل الموظفين المسجّلين في شركتك يدخلون في الحساب.</li>
             <li><CheckCircle2 />بدون حد أدنى لعدد الموظفين.</li>
