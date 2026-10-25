@@ -95,22 +95,14 @@ function Dashboard() {
         </div>
       </header>
 
-      <section aria-label="ملخص العمليات" className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card className="operations-total relative overflow-hidden rounded-lg p-5">
-          <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-medium">إجمالي الموظفين</h2><Users className="h-5 w-5 opacity-70" /></div>
-          <div className="mt-5 font-display text-4xl font-semibold num">{emps ? number(board.total) : "—"}</div>
-          <div className="mt-4 flex items-center gap-2 text-xs opacity-75"><span className="h-1.5 w-1.5 rounded-full bg-success" />موظفون نشطون</div>
+      <section aria-label="ملخص العمليات" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="الموظفون" icon={Users} tile="bg-tint-teal text-primary" spark="stroke-primary" value={emps ? number(board.total) : "—"} hint="موظفون نشطون" />
+        <Kpi label="الحاضرون اليوم" icon={CheckCheck} tile="bg-tint-teal text-success" spark="stroke-success" value={kpis.data && emps ? number(board.onTime + board.late) : "—"} hint={`${number(board.late)} متأخر`} delay={60} />
+        <Card className="lift rise-in min-w-0 p-5 [animation-delay:120ms]">
+          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-sm font-medium text-muted-foreground">ميزانية الرواتب</h2><div className="operations-budget mt-3 min-h-9 font-display text-2xl font-bold text-foreground"><SecretPayField value={budget} /></div></div><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tint-ink text-foreground"><Wallet className="h-5 w-5" /></span></div>
+          <div className="mt-3 flex items-center justify-between gap-2"><span className="flex items-center gap-1 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />الأساسي + غير الخاضع</span><PayLockToggle /></div>
         </Card>
-        <Card className="min-w-0 rounded-lg p-5">
-          <div className="flex items-center justify-between gap-3"><h2 className="flex min-w-0 items-center gap-2 text-sm font-medium"><Wallet className="h-4 w-4 shrink-0 text-primary" />ميزانية الرواتب الشهرية</h2><ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" /></div>
-          <div className="operations-budget mt-5 min-h-10 font-display text-2xl font-semibold text-foreground"><SecretPayField value={budget} /></div>
-          <div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">الأساسي + غير الخاضع</span><PayLockToggle /></div>
-        </Card>
-        <Card className="rounded-lg border-gold/20 bg-gold-soft p-5">
-          <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-medium">طلبات معلّقة</h2><Inbox className="h-5 w-5 text-accent-foreground" /></div>
-          <div className="mt-5 font-display text-4xl font-semibold num text-accent-foreground">{kpis.data ? number(kpis.data.pending) : "—"}</div>
-          <Button asChild variant="link" className="mt-2 h-auto justify-start px-0 text-xs text-accent-foreground"><Link to="/inbox">صندوق الطلبات<ArrowLeft /></Link></Button>
-        </Card>
+        <Link to="/inbox" className="block"><Kpi label="طلبات معلّقة" icon={Inbox} tile="bg-tint-coral text-gold" spark="stroke-gold" value={kpis.data ? number(kpis.data.pending) : "—"} hint="افتح صندوق الطلبات" delay={180} /></Link>
       </section>
 
       <div className="grid gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
@@ -143,5 +135,21 @@ function Dashboard() {
         </section>
       </div>
     </div>
+  );
+}
+
+function Kpi({ label, icon: Icon, tile, spark, value, hint, delay = 0 }: { label: string; icon: typeof Users; tile: string; spark: string; value: string; hint: string; delay?: number }) {
+  return (
+    <Card className="lift rise-in relative h-full min-w-0 overflow-hidden p-5">
+      <div style={{ animationDelay: `${delay}ms` }} className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><h2 className="text-sm font-medium text-muted-foreground">{label}</h2><div className="num mt-3 font-display text-4xl font-bold">{value}</div></div>
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tile}`}><Icon className="h-5 w-5" /></span>
+      </div>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{hint}</span>
+        {/* decorative trend line only — not data */}
+        <svg viewBox="0 0 100 30" className="h-8 w-24" aria-hidden><path d="M0 24 C12 24 16 14 28 16 S44 26 56 18 S72 4 82 12 S94 20 100 14" fill="none" strokeWidth="2.5" strokeLinecap="round" className={spark} /></svg>
+      </div>
+    </Card>
   );
 }
