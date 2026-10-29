@@ -18,13 +18,13 @@ async function rolesOf(supabase: { from: (t: "user_roles") => any }, userId: str
 }
 const HR_ROLES = ["admin", "developer", "company_admin", "hr", "hr_manager", "hr_clerk"];
 
-async function staffScope(client: { from: (table: "profiles") => any }, actorId: string, targetId: string) {
-  const [actor, target] = await Promise.all([
-    client.from("profiles").select("tenant_id").eq("id",actorId).single(),
+async function staffScope(client: { from: (table: "profiles") => any; rpc: (name: "current_tenant_id") => any }, actorId: string, targetId: string) {
+  const [scope, target] = await Promise.all([
+    client.rpc("current_tenant_id"),
     client.from("profiles").select("tenant_id").eq("id",targetId).single(),
   ]);
-  if (actor.error || target.error || !actor.data || !target.data || !sameCompany(actor.data.tenant_id,target.data.tenant_id)) throw new Error("الموظف خارج نطاق شركتك");
-  return actor.data.tenant_id as string;
+  if (scope.error || target.error || !scope.data || !target.data || !sameCompany(scope.data,target.data.tenant_id)) throw new Error("الموظف خارج نطاق شركتك");
+  return scope.data as string;
 }
 
 /** Salary-view PIN is checked on the server, never shipped to the browser. */
