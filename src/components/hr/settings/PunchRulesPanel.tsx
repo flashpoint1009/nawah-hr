@@ -95,7 +95,7 @@ export function PunchRulesPanel() {
 }
 
 function RuleDialog({ emp, tenantId, rule, sites, onClose, onSaved }: {
-  emp: Emp; tenantId: string; rule?: Rule; sites: { id: string; name: string }[]; onClose: () => void; onSaved: () => void;
+  emp: Emp; tenantId: string; rule: Rule | undefined; sites: { id: string; name: string }[]; onClose: () => void; onSaved: () => void;
 }) {
   const [mode, setMode] = useState<PunchMode>(rule?.mode ?? "company");
   const [siteId, setSiteId] = useState(rule?.site_id ?? "");
