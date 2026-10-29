@@ -26,10 +26,10 @@ describe("notification routing rules", () => {
     const merged = mergeNotificationRules([
       { kind: "request_new", enabled: false, extra_recipient_id: "u-1" },
     ]);
-    const byKind = Object.fromEntries(merged.map((r) => [r.kind, r]));
-    expect(byKind["request_new"].enabled).toBe(false);
-    expect(byKind["request_new"].extraRecipientId).toBe("u-1");
-    expect(byKind["attendance_late"].enabled).toBe(true);
+    const byKind = new Map(merged.map((r) => [r.kind, r]));
+    expect(byKind.get("request_new")?.enabled).toBe(false);
+    expect(byKind.get("request_new")?.extraRecipientId).toBe("u-1");
+    expect(byKind.get("attendance_late")?.enabled).toBe(true);
   });
 
   it("a disabled kind notifies nobody", () => {
