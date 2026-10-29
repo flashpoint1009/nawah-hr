@@ -9,6 +9,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { ShiftsPanel } from "@/components/hr/settings/ShiftsPanel";
 import { SitesPanel } from "@/components/hr/settings/SitesPanel";
+import { PunchRulesPanel } from "@/components/hr/settings/PunchRulesPanel";
 import { HolidaysPanel } from "@/components/hr/settings/HolidaysPanel";
 import { StatutoryPanel } from "@/components/hr/settings/StatutoryPanel";
 import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
@@ -105,7 +106,7 @@ function SettingsPage() {
         )}
 
         <TabsContent value="attendance"><AttendanceTab {...props} policy={policy} dirty={dirty} /></TabsContent>
-        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel /></TabsContent>
+        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel /><PunchRulesPanel /></TabsContent>
         <TabsContent value="penalties"><PenaltiesTab {...props} /></TabsContent>
         <TabsContent value="leave" className="space-y-8"><LeaveTab {...props} /><HolidaysPanel /></TabsContent>
         {hasPayroll && (

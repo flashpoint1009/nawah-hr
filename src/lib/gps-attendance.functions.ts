@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { accuracyAcceptable, decidePunch, siteContaining, type GeoSite } from "./gps-attendance";
+import { accuracyAcceptable, checkPunchLocation, decidePunch, type GeoSite, type PunchRule } from "./gps-attendance";
 
 const punchSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -30,8 +30,12 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
       .eq("tenant_id", profile.tenant_id).eq("is_active", true);
     if (sitesError) throw new Error("تعذّر قراءة مواقع الشركة");
 
-    const site = siteContaining(data.lat, data.lng, (sites ?? []) as GeoSite[]);
-    if (!site) throw new Error("أنت خارج نطاق أي موقع معتمد للشركة");
+    const { data: rule } = await supabaseAdmin
+      .from("hr_punch_rules").select("mode, site_id, zone_lat, zone_lng, zone_radius_m")
+      .eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).maybeSingle();
+    const check = checkPunchLocation(rule as PunchRule, data.lat, data.lng, (sites ?? []) as GeoSite[]);
+    if (!check.ok) throw new Error(check.error);
+    const site = { name: check.place };
 
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
     const { data: existing } = await supabaseAdmin

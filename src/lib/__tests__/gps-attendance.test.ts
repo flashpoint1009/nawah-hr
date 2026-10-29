@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accuracyAcceptable, decidePunch, haversineMeters, siteContaining, type GeoSite } from "../gps-attendance";
+import { accuracyAcceptable, checkPunchLocation, decidePunch, haversineMeters, siteContaining, type GeoSite } from "../gps-attendance";
 
 const site = (over: Partial<GeoSite> = {}): GeoSite => ({
   id: "s1", name: "المقر الرئيسي", latitude: 30.0444, longitude: 31.2357, radius_meters: 200, is_active: true, ...over,
@@ -47,5 +47,27 @@ describe("accuracyAcceptable", () => {
     expect(accuracyAcceptable(null)).toBe(true);
     expect(accuracyAcceptable(50)).toBe(true);
     expect(accuracyAcceptable(101)).toBe(false);
+  });
+});
+
+describe("checkPunchLocation (per-employee rule)", () => {
+  const a = site({ id: "a", name: "أ" });
+  const b = site({ id: "b", name: "ب", latitude: 31.2, longitude: 29.9 });
+  it("no rule = any company site", () => {
+    expect(checkPunchLocation(null, 30.0444, 31.2357, [a, b])).toEqual({ ok: true, place: "أ" });
+    expect(checkPunchLocation(null, 25, 32, [a, b]).ok).toBe(false);
+  });
+  it("site mode accepts only the chosen site", () => {
+    expect(checkPunchLocation({ mode: "site", site_id: "b" }, 30.0444, 31.2357, [a, b]).ok).toBe(false);
+    expect(checkPunchLocation({ mode: "site", site_id: "b" }, 31.2, 29.9, [a, b])).toEqual({ ok: true, place: "ب" });
+  });
+  it("zone mode checks the custom radius", () => {
+    const rule = { mode: "zone" as const, zone_lat: 30, zone_lng: 31, zone_radius_m: 1000 };
+    expect(checkPunchLocation(rule, 30.005, 31, []).ok).toBe(true);
+    expect(checkPunchLocation(rule, 30.02, 31, []).ok).toBe(false);
+  });
+  it("anywhere always passes, exempt always refuses", () => {
+    expect(checkPunchLocation({ mode: "anywhere" }, 0, 0, []).ok).toBe(true);
+    expect(checkPunchLocation({ mode: "exempt" }, 30.0444, 31.2357, [a]).ok).toBe(false);
   });
 });
