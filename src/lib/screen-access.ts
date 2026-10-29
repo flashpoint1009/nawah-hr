@@ -38,8 +38,8 @@ export const SCREEN_CHOICES: ScreenChoice[] = [
   { key: "/companies", label: "الشركات وطلبات الديمو", group: "إدارة النظام", boundary: "admin" },
 ];
 
-export function canManageScreens(roles: readonly string[], isMaster = false): boolean {
-  return isMaster && roles.includes("admin");
+export function canManageScreens(roles: readonly string[]): boolean {
+  return roles.some((r) => ["admin", "company_admin", "hr_manager"].includes(r));
 }
 
 export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
@@ -50,8 +50,8 @@ export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
     case "approvals": return ctx.canApprove;
     case "dispatch": return ctx.roles.some((r) => ["admin", "company_admin", "delivery_manager"].includes(r));
     case "courier": return ctx.roles.includes("courier");
-    case "admin": return canManageScreens(ctx.roles, ctx.isMaster);
-    case "access": return canManageScreens(ctx.roles, ctx.isMaster);
+    case "admin": return ctx.roles.includes("admin");
+    case "access": return canManageScreens(ctx.roles);
   }
 }
 
