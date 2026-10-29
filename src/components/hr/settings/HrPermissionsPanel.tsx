@@ -68,6 +68,7 @@ export function HrPermissionsPanel() {
   });
 
   const siteName = (id: string | null) => sites?.find((s) => s.id === id)?.name ?? "كل الفروع";
+  const previewStaff = staff?.find((p) => p.id === previewId);
 
   return (
     <div>
@@ -163,7 +164,7 @@ export function HrPermissionsPanel() {
         </div>
       )}
       {editing && <StaffScreensDialog key={editing.id} staff={editing} onClose={() => setEditing(null)} />}
-      {previewId && staff?.find((p) => p.id === previewId) && <EmployeePreviewDialog staff={staff.find((p) => p.id === previewId) as ScreenStaff} onClose={() => setPreviewId(null)} />}
+      {previewStaff && <EmployeePreviewDialog staff={previewStaff} onClose={() => setPreviewId(null)} />}
     </div>
   );
 }
