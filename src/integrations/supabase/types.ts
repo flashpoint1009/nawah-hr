@@ -3002,6 +3002,7 @@ export type Database = {
         }
       }
       employee_work_policy_id: { Args: { _user: string }; Returns: string }
+      governance_master_required: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -21,6 +21,32 @@ async function authorize(client: { from: (table: "user_roles") => any }, id: str
   const { data, error } = await client.from("user_roles").select("role").eq("user_id", id);
   if (error || !canProvisionCompany((data ?? []).map((r: {role: string}) => r.role))) throw new Error("متاح لمدير النظام فقط");
 }
+export const provisionMasterAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { password: string }) => z.object({ password: z.string().min(6).max(128) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await authorize(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing, error: readError } = await supabaseAdmin.from("hr_master_account").select("user_id").maybeSingle();
+    if (readError || existing) throw new Error("حساب master موجود بالفعل أو تعذر التحقق");
+    const { data: actor } = await context.supabase.from("profiles").select("tenant_id").eq("id", context.userId).single();
+    if (!actor) throw new Error("الشركة غير محددة");
+    const id = crypto.randomUUID();
+    const email = "master@nawah.storhup.com";
+    const permit = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: id, tenant_id: actor.tenant_id, provisioned_by: context.userId });
+    if (permit.error) throw new Error("تعذر تجهيز الحساب");
+    const created = await supabaseAdmin.auth.admin.createUser({ id, email, password: data.password, email_confirm: true, user_metadata: { full_name: "master" } });
+    if (created.error || !created.data.user) {
+      await supabaseAdmin.from("account_provisioning").delete().eq("user_id", id);
+      throw new Error(`تعذر إنشاء master (${created.error?.code ?? "unknown"})`);
+    }
+    const role = await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "admin" });
+    const profile = await supabaseAdmin.from("profiles").update({ full_name: "master", job_title: "مدير المنظومة", employee_code: "MASTER" }).eq("id", id);
+    const bound = role.error || profile.error ? { error: true } : await supabaseAdmin.from("hr_master_account").insert({ singleton: true, user_id: id });
+    if (bound.error) { await supabaseAdmin.auth.admin.deleteUser(id); throw new Error("تعذر تفعيل master؛ لم تُنقل الصلاحيات"); }
+    await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: actor.tenant_id, actor_id: context.userId, table_name: "hr_master_account", row_id: id, action: "provision_master", new_data: { user_id: id } });
+    return { user_id: id, email };
+  });
 export const listCompaniesAndDemos = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth]).handler(async ({ context }) => {
     await authorize(context.supabase, context.userId);

@@ -2,7 +2,7 @@ import { HR_ACCESS_ROLES } from "./role-rules";
 import { REPORTS, type ReportType } from "./report-center";
 import { routeFeature, type Entitlement } from "./subscription-rules";
 
-export type AccessContext = { roles: readonly string[]; canApprove: boolean };
+export type AccessContext = { roles: readonly string[]; canApprove: boolean; isMaster?: boolean };
 export type ScreenChoice = { key: string; label: string; group: string; boundary: "all" | "hr" | "approvals" | "dispatch" | "courier" | "admin" | "access"; feature?: Entitlement | undefined; parent?: string };
 const hr = (key: string, label: string, group: string): ScreenChoice => ({ key, label, group, boundary: "hr" });
 export const SCREEN_CHOICES: ScreenChoice[] = [

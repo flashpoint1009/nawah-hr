@@ -3,7 +3,7 @@ import { canManageScreens, screenAllowed, screenForPath, SCREEN_CHOICES } from "
 const employee = { roles: ["employee"], canApprove: false };
 const hr = { roles: ["hr_clerk"], canApprove: true };
 describe("employee screen choices stay inside role boundaries", () => {
-  it("only company and HR managers or system admins manage screen choices", () => {
+  it("keeps existing governance until master account cutover", () => {
     for (const role of ["company_admin", "hr_manager", "admin"]) expect(canManageScreens([role])).toBe(true);
     for (const role of ["hr_clerk", "manager", "employee", "courier"]) expect(canManageScreens([role])).toBe(false);
   });
