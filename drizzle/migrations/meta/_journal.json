@@ -302,6 +302,13 @@
       "when": 1793309345317,
       "tag": "0042_per_employee_punch_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793310980981,
+      "tag": "0043_notification_routing_rules",
+      "breakpoints": true
     }
   ]
 }
