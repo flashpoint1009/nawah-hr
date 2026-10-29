@@ -16,7 +16,7 @@ describe("safe preview controls", () => {
   });
   it("offers only selected services in navigation even when forbidden HR screen is selected", () => {
     render(<EmployeePreviewDialog staff={{ id: "employee-x", full_name: "موظف تجربة", roles: ["employee"], canApprove: false, screens: ["self:requests", "/employees"] }} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "الشاشات والتقارير", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^الشاشات والتقارير$/ }));
     expect(screen.getByRole("button", { name: "طلباتي وتقديم طلب جديد" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "دليل الموظفين وملفاتهم" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "معاينة البصمة" })).not.toBeInTheDocument();
