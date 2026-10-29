@@ -24,6 +24,9 @@ import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { requestFeature } from "@/lib/subscription-rules";
 import { monthRange } from "@/lib/date-range";
 import { screenAllowed } from "@/lib/screen-access";
+import { useServerFn } from "@tanstack/react-start";
+import { registerPunchDevice } from "@/lib/device-registration.functions";
+import { punchDeviceId } from "@/lib/punch-device";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -41,6 +44,8 @@ function MobilePortal() {
   const { data: me } = useMe();
   const can = (key: string) => !!me && screenAllowed(key, me, me.screens, subscription.has);
   const navigate = useNavigate();
+  const registerDevice = useServerFn(registerPunchDevice);
+  const recordPunch = useServerFn(recordGpsPunch);
   const [tab, setTab] = useState<Tab>("home");
   const [dockHidden, setDockHidden] = useState(false);
   const lastY = useRef(0);
@@ -108,9 +113,11 @@ function MobilePortal() {
   const punch = useMutation({
     mutationFn: async () => {
       if (!can("self:attendance")) throw new Error("تسجيل الحضور غير متاح لحسابك");
+      const deviceId = punchDeviceId();
+      await registerDevice({ data: { fingerprint: deviceId, model: navigator.userAgent.slice(0, 180) } });
       const pos = await new Promise<GeolocationPosition>((ok, fail) =>
         navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
-      return recordGpsPunch({ data: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } });
+      return recordPunch({ data: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy, device_id: deviceId } });
     },
     onSuccess: (r) => {
       toast.success(r.kind === "check_in" ? `تم تسجيل الحضور — ${r.site}` : `تم تسجيل الانصراف — ${r.site}`);
