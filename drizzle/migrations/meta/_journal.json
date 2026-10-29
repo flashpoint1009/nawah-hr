@@ -330,6 +330,13 @@
       "when": 1793313407417,
       "tag": "0046_master_command_center",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1793313638055,
+      "tag": "0047_master_device_policy_guard",
+      "breakpoints": true
     }
   ]
 }
