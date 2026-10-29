@@ -38,7 +38,7 @@ export const provisionMasterAccount = createServerFn({ method: "POST" })
     const created = await supabaseAdmin.auth.admin.createUser({ id, email, password: data.password, email_confirm: true, user_metadata: { full_name: "master" } });
     if (created.error || !created.data.user) {
       await supabaseAdmin.from("account_provisioning").delete().eq("user_id", id);
-      throw new Error("تعذر إنشاء master؛ تحقق من عدم وجود البريد سابقًا");
+      throw new Error(`تعذر إنشاء master (${created.error?.code ?? "unknown"})`);
     }
     const role = await supabaseAdmin.from("user_roles").insert({ user_id: id, role: "admin" });
     const profile = await supabaseAdmin.from("profiles").update({ full_name: "master", job_title: "مدير المنظومة", employee_code: "MASTER" }).eq("id", id);
