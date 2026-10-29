@@ -14,8 +14,8 @@ export const masterGovernanceAction = createServerFn({ method: "POST" }).middlew
   .inputValidator((input: unknown) => governanceActionSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: id, error } = await context.supabase.rpc("master_governance_action", {
-      _action: data.action, _id: data.id ?? null, _user: data.user_id ?? null, _kind: data.kind ?? null,
-      _approved: data.approved ?? null, _enabled: data.enabled ?? null, _reason: data.reason,
+      _action: data.action, _id: data.id ?? "00000000-0000-0000-0000-000000000000", _user: data.user_id ?? "00000000-0000-0000-0000-000000000000", _kind: data.kind ?? "",
+      _approved: data.approved ?? false, _enabled: data.enabled ?? false, _reason: data.reason,
     });
     if (error) throw new Error(error.message);
     return { id };

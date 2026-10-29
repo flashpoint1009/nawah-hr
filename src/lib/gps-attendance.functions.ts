@@ -45,7 +45,7 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
       .eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).maybeSingle();
     const check = checkPunchLocation(rule as PunchRule, data.lat, data.lng, (sites ?? []) as GeoSite[]);
     if (!check.ok && !locationOverride) throw new Error(check.error);
-    const site = { name: locationOverride ? "تصريح موقع يومي من master" : check.place };
+    const site = { name: locationOverride ? "تصريح موقع يومي من master" : check.ok ? check.place : "الموقع" };
 
     const { data: existing } = await supabaseAdmin
       .from("hr_attendance").select("id, check_in_at, check_out_at")
