@@ -902,6 +902,78 @@ export type Database = {
           },
         ]
       }
+      hr_emergency_overrides: {
+        Row: {
+          created_at: string
+          day: string
+          granted_by: string
+          id: string
+          kind: string
+          reason: string
+          revoked_at: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day?: string
+          granted_by: string
+          id?: string
+          kind: string
+          reason: string
+          revoked_at?: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          granted_by?: string
+          id?: string
+          kind?: string
+          reason?: string
+          revoked_at?: string | null
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_emergency_overrides_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_emergency_overrides_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_emergency_overrides_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_emergency_overrides_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_emergency_overrides_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_employee_documents: {
         Row: {
           created_at: string
@@ -2292,6 +2364,7 @@ export type Database = {
           late_tiers: Json
           salary_day_divisor: number
           tenant_id: string
+          trusted_device_required: boolean
           unrecorded_day_unpaid: boolean
           updated_at: string
           updated_by: string | null
@@ -2321,6 +2394,7 @@ export type Database = {
           late_tiers?: Json
           salary_day_divisor?: number
           tenant_id: string
+          trusted_device_required?: boolean
           unrecorded_day_unpaid?: boolean
           updated_at?: string
           updated_by?: string | null
@@ -2350,6 +2424,7 @@ export type Database = {
           late_tiers?: Json
           salary_day_divisor?: number
           tenant_id?: string
+          trusted_device_required?: boolean
           unrecorded_day_unpaid?: boolean
           updated_at?: string
           updated_by?: string | null
@@ -2988,6 +3063,7 @@ export type Database = {
           late_tiers: Json
           salary_day_divisor: number
           tenant_id: string
+          trusted_device_required: boolean
           unrecorded_day_unpaid: boolean
           updated_at: string
           updated_by: string | null
@@ -3050,6 +3126,19 @@ export type Database = {
         Returns: boolean
       }
       is_master: { Args: { _user: string }; Returns: boolean }
+      master_governance_action: {
+        Args: {
+          _action: string
+          _approved: boolean
+          _enabled: boolean
+          _id: string
+          _kind: string
+          _reason: string
+          _user: string
+        }
+        Returns: string
+      }
+      master_switch_company: { Args: { _tenant: string }; Returns: undefined }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
