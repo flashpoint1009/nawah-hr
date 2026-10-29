@@ -17,6 +17,7 @@ import { NotificationBell } from "./NotificationBell";
 import { useSubscription } from "@/hooks/use-subscription";
 import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 import { screenAllowed, screenForPath } from "@/lib/screen-access";
+import { MasterCompanySelector } from "./settings/MasterCompanySelector";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
@@ -178,6 +179,7 @@ export function AppShell() {
               <img src={logo} alt="شعار نواة" width={240} height={100} className="h-9 w-20 object-contain" />
             </Link>
 
+            <MasterCompanySelector />
             <div className="ms-auto flex items-center gap-2">
               {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
               <DropdownMenu dir="rtl" modal={false}>
