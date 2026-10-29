@@ -2794,6 +2794,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      hr_finalize_payroll: {
+        Args: { _due_month: string; _run: string }
+        Returns: number
+      }
       hr_recompute_lateness: {
         Args: { _from: string; _to: string }
         Returns: number
