@@ -20,7 +20,7 @@ type Emp = { id: string; full_name: string; job_title: string };
 /** HR chooses, per notification kind, whether it fires and who else receives it. */
 export function NotificationRulesPanel() {
   const { data: me } = useMe();
-  const tenantId = me?.profile?.tenant_id;
+  const tenantId = me?.tenantId;
   const qc = useQueryClient();
   const [savingKind, setSavingKind] = useState<string | null>(null);
 

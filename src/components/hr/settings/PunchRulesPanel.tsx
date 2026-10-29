@@ -17,7 +17,7 @@ type Emp = { id: string; full_name: string; employee_code: string; job_title: st
 /** HR chooses, per employee, where the phone fingerprint is accepted from (or exempts them). */
 export function PunchRulesPanel() {
   const { data: me } = useMe();
-  const tenantId = me?.profile?.tenant_id;
+  const tenantId = me?.tenantId;
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Emp | null>(null);

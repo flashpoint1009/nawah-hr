@@ -55,7 +55,7 @@ function CompaniesPage() {
   const modulesMutation = useMutation({ mutationFn: (input: {tenant_id: string; modules: ModuleKey[]}) => saveModules({data: input}),
     onSuccess: () => { qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم تحديث موديولات الشركة"); },
     onError: e => toast.error(e instanceof Error ? e.message : "تعذّر تحديث الموديولات") });
-  if (!me?.roles.includes("admin")) return <p className="text-muted-foreground">متاح لمدير النظام فقط.</p>;
+  if (!me?.isMaster) return <p className="text-muted-foreground">متاح لحساب master فقط.</p>;
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
