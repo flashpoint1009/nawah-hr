@@ -16,7 +16,7 @@ import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
 import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
 import { NotificationRulesPanel } from "@/components/hr/settings/NotificationRulesPanel";
-import { MasterCompanySelector } from "@/components/hr/settings/MasterCompanySelector";
+import { MasterGovernancePanel } from "@/components/hr/settings/MasterGovernancePanel";
 import { AttendanceTab, LeaveTab, NumberField, PenaltiesTab, Section, type TabProps } from "@/components/hr/settings/PolicyTabs";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,7 +27,7 @@ import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "@/lib/compan
 import { payrollCycle } from "@/lib/payroll-cycle";
 import { screenAllowed } from "@/lib/screen-access";
 
-const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access"] as const;
+const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "master"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -47,7 +47,7 @@ function SettingsPage() {
   const subscription = useSubscription();
   const hasPayroll = subscription.has("payroll");
   const hasPlans = subscription.has("pay_plans");
-  const allowedTabs = TABS.filter((key) => !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
+  const allowedTabs = TABS.filter((key) => key === "master" ? me?.isMaster : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
   const canEdit = !!me?.isHr;
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CompanyPolicy>(policy);
@@ -59,9 +59,9 @@ function SettingsPage() {
   const save = useMutation({
     mutationFn: async () => {
       if (errors.length) throw new Error(errors[0]);
-      if (!me?.profile?.tenant_id) throw new Error("سجل الدخول");
+      if (!me?.tenantId) throw new Error("سجل الدخول");
       const { error } = await supabase.from("payroll_settings").upsert({
-        tenant_id: me.profile.tenant_id, ...draft, late_tiers: draft.late_tiers as unknown as Json,
+        tenant_id: me.tenantId, ...draft, late_tiers: draft.late_tiers as unknown as Json,
         updated_by: me.user.id, updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -82,7 +82,6 @@ function SettingsPage() {
         title="إعدادات الشركة"
         subtitle={saved ? "كل قواعد شركتك في مكان واحد — أي تعديل يسري على الطلبات والكشوف الجديدة" : "لسه بتستخدم القيم الافتراضية — عدّل واحفظ لتثبيت قواعد شركتك"}
       />
-      <MasterCompanySelector />
       <Tabs value={active} onValueChange={(v) => navigate({ search: { tab: v as Tab }, replace: true })} dir="rtl">
         <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
           {allowedTabs.includes("attendance") && <TabsTrigger value="attendance" className="gap-2"><CalendarClock className="h-4 w-4" /> الحضور والتأخير</TabsTrigger>}
@@ -92,6 +91,7 @@ function SettingsPage() {
           {allowedTabs.includes("salary") && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الرواتب والخطط</TabsTrigger>}
           {allowedTabs.includes("devices") && <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>}
           {allowedTabs.includes("access") && <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>}
+          {me?.isMaster && <TabsTrigger value="master" className="gap-2"><ShieldCheck className="h-4 w-4" /> تحكم master</TabsTrigger>}
         </TabsList>
 
         {policyTab && hasPlans && (
@@ -121,6 +121,7 @@ function SettingsPage() {
         )}
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
         <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
+        {me?.isMaster && <TabsContent value="master"><MasterGovernancePanel /></TabsContent>}
       </Tabs>
 
       {canEdit && dirty && (

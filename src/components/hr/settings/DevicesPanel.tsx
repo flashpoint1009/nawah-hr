@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
 import { useNameOf, useSites } from "@/hooks/use-hr-data";
+import { Link } from "@tanstack/react-router";
 
 
 export function DevicesPanel() {
@@ -34,6 +35,7 @@ export function DevicesPanel() {
 }
 
 function PhonesTab() {
+  const { data: me } = useMe();
   const nameOf = useNameOf();
   const qc = useQueryClient();
   const { data } = useQuery({
@@ -49,6 +51,8 @@ function PhonesTab() {
     onError: (e) => toast.error(e.message),
   });
   return (
+    <div className="space-y-4">
+    {me?.isMaster && <Button variant="outline" asChild><Link to="/settings" search={{ tab: "master" }}>اعتماد الهواتف في مركز master</Link></Button>}
     <Card className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted text-muted-foreground"><tr>{["الموظف", "الجهاز", "البصمة", "الحالة", ""].map((h) => <th key={h} className="px-4 py-3 text-start font-medium">{h}</th>)}</tr></thead>
@@ -60,8 +64,7 @@ function PhonesTab() {
               <td className="px-4 py-2 font-mono text-xs" dir="ltr">{d.device_fingerprint.slice(0, 16)}…</td>
               <td className="px-4 py-2"><StatusBadge status={d.status} /></td>
               <td className="px-4 py-2">
-                {d.status !== "approved" && <Button size="sm" onClick={() => set.mutate({ id: d.id, status: "approved" })}>اعتماد</Button>}{" "}
-                {d.status !== "rejected" && <Button size="sm" variant="outline" onClick={() => set.mutate({ id: d.id, status: "rejected" })}>رفض</Button>}
+                —
               </td>
             </tr>
           ))}
@@ -69,6 +72,7 @@ function PhonesTab() {
         </tbody>
       </table>
     </Card>
+    </div>
   );
 }
 
@@ -86,8 +90,9 @@ function BiometricTab() {
 
   const add = useMutation({
     mutationFn: async () => {
+      if (!me?.tenantId) throw new Error("اختر الشركة");
       const { error } = await supabase.from("hr_devices").insert({
-        tenant_id: me!.profile!.tenant_id,
+        tenant_id: me.tenantId,
         name: form.name.trim(),
         serial: form.serial.trim(),
         site_id: form.site_id || null,
