@@ -23,8 +23,7 @@ async function authorize(client: { from: (table: "user_roles") => any }, id: str
 }
 export const provisionMasterAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { password: string }) => z.object({ password: z.string().min(6).max(128) }).parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ context }) => {
     await authorize(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing, error: readError } = await supabaseAdmin.from("hr_master_account").select("user_id").maybeSingle();
@@ -35,7 +34,9 @@ export const provisionMasterAccount = createServerFn({ method: "POST" })
     const email = "master@nawah.storhup.com";
     const permit = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: id, tenant_id: actor.tenant_id, provisioned_by: context.userId });
     if (permit.error) throw new Error("تعذر تجهيز الحساب");
-    const created = await supabaseAdmin.auth.admin.createUser({ id, email, password: data.password, email_confirm: true, user_metadata: { full_name: "master" } });
+    const password = process.env['MASTER_INITIAL_PASSWORD'];
+    if (!password) { await supabaseAdmin.from("account_provisioning").delete().eq("user_id", id); throw new Error("كلمة مرور master لم تُضبط"); }
+    const created = await supabaseAdmin.auth.admin.createUser({ id, email, password, email_confirm: true, user_metadata: { full_name: "master" } });
     if (created.error || !created.data.user) {
       await supabaseAdmin.from("account_provisioning").delete().eq("user_id", id);
       throw new Error(`تعذر إنشاء master (${created.error?.code ?? "unknown"})`);
