@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ShieldCheck, Search, MapPin, PanelsTopLeft } from "lucide-react";
+import { ShieldCheck, Search, MapPin, PanelsTopLeft, Eye } from "lucide-react";
 import { PageHeader, Card } from "@/components/hr/AppShell";
 import { useMe } from "@/hooks/use-me";
 import { useSites } from "@/hooks/use-hr-data";
@@ -15,6 +15,7 @@ import { CredentialImport } from "@/components/hr/CredentialImport";
 import { canImportCredentials } from "@/lib/credential-import";
 import { canManageScreens } from "@/lib/screen-access";
 import { StaffScreensDialog, type ScreenStaff } from "./StaffScreensDialog";
+import { EmployeePreviewDialog } from "./EmployeePreviewDialog";
 
 
 export function HrPermissionsPanel() {
@@ -24,12 +25,13 @@ export function HrPermissionsPanel() {
   const { data: sites } = useSites();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<ScreenStaff | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const canEditAccess = canManageScreens(me?.roles ?? []);
   const subscription = useSubscription();
   // Delivery roles appear only for companies with the delivery module.
   const roleChoices = ASSIGNABLE_ROLES.filter((r) => !DELIVERY_ROLES.includes(r) || subscription.has("courier"));
 
-  const { data: staff, isLoading } = useQuery({
+  const { data: staff, isLoading, isError } = useQuery({
     queryKey: ["staff-roles"],
     queryFn: () => listStaffRoles(),
     enabled: canEditAccess,
@@ -86,7 +88,7 @@ export function HrPermissionsPanel() {
         </div>
       </Card>
 
-      {isLoading ? (
+      {isError ? <p role="alert" className="text-sm text-destructive">تعذر تحميل الموظفين. حاول مجددًا.</p> : isLoading ? (
         <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>
       ) : (
         <div className="space-y-3">
@@ -150,6 +152,7 @@ export function HrPermissionsPanel() {
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
                   <Button size="sm" variant="outline" disabled={locked || isSelf} onClick={() => setEditing({ ...p, full_name: p.full_name ?? "موظف" })}><PanelsTopLeft className="h-4 w-4" /> الشاشات والتقارير</Button>
+                  <Button size="sm" variant="outline" disabled={!canEditAccess || locked} onClick={() => setPreviewId(p.id)}><Eye className="h-4 w-4" /> المعاينة بعين الموظف</Button>
                   <span className="text-xs text-muted-foreground">{p.screens === null ? "الافتراضي حسب الدور" : `${p.screens.length} اختيار محفوظ`}{isSelf ? " · تعديل حسابك بواسطة مدير آخر" : ""}</span>
                 </div>
                 {locked && <p className="mt-2 text-[11px] text-muted-foreground">صلاحيات مدير النظام يديرها مدير نظام آخر فقط.</p>}
@@ -160,6 +163,7 @@ export function HrPermissionsPanel() {
         </div>
       )}
       {editing && <StaffScreensDialog key={editing.id} staff={editing} onClose={() => setEditing(null)} />}
+      {previewId && staff?.find((p) => p.id === previewId) && <EmployeePreviewDialog staff={staff.find((p) => p.id === previewId) as ScreenStaff} onClose={() => setPreviewId(null)} />}
     </div>
   );
 }

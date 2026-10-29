@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Lock, RotateCcw, Save } from "lucide-react";
+import { Eye, Lock, RotateCcw, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,6 +9,7 @@ import { SCREEN_CHOICES, screenAllowed, withinRole } from "@/lib/screen-access";
 import { saveStaffScreens } from "@/lib/screen-access.functions";
 import { useSubscription } from "@/hooks/use-subscription";
 import { canAccessApprovals } from "@/lib/role-rules";
+import { EmployeePreviewDialog } from "./EmployeePreviewDialog";
 
 export type ScreenStaff = { id: string; full_name: string; roles: string[]; canApprove: boolean; screens: string[] | null };
 export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onClose: () => void }) {
@@ -18,6 +19,7 @@ export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onC
   const defaults = SCREEN_CHOICES.filter((c) => screenAllowed(c.key, ctx, null, sub.has)).map((c) => c.key);
   const [selected, setSelected] = useState<string[]>(staff.screens ?? defaults);
   const [inherit, setInherit] = useState(staff.screens === null);
+  const [preview, setPreview] = useState(false);
   const save = useMutation({
     mutationFn: () => saveStaffScreens({ data: { userId: staff.id, screens: inherit ? null : selected } }),
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["staff-roles"] }); await qc.invalidateQueries({ queryKey: ["me"] }); toast.success("تم حفظ الشاشات المتاحة للموظف"); onClose(); },
@@ -31,13 +33,14 @@ export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onC
       return [...new Set([...old, key, ...(parent ? [parent] : [])])];
     });
   };
-  return <Dialog open onOpenChange={(open) => !open && onClose()}>
+  return <><Dialog open onOpenChange={(open) => !open && onClose()}>
     <DialogContent dir="rtl" className="flex max-h-[90dvh] max-w-3xl flex-col overflow-hidden">
       <DialogHeader><DialogTitle>الشاشات والتقارير — {staff.full_name}</DialogTitle></DialogHeader>
       <div className="flex flex-wrap items-center gap-2 border-b pb-3">
         <Button size="sm" variant="outline" onClick={() => { setSelected(defaults); setInherit(false); }}>تحديد المتاح للدور</Button>
         <Button size="sm" variant="outline" onClick={() => { setSelected([]); setInherit(false); }}>إلغاء التحديد</Button>
         <Button size="sm" variant="ghost" onClick={() => { setSelected(defaults); setInherit(true); }}><RotateCcw className="h-4 w-4" /> الافتراضي حسب الدور</Button>
+        <Button size="sm" variant="outline" onClick={() => setPreview(true)}><Eye className="h-4 w-4" /> معاينة قبل الحفظ</Button>
         <span className="text-xs text-muted-foreground">{inherit ? "افتراضي حسب الدور" : `${selected.filter((k) => screenAllowed(k, ctx, selected, sub.has)).length} اختيار مفعّل`}</span>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto py-2">
@@ -58,5 +61,5 @@ export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onC
       </div>
       <div className="flex justify-end gap-2 border-t pt-3"><Button variant="outline" onClick={onClose}>إلغاء</Button><Button disabled={save.isPending} onClick={() => save.mutate()}><Save className="h-4 w-4" /> {save.isPending ? "جارٍ الحفظ…" : "حفظ الصلاحيات"}</Button></div>
     </DialogContent>
-  </Dialog>;
+  </Dialog>{preview && <EmployeePreviewDialog staff={{ ...staff, screens: inherit ? null : selected }} draft onClose={() => setPreview(false)} />}</>;
 }
