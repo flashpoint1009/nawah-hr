@@ -15,6 +15,7 @@ import { StatutoryPanel } from "@/components/hr/settings/StatutoryPanel";
 import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
 import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
+import { NotificationRulesPanel } from "@/components/hr/settings/NotificationRulesPanel";
 import { AttendanceTab, LeaveTab, NumberField, PenaltiesTab, Section, type TabProps } from "@/components/hr/settings/PolicyTabs";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -117,7 +118,7 @@ function SettingsPage() {
           </TabsContent>
         )}
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
-        <TabsContent value="access"><HrPermissionsPanel /></TabsContent>
+        <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
       </Tabs>
 
       {canEdit && dirty && (
