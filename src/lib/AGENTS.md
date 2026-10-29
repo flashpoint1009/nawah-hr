@@ -11,3 +11,4 @@
 - Generated employee sign-in emails come from pure `login-email.ts` using `tenants.email_domain`. Why: one consistent naming rule per company.
 - Pure domain engines live in `src/lib/*.ts` with zero React/DOM/DB imports, tested in `src/lib/__tests__`. Why: payroll and attendance math must be fully testable.
 - Credential imports match exact codes in the actor's company, update Auth only after server admin/target-role checks, never store/log passwords, change roles or create employees. Why: tenant isolation.
+- Notification routing: `hr_notify_event` consults per-company `hr_notification_rules` (kind enabled + one extra recipient) before inserting; UI in `NotificationRulesPanel` (settings → access tab), pure rules in `notification-rules.ts`. No rule row = default audience. Why: companies route each alert type to the right person without code changes.
