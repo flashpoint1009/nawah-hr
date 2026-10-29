@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import logo from "@/assets/nawah-logo.png";
 import heroScan from "@/assets/hero-scan.jpg";
+import { loginAddress } from "@/lib/master-rules";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -44,7 +45,7 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await supabase.auth.signInWithPassword({ email: loginAddress(email), password });
       if (error) throw error;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "حدث خطأ");
@@ -97,8 +98,8 @@ function AuthPage() {
           </p>
           <form onSubmit={submit} className="mt-8 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">البريد الإلكتروني</Label>
-              <Input id="email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl" />
+              <Label htmlFor="email">البريد الإلكتروني أو اسم الحساب</Label>
+              <Input id="email" type="text" autoComplete="username" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">كلمة المرور</Label>

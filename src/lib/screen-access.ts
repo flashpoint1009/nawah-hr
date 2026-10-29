@@ -2,7 +2,7 @@ import { HR_ACCESS_ROLES } from "./role-rules";
 import { REPORTS, type ReportType } from "./report-center";
 import { routeFeature, type Entitlement } from "./subscription-rules";
 
-export type AccessContext = { roles: readonly string[]; canApprove: boolean };
+export type AccessContext = { roles: readonly string[]; canApprove: boolean; isMaster?: boolean };
 export type ScreenChoice = { key: string; label: string; group: string; boundary: "all" | "hr" | "approvals" | "dispatch" | "courier" | "admin" | "access"; feature?: Entitlement | undefined; parent?: string };
 const hr = (key: string, label: string, group: string): ScreenChoice => ({ key, label, group, boundary: "hr" });
 export const SCREEN_CHOICES: ScreenChoice[] = [
@@ -38,8 +38,8 @@ export const SCREEN_CHOICES: ScreenChoice[] = [
   { key: "/companies", label: "الشركات وطلبات الديمو", group: "إدارة النظام", boundary: "admin" },
 ];
 
-export function canManageScreens(roles: readonly string[]): boolean {
-  return roles.some((r) => ["admin", "company_admin", "hr_manager"].includes(r));
+export function canManageScreens(roles: readonly string[], isMaster = false): boolean {
+  return isMaster && roles.includes("admin");
 }
 
 export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
@@ -50,8 +50,8 @@ export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
     case "approvals": return ctx.canApprove;
     case "dispatch": return ctx.roles.some((r) => ["admin", "company_admin", "delivery_manager"].includes(r));
     case "courier": return ctx.roles.includes("courier");
-    case "admin": return ctx.roles.includes("admin");
-    case "access": return canManageScreens(ctx.roles);
+    case "admin": return canManageScreens(ctx.roles, ctx.isMaster);
+    case "access": return canManageScreens(ctx.roles, ctx.isMaster);
   }
 }
 

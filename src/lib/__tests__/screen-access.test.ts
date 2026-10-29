@@ -3,9 +3,9 @@ import { canManageScreens, screenAllowed, screenForPath, SCREEN_CHOICES } from "
 const employee = { roles: ["employee"], canApprove: false };
 const hr = { roles: ["hr_clerk"], canApprove: true };
 describe("employee screen choices stay inside role boundaries", () => {
-  it("only company and HR managers or system admins manage screen choices", () => {
-    for (const role of ["company_admin", "hr_manager", "admin"]) expect(canManageScreens([role])).toBe(true);
-    for (const role of ["hr_clerk", "manager", "employee", "courier"]) expect(canManageScreens([role])).toBe(false);
+  it("only verified master manages screen choices", () => {
+    expect(canManageScreens(["admin"], true)).toBe(true);
+    for (const role of ["company_admin", "hr_manager", "admin", "hr_clerk", "manager", "employee", "courier"]) expect(canManageScreens([role])).toBe(false);
   });
   it("an employee can be limited to punching and requests without HR or pay screens", () => {
     const choices = ["self:attendance", "self:requests", "/employees"];
