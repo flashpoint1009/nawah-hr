@@ -199,12 +199,9 @@ function Payroll() {
 
   const finalize = useMutation({
     mutationFn: async () => {
-      const id = runId!;
-      const { error } = await supabase.from("payroll_runs").update({ status: "finalized", finalized_at: new Date().toISOString() }).eq("id", id);
+      // Closing the run and deducting installments happen together in the database, or not at all.
+      const { error } = await supabase.rpc("hr_finalize_payroll", { _run: runId!, _due_month: dueMonth });
       if (error) throw error;
-      const { data: adv } = await supabase.from("hr_advances").select("id").in("status", ["approved", "disbursed"]);
-      const advIds = (adv ?? []).map((a) => a.id);
-      if (advIds.length) await supabase.from("hr_advance_installments").update({ status: "deducted", payroll_run_id: id, settled_at: new Date().toISOString() }).eq("due_month", dueMonth).eq("status", "pending").in("advance_id", advIds);
     },
     onSuccess: () => { toast.success("تم الاعتماد النهائي وقفل حضور الفترة"); setReviewOpen(false); qc.invalidateQueries({ queryKey: ["payroll_run"] }); },
     onError: (e) => toast.error(e.message),
