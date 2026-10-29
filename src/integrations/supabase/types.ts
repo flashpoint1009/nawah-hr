@@ -1514,6 +1514,85 @@ export type Database = {
           },
         ]
       }
+      hr_punch_rules: {
+        Row: {
+          mode: string
+          site_id: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          zone_lat: number | null
+          zone_lng: number | null
+          zone_radius_m: number | null
+        }
+        Insert: {
+          mode?: string
+          site_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          zone_lat?: number | null
+          zone_lng?: number | null
+          zone_radius_m?: number | null
+        }
+        Update: {
+          mode?: string
+          site_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          zone_lat?: number | null
+          zone_lng?: number | null
+          zone_radius_m?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_punch_rules_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "hr_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_punch_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_punch_rules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_punch_rules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_punch_rules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_punch_rules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_requests: {
         Row: {
           created_at: string
