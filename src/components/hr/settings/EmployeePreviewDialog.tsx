@@ -17,7 +17,7 @@ export function EmployeePreviewDialog({ staff, draft = false, onClose }: { staff
   const [view, setView] = useState<"portal" | "screens">("portal");
   const [active, setActive] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
-  if (!canManageScreens(me?.roles ?? [])) return null;
+  if (!canManageScreens(me?.roles ?? [], me?.isMaster)) return null;
   const model = employeePreview(staff, subscription.has);
   const available = model.screens.filter((s) => s.allowed);
   const self = available.filter((s) => s.group === "خدماتي");

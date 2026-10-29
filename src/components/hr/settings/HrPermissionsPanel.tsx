@@ -26,7 +26,7 @@ export function HrPermissionsPanel() {
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<ScreenStaff | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const canEditAccess = canManageScreens(me?.roles ?? []);
+  const canEditAccess = canManageScreens(me?.roles ?? [], me?.isMaster);
   const subscription = useSubscription();
   // Delivery roles appear only for companies with the delivery module.
   const roleChoices = ASSIGNABLE_ROLES.filter((r) => !DELIVERY_ROLES.includes(r) || subscription.has("courier"));

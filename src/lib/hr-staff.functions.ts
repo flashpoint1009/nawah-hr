@@ -257,6 +257,9 @@ export const setUserRole = createServerFn({ method: "POST" })
     return {userId:d.userId,role:d.role,grant:d.grant};
   })
   .handler(async ({ data, context }) => {
+    const master = await context.supabase.rpc("is_master", { _user: context.userId });
+    if (master.error || !master.data) throw new Error("متاح لحساب master فقط");
+    if (data.role === "admin" && data.grant && data.userId !== context.userId) throw new Error("مدير النظام حصري لحساب master");
     const actorRoles = await rolesOf(context.supabase, context.userId);
     if (!canManageRole(actorRoles, data.role)) throw new Error("غير مصرح بإدارة هذا الدور");
     const tenantId = await staffScope(context.supabase, context.userId, data.userId);
@@ -302,6 +305,8 @@ export const assignSiteScope = createServerFn({ method: "POST" })
     return z.object({userId:z.string().uuid(),siteId:z.string().uuid().nullable()}).parse(d);
   })
   .handler(async ({ data, context }) => {
+    const master = await context.supabase.rpc("is_master", { _user: context.userId });
+    if (master.error || !master.data) throw new Error("متاح لحساب master فقط");
     const actorRoles = await rolesOf(context.supabase, context.userId);
     if (!actorRoles.some((r) => HR_ROLES.includes(r))) throw new Error("غير مصرح");
     const tenantId = await staffScope(context.supabase, context.userId, data.userId);

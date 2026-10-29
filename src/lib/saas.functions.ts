@@ -17,9 +17,9 @@ export const requestDemo = createServerFn({ method: "POST" })
     return { id };
   });
 
-async function authorize(client: { from: (table: "user_roles") => any }, id: string) {
-  const { data, error } = await client.from("user_roles").select("role").eq("user_id", id);
-  if (error || !canProvisionCompany((data ?? []).map((r: {role: string}) => r.role))) throw new Error("متاح لمدير النظام فقط");
+async function authorize(client: { rpc: (name: "is_master", args: { _user: string }) => any }, id: string) {
+  const { data, error } = await client.rpc("is_master", { _user: id });
+  if (error || data !== true) throw new Error("متاح لحساب master فقط");
 }
 export const provisionMasterAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

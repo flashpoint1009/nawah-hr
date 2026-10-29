@@ -16,6 +16,7 @@ import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
 import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
 import { NotificationRulesPanel } from "@/components/hr/settings/NotificationRulesPanel";
+import { MasterCompanySelector } from "@/components/hr/settings/MasterCompanySelector";
 import { AttendanceTab, LeaveTab, NumberField, PenaltiesTab, Section, type TabProps } from "@/components/hr/settings/PolicyTabs";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -81,6 +82,7 @@ function SettingsPage() {
         title="إعدادات الشركة"
         subtitle={saved ? "كل قواعد شركتك في مكان واحد — أي تعديل يسري على الطلبات والكشوف الجديدة" : "لسه بتستخدم القيم الافتراضية — عدّل واحفظ لتثبيت قواعد شركتك"}
       />
+      <MasterCompanySelector />
       <Tabs value={active} onValueChange={(v) => navigate({ search: { tab: v as Tab }, replace: true })} dir="rtl">
         <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
           {allowedTabs.includes("attendance") && <TabsTrigger value="attendance" className="gap-2"><CalendarClock className="h-4 w-4" /> الحضور والتأخير</TabsTrigger>}
@@ -107,7 +109,7 @@ function SettingsPage() {
         )}
 
         <TabsContent value="attendance"><AttendanceTab {...props} policy={policy} dirty={dirty} /></TabsContent>
-        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel /><PunchRulesPanel /></TabsContent>
+        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel />{me?.isMaster && <PunchRulesPanel />}</TabsContent>
         <TabsContent value="penalties"><PenaltiesTab {...props} /></TabsContent>
         <TabsContent value="leave" className="space-y-8"><LeaveTab {...props} /><HolidaysPanel /></TabsContent>
         {hasPayroll && (

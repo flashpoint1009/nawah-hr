@@ -2,7 +2,7 @@ import { fireEvent, render, screen, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmployeePreviewDialog } from "./EmployeePreviewDialog";
 
-vi.mock("@/hooks/use-me", () => ({ useMe: () => ({ data: { roles: ["hr_manager"] } }) }));
+vi.mock("@/hooks/use-me", () => ({ useMe: () => ({ data: { roles: ["admin"], isMaster: true } }) }));
 vi.mock("@/hooks/use-subscription", () => ({ useSubscription: () => ({ has: () => true, isPending: false, isError: false }) }));
 afterEach(cleanup);
 describe("safe preview controls", () => {
