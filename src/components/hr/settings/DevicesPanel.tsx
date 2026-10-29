@@ -37,18 +37,9 @@ export function DevicesPanel() {
 function PhonesTab() {
   const { data: me } = useMe();
   const nameOf = useNameOf();
-  const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["devices"],
     queryFn: async () => (await supabase.from("registered_devices").select("*").order("created_at", { ascending: false })).data ?? [],
-  });
-  const set = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: "approved" | "rejected" }) => {
-      const { error } = await supabase.from("registered_devices").update({ status, approved_at: status === "approved" ? new Date().toISOString() : null }).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => { toast.success("تم"); qc.invalidateQueries({ queryKey: ["devices"] }); },
-    onError: (e) => toast.error(e.message),
   });
   return (
     <div className="space-y-4">
