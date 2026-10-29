@@ -309,6 +309,13 @@
       "when": 1793310980981,
       "tag": "0043_notification_routing_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1793311771823,
+      "tag": "0044_master_governance",
+      "breakpoints": true
     }
   ]
 }

@@ -1148,6 +1148,76 @@ export type Database = {
           },
         ]
       }
+      hr_master_account: {
+        Row: {
+          created_at: string
+          singleton: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          singleton?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          singleton?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_master_account_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_master_account_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_master_scope: {
+        Row: {
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_master_scope_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_master_scope_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_master_scope_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_notification_rules: {
         Row: {
           enabled: boolean
@@ -2978,6 +3048,7 @@ export type Database = {
         Args: { _employee: string; _manager: string }
         Returns: boolean
       }
+      is_master: { Args: { _user: string }; Returns: boolean }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
