@@ -288,6 +288,13 @@
       "when": 1792952825209,
       "tag": "0040_employee_screen_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793308120569,
+      "tag": "0041_atomic_payroll_finalize",
+      "breakpoints": true
     }
   ]
 }
