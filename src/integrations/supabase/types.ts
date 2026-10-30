@@ -1290,6 +1290,69 @@ export type Database = {
           },
         ]
       }
+      hr_menu_layouts: {
+        Row: {
+          id: string
+          sections: Json
+          tenant_id: string
+          updated_at: string
+          updated_by: string
+          user_id: string | null
+        }
+        Insert: {
+          id?: string
+          sections: Json
+          tenant_id: string
+          updated_at?: string
+          updated_by: string
+          user_id?: string | null
+        }
+        Update: {
+          id?: string
+          sections?: Json
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_menu_layouts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_menu_layouts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_menu_layouts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_menu_layouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_menu_layouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_notification_rules: {
         Row: {
           enabled: boolean
@@ -3148,6 +3211,10 @@ export type Database = {
         Returns: boolean
       }
       relink_pending_punches: { Args: never; Returns: number }
+      save_menu_layout: {
+        Args: { _sections: Json; _user: string }
+        Returns: undefined
+      }
       save_staff_screen_access: {
         Args: { _screens: string[]; _user_id: string }
         Returns: boolean
