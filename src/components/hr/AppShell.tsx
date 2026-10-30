@@ -18,6 +18,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
 import { screenAllowed, screenForPath } from "@/lib/screen-access";
 import { MasterCompanySelector } from "./settings/MasterCompanySelector";
+import { useMyMenu } from "@/hooks/use-menu-layout";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
@@ -96,13 +97,16 @@ export function AppShell() {
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuLayout = useMyMenu();
   const canSee = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, subscription.has));
-  const visible = SECTIONS.map((s) => ({ ...s, items: s.items.filter(canSee) })).filter((s) => s.items.length);
+  const visible = menuLayout.sections.map(s => ({ title: s.title, id: s.id, icon: SECTIONS.find(original => original.items.some(i => s.items.includes(i.to)))?.icon ?? Menu, items: s.items.flatMap(key => SECTIONS.flatMap(original => original.items).filter(i => i.to === key && canSee(i))) })).filter(s => s.items.length);
+  // Master always retains the settings entry, even while editing their own menu.
+  if (me?.isMaster && !visible.some(s => s.items.some(i => i.to === "/settings"))) visible.push({ id: "master-settings", title: "الإعدادات", icon: Settings2, items: [{ to: "/settings", label: "إعدادات الشركة", icon: Settings2, hr: true }] });
   const screenKey = screenForPath(path);
   const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, subscription.has)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i))));
   const employeeOnly = !!me && !me.isHr;
   useEffect(() => { if (employeeOnly && path === "/dashboard") navigate({ to: "/m", replace: true }); }, [employeeOnly, path, navigate]);
-  const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
+  const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.id;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
   return (
@@ -112,7 +116,7 @@ export function AppShell() {
           <Link to="/dashboard" className="px-6 pb-4 pt-6" aria-label="الرئيسية"><img src={logo} alt="شعار نواة" width={240} height={100} className="h-11 w-28 object-contain object-right" /></Link>
           <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
             {visible.map((s) => (
-              <div key={s.title}>
+              <div key={s.id}>
                 <div className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground/80">{s.title}</div>
                 {s.items.map((n) => {
                   const on = isIn(path, n.to);
@@ -148,8 +152,8 @@ export function AppShell() {
                 <nav className="flex-1 overflow-y-auto px-2 py-2" aria-label="القائمة الرئيسية">
                   <Accordion type="single" collapsible defaultValue={activeSection ?? ""}>
                     {visible.map((s) => (
-                      <AccordionItem key={s.title} value={s.title} className="border-b-0">
-                        <AccordionTrigger className={`rounded-xl px-3 py-2.5 text-sm hover:bg-muted hover:no-underline ${activeSection === s.title ? "text-primary" : ""}`}>
+                      <AccordionItem key={s.id} value={s.id} className="border-b-0">
+                        <AccordionTrigger className={`rounded-xl px-3 py-2.5 text-sm hover:bg-muted hover:no-underline ${activeSection === s.id ? "text-primary" : ""}`}>
                           <span className="flex items-center gap-2"><s.icon className="h-4 w-4" /> {s.title}</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-1">
@@ -204,7 +208,7 @@ export function AppShell() {
         {!isPortal && (
           <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
             <div className="flex">
-              {MOBILE_TABS.filter(canSee).map((t) => (
+              {visible.flatMap(s => s.items).filter(i => MOBILE_TABS.some(t => t.to === i.to)).map((t) => (
                 <Link key={t.to} to={t.to}
                   className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
                   activeProps={{ className: "text-primary" }}>

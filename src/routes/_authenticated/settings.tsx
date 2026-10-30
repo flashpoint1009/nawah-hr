@@ -17,6 +17,7 @@ import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
 import { NotificationRulesPanel } from "@/components/hr/settings/NotificationRulesPanel";
 import { MasterGovernancePanel } from "@/components/hr/settings/MasterGovernancePanel";
+import { MenuLayoutPanel } from "@/components/hr/settings/MenuLayoutPanel";
 import { AttendanceTab, LeaveTab, NumberField, PenaltiesTab, Section, type TabProps } from "@/components/hr/settings/PolicyTabs";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,7 +28,7 @@ import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "@/lib/compan
 import { payrollCycle } from "@/lib/payroll-cycle";
 import { screenAllowed } from "@/lib/screen-access";
 
-const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "master"] as const;
+const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "master", "menus"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -47,7 +48,7 @@ function SettingsPage() {
   const subscription = useSubscription();
   const hasPayroll = subscription.has("payroll");
   const hasPlans = subscription.has("pay_plans");
-  const allowedTabs = TABS.filter((key) => key === "master" ? me?.isMaster : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
+  const allowedTabs = TABS.filter((key) => key === "master" || key === "menus" ? me?.isMaster : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
   const canEdit = !!me?.isHr;
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CompanyPolicy>(policy);
@@ -92,6 +93,7 @@ function SettingsPage() {
           {allowedTabs.includes("devices") && <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>}
           {allowedTabs.includes("access") && <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>}
           {me?.isMaster && <TabsTrigger value="master" className="gap-2"><ShieldCheck className="h-4 w-4" /> تحكم master</TabsTrigger>}
+          {me?.isMaster && <TabsTrigger value="menus" className="gap-2"><Layers className="h-4 w-4" /> القوائم</TabsTrigger>}
         </TabsList>
 
         {policyTab && hasPlans && (
@@ -122,6 +124,7 @@ function SettingsPage() {
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
         <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
         {me?.isMaster && <TabsContent value="master"><MasterGovernancePanel /></TabsContent>}
+        {me?.isMaster && <TabsContent value="menus"><MenuLayoutPanel /></TabsContent>}
       </Tabs>
 
       {canEdit && dirty && (
