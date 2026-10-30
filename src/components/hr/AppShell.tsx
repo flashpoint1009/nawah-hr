@@ -106,7 +106,7 @@ export function AppShell() {
   const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, subscription.has)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i))));
   const employeeOnly = !!me && !me.isHr;
   useEffect(() => { if (employeeOnly && path === "/dashboard") navigate({ to: "/m", replace: true }); }, [employeeOnly, path, navigate]);
-  const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.title;
+  const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.id;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
   return (
@@ -153,7 +153,7 @@ export function AppShell() {
                   <Accordion type="single" collapsible defaultValue={activeSection ?? ""}>
                     {visible.map((s) => (
                       <AccordionItem key={s.id} value={s.id} className="border-b-0">
-                        <AccordionTrigger className={`rounded-xl px-3 py-2.5 text-sm hover:bg-muted hover:no-underline ${activeSection === s.title ? "text-primary" : ""}`}>
+                        <AccordionTrigger className={`rounded-xl px-3 py-2.5 text-sm hover:bg-muted hover:no-underline ${activeSection === s.id ? "text-primary" : ""}`}>
                           <span className="flex items-center gap-2"><s.icon className="h-4 w-4" /> {s.title}</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-1">

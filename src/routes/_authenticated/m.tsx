@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, Users, Wallet, X,
+  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, Users, Wallet, X, ListTree,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -27,6 +27,8 @@ import { screenAllowed } from "@/lib/screen-access";
 import { useServerFn } from "@tanstack/react-start";
 import { registerPunchDevice } from "@/lib/device-registration.functions";
 import { punchDeviceId } from "@/lib/punch-device";
+import { useMyMenu } from "@/hooks/use-menu-layout";
+import { MENU_ITEMS, visibleMenu } from "@/lib/menu-layout";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -66,6 +68,17 @@ function MobilePortal() {
   }, [tab, me, subscription.data]);
   const [askOpen, setAskOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [customMenuOpen, setCustomMenuOpen] = useState(false);
+  const customMenu = useMyMenu();
+  const portalMenu = visibleMenu(customMenu.sections, key => key !== "/m" && can(key));
+  const openMenuItem = (key: string) => {
+    setCustomMenuOpen(false);
+    if (key === "self:requests") setTab("requests");
+    else if (key === "self:team") setTab("team");
+    else if (key === "self:pay") setTab("me");
+    else if (key === "self:report") setReportOpen(true);
+    else if (key === "self:attendance") { setTab("home"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  };
   const today = todayCairo();
   const ym = today.slice(0, 7);
   const uid = me?.user.id;
@@ -204,7 +217,7 @@ function MobilePortal() {
           <h1 className="truncate font-display text-2xl font-bold">{greeting} يا {firstName || "…"}</h1>
           <p className="mt-1 truncate text-sm text-muted-foreground">{me?.profile?.job_title ?? "يوم جديد .. لفرص جديدة"}</p>
         </div>
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-grad font-display text-xl font-bold text-primary-foreground shadow-glow">{firstName.charAt(0) || "؟"}</span>
+        <div className="flex shrink-0 items-center gap-2"><Button variant="outline" size="icon" aria-label="قوائمي" title="قوائمي" onClick={() => setCustomMenuOpen(true)}><ListTree className="h-5 w-5" /></Button><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-grad font-display text-xl font-bold text-primary-foreground shadow-glow">{firstName.charAt(0) || "؟"}</span></div>
       </header>
 
       {tab === "home" && (
@@ -356,6 +369,7 @@ function MobilePortal() {
       </button>}
       {can("self:requests") && <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />}
       {can("self:report") && <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />}
+      <Dialog open={customMenuOpen} onOpenChange={setCustomMenuOpen}><DialogContent dir="rtl" className="max-h-[80vh] max-w-sm overflow-y-auto"><DialogHeader><DialogTitle>قوائمي</DialogTitle></DialogHeader>{customMenu.isError ? <p role="alert" className="text-destructive">تعذر تحميل القوائم.</p> : portalMenu.map(s => <div key={s.id}><h3 className="mb-2 text-sm font-semibold text-primary">{s.title}</h3>{s.items.map(key => key.startsWith("/") ? <Link key={key} to={key} onClick={() => setCustomMenuOpen(false)} className="flex items-center justify-between border-b py-3 text-sm">{MENU_ITEMS.find(c => c.key === key)?.label}<ChevronLeft className="h-4 w-4" /></Link> : <Button key={key} variant="ghost" className="h-auto w-full justify-between rounded-none border-b py-3" onClick={() => openMenuItem(key)}>{MENU_ITEMS.find(c => c.key === key)?.label}<ChevronLeft className="h-4 w-4" /></Button>)}</div>)}</DialogContent></Dialog>
 
       {/* Bottom bar with the fingerprint in the middle */}
       {!can("self:pay") && <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}><LogOut className="h-4 w-4" /> تسجيل الخروج</Button>}
