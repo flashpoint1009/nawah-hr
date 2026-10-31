@@ -696,7 +696,7 @@ function InsuranceSheet({ data, deptName, money, th, td }: {
             </tr>
           </thead>
           <tbody>
-            {data.map(({ r, e }, i) => {
+            {sorted.map(({ r, e }, i) => {
               const share = Number(r.social_insurance_emp);
               return (
                 <tr key={r.id} className="border-t hover:bg-muted/30">
