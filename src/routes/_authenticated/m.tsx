@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
+import { BackButton } from "@/components/hr/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
@@ -217,7 +218,7 @@ function MobilePortal() {
           <h1 className="truncate font-display text-2xl font-bold">{greeting} يا {firstName || "…"}</h1>
           <p className="mt-1 truncate text-sm text-muted-foreground">{me?.profile?.job_title ?? "يوم جديد .. لفرص جديدة"}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2"><Button variant="outline" size="icon" aria-label="قوائمي" title="قوائمي" onClick={() => setCustomMenuOpen(true)}><ListTree className="h-5 w-5" /></Button><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-grad font-display text-xl font-bold text-primary-foreground shadow-glow">{firstName.charAt(0) || "؟"}</span></div>
+        <div className="flex shrink-0 items-center gap-2"><BackButton className="md:hidden" fallback="/m" /><Button variant="outline" size="icon" aria-label="قوائمي" title="قوائمي" onClick={() => setCustomMenuOpen(true)}><ListTree className="h-5 w-5" /></Button><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-grad font-display text-xl font-bold text-primary-foreground shadow-glow">{firstName.charAt(0) || "؟"}</span></div>
       </header>
 
       {tab === "home" && (
