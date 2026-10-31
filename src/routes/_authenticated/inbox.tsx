@@ -150,7 +150,7 @@ function InboxPage() {
 
   return (
     <>
-      <PageHeader title="مركز الطلبات والإجازات" pay={me?.isHr} />
+      <PageHeader title="مركز الطلبات والإجازات" pay={!!me?.isHr} />
       {isPending && <p className="mb-4 text-sm text-muted-foreground">جارٍ تحميل الطلبات…</p>}
       {isError && <p role="alert" className="mb-4 text-sm text-destructive">تعذر تحميل الطلبات. <Button variant="link" onClick={() => refetch()}>إعادة المحاولة</Button></p>}
       <section aria-label="طلبات بانتظار القرار" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
