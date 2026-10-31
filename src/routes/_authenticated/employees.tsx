@@ -17,6 +17,7 @@ import { createEmployee } from "@/lib/hr-staff.functions";
 import { useSubscription } from "@/hooks/use-subscription";
 import { EmployeeImport } from "@/components/hr/EmployeeImport";
 import { fileCompletion } from "@/lib/hr-workspace";
+import { hrEmployeeProfiles } from "@/lib/hr-employees";
 
 export const Route = createFileRoute("/_authenticated/employees")({
   staticData: { sitemap: false },
@@ -30,7 +31,8 @@ function Employees() {
   const { has } = useSubscription();
   const payroll = has("payroll");
   const { data: me } = useMe();
-  const { data: emps } = useEmployees();
+  const { data: profiles } = useEmployees();
+  const emps = profiles ? hrEmployeeProfiles(profiles) : undefined;
   const { data: depts } = useDepartments();
   const { data: sites } = useSites();
   const [q, setQ] = useState("");
