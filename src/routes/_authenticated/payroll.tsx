@@ -651,6 +651,19 @@ function AttendanceModal({ entry, emp, range, onClose }: { entry: Entry; emp: Em
 function InsuranceSheet({ data, deptName, money, th, td }: {
   data: { r: Entry; e: Emp | undefined }[]; deptName: Map<string, string>; money: (v: number) => ReactNode; th: string; td: string;
 }) {
+  const [sort, setSort] = useState<SortState>(null);
+  const insAccessors: Record<string, (row: { r: Entry; e: Emp | undefined }) => string | number> = {
+    code: ({ e }) => String(e?.employee_code ?? ""),
+    name: ({ e }) => e?.full_name ?? "",
+    dept: ({ e }) => deptName.get(e?.department_id ?? "") ?? e?.department_name ?? "",
+    ins_no: ({ e }) => String(e?.insurance_number ?? ""),
+    ins_wage: ({ e }) => Number(e?.insurance_wage ?? 0),
+    ins_emp: ({ r }) => Number(r.social_insurance_emp),
+    ins_comp: ({ r }) => Number(r.social_insurance_comp),
+    ins_total: ({ r }) => Number(r.social_insurance_emp) + Number(r.social_insurance_comp),
+    tax: ({ r }) => Number(r.income_tax),
+  };
+  const sorted = useMemo(() => sortRows(data, sort, insAccessors), [data, sort]);
   const insured = data.filter(({ r }) => Number(r.social_insurance_emp) > 0);
   const wages = data.reduce((a, { e }) => a + Number(e?.insurance_wage ?? 0), 0);
   const emp = data.reduce((a, { r }) => a + Number(r.social_insurance_emp), 0);
@@ -669,10 +682,21 @@ function InsuranceSheet({ data, deptName, money, th, td }: {
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-xs">
           <thead className="bg-muted/60 text-muted-foreground">
-            <tr>{["م", "كود الموظف", "الأسم", "الادارة", "الرقم التأميني", "الأجر التأميني", "حصة الموظف 11%", "حصة صاحب العمل 18.75%", "إجمالي الاشتراك", "ضريبة كسب العمل"].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+            <tr>
+              <th className={th}>م</th>
+              <SortTh label="كود الموظف" sortKey="code" sort={sort} onSort={setSort} />
+              <SortTh label="الأسم" sortKey="name" sort={sort} onSort={setSort} />
+              <SortTh label="الادارة" sortKey="dept" sort={sort} onSort={setSort} />
+              <SortTh label="الرقم التأميني" sortKey="ins_no" sort={sort} onSort={setSort} />
+              <SortTh label="الأجر التأميني" sortKey="ins_wage" sort={sort} onSort={setSort} />
+              <SortTh label="حصة الموظف 11%" sortKey="ins_emp" sort={sort} onSort={setSort} />
+              <SortTh label="حصة صاحب العمل 18.75%" sortKey="ins_comp" sort={sort} onSort={setSort} />
+              <SortTh label="إجمالي الاشتراك" sortKey="ins_total" sort={sort} onSort={setSort} />
+              <SortTh label="ضريبة كسب العمل" sortKey="tax" sort={sort} onSort={setSort} />
+            </tr>
           </thead>
           <tbody>
-            {data.map(({ r, e }, i) => {
+            {sorted.map(({ r, e }, i) => {
               const share = Number(r.social_insurance_emp);
               return (
                 <tr key={r.id} className="border-t hover:bg-muted/30">
