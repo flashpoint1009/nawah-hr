@@ -20,6 +20,7 @@ import { screenAllowed, screenForPath } from "@/lib/screen-access";
 import { MasterCompanySelector } from "./settings/MasterCompanySelector";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { WorkspaceNav } from "./WorkspaceNav";
+import { BackButton } from "./BackButton";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
@@ -140,6 +141,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className={`sticky top-0 z-40 border-b glass print:hidden ${isPortal ? "hidden md:block" : ""}`}>
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 md:px-6">
+            <BackButton className={employeeOnly ? "" : "lg:hidden"} fallback={employeeOnly ? "/m" : "/dashboard"} />
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <button type="button" aria-label="فتح القائمة" className={`grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted ${employeeOnly ? "" : "lg:hidden"}`}>
