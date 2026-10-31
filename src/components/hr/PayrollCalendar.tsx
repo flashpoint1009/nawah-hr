@@ -33,8 +33,8 @@ export function PayrollCalendar({ month, startDay, range, onSelect }: { month: s
         <span className="num min-w-12 text-center font-semibold">{year}</span>
         <Button variant="outline" size="icon" aria-label="السنة التالية" onClick={() => setYear(y => y + 1)}><ChevronLeft /></Button>
         <Select value={selectedMonth} onValueChange={m => { const c = cycles.find(x => x.month === m); if (c) onSelect(c.cycle); }}>
-          <SelectTrigger aria-label="اختر دورة شهر" className="num w-48 cursor-pointer">
-            <SelectValue placeholder={query.isPending ? "جارٍ التحميل…" : "اختر الشهر"} />
+          <SelectTrigger aria-label="اختر دورة شهر" className="num w-40 cursor-pointer">
+            <SelectValue placeholder={query.isPending ? "جارٍ التحميل…" : "اختر الشهر"}>{selectedMonth ? monthLabel(selectedMonth) : undefined}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {cycles.map(c => {
