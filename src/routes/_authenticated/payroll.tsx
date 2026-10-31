@@ -26,6 +26,7 @@ import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetT
 import { rangeDays, type DateRange } from "@/lib/date-range";
 import { screenAllowed } from "@/lib/screen-access";
 import { PayrollCalendar } from "@/components/hr/PayrollCalendar";
+import { SortTh, sortRows, type SortState } from "@/components/hr/SortHeader";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   staticData: { sitemap: false },
@@ -84,6 +85,7 @@ function Payroll() {
   const [attFor, setAttFor] = useState<Entry | null>(null);
   const [slipFor, setSlipFor] = useState<Entry | null>(null);
   const [sheetView, setSheetView] = useState<"sheet" | "insurance">("sheet");
+  const [sort, setSort] = useState<SortState>(null);
 
   const deptName = useMemo(() => new Map((depts ?? []).map((d) => [d.id, d.name])), [depts]);
   const empById = useMemo(() => new Map((emps ?? []).map((e) => [e.id, e])), [emps]);
@@ -235,6 +237,25 @@ function Payroll() {
     .filter((r) => paymentMode === "all" || (paymentMode === "bank") === paidByBank(empById.get(r.user_id)?.bank_account))
     .sort((a, b) => String(empById.get(a.user_id)?.employee_code ?? "").localeCompare(String(empById.get(b.user_id)?.employee_code ?? ""), "en", { numeric: true }));
   const data = view.map((r) => ({ r, c: sheetRow(r), e: empById.get(r.user_id) }));
+  const sheetAccessors = useMemo(() => {
+    const a: Record<string, (row: (typeof data)[number]) => string | number> = {
+      code: ({ e }) => String(e?.employee_code ?? ""),
+      name: ({ e }) => e?.full_name ?? "",
+      dept: ({ e }) => deptName.get(e?.department_id ?? "") ?? e?.department_name ?? "",
+      earnings: ({ c }) => Number(c.earnings),
+      deductions: ({ c }) => Number(c.deductions),
+      net: ({ c }) => Number(c.net),
+      bank: ({ e }) => e?.bank_account ?? "",
+      worked: ({ r }) => Number(r.worked_days),
+      late: ({ r }) => Number(r.late_minutes) + Number(r.early_leave_minutes),
+      leave: ({ r }) => Number(r.leave_days),
+      share: ({ r }) => Number(r.social_insurance_comp),
+    };
+    for (const [, k] of EARN_COLS) a[k] = ({ c }) => Number(c[k]);
+    for (const [, k] of DED_COLS) a[k] = ({ c }) => Number(c[k]);
+    return a;
+  }, [deptName]);
+  const sortedData = useMemo(() => sortRows(data, sort, sheetAccessors), [data, sort, sheetAccessors]);
   const totals = sheetTotals(view);
   const sum = (k: keyof SheetRow) => data.reduce((a, x) => a + x.c[k], 0);
   // Rule: days after the generation date are not judged, so a sheet made before the cycle ends cannot be finalized.
@@ -499,17 +520,25 @@ function Payroll() {
               <table className="w-full text-xs">
                 <thead className="bg-muted/60 text-muted-foreground">
                   <tr>
-                    <th className={th}>م</th><th className={th}>كود الموظف</th><th className={th}>الأسم</th><th className={th}>الادارة</th>
-                    {showEarn && EARN_COLS.map(([l]) => <th key={l} className={th}>{l}</th>)}
+                    <th className={th}>م</th>
+                    <SortTh label="كود الموظف" sortKey="code" sort={sort} onSort={setSort} />
+                    <SortTh label="الأسم" sortKey="name" sort={sort} onSort={setSort} />
+                    <SortTh label="الادارة" sortKey="dept" sort={sort} onSort={setSort} />
+                    {showEarn && EARN_COLS.map(([l, k]) => <SortTh key={k} label={l} sortKey={k} sort={sort} onSort={setSort} />)}
                     <th className={toggleTh} onClick={() => setShowEarn((v) => !v)} title="اضغط لإظهار/إخفاء التفاصيل">إجمالى الاستحقاقات {showEarn ? "▴" : "▾"}</th>
-                    {showDed && DED_COLS.map(([l]) => <th key={l} className={th}>{l}</th>)}
+                    {showDed && DED_COLS.map(([l, k]) => <SortTh key={k} label={l} sortKey={k} sort={sort} onSort={setSort} />)}
                     <th className={toggleTh} onClick={() => setShowDed((v) => !v)} title="اضغط لإظهار/إخفاء التفاصيل">إجمالي الاستقطاعات {showDed ? "▴" : "▾"}</th>
-                    <th className={th}>الصافي</th><th className={th}>ارقام الحسابات</th><th className={th}>ايام العمل</th><th className={th}>ساعات تأخير/انصراف (د)</th><th className={th}>الاجازة المستخدمة</th><th className={th}>حصة الشركة</th>
+                    <SortTh label="الصافي" sortKey="net" sort={sort} onSort={setSort} />
+                    <SortTh label="ارقام الحسابات" sortKey="bank" sort={sort} onSort={setSort} />
+                    <SortTh label="ايام العمل" sortKey="worked" sort={sort} onSort={setSort} />
+                    <SortTh label="ساعات تأخير/انصراف (د)" sortKey="late" sort={sort} onSort={setSort} />
+                    <SortTh label="الاجازة المستخدمة" sortKey="leave" sort={sort} onSort={setSort} />
+                    <SortTh label="حصة الشركة" sortKey="share" sort={sort} onSort={setSort} />
                     <th className={`${th} print:hidden`} />
                   </tr>
                 </thead>
                 <tbody>
-                  {data.map(({ r, c, e }, i) => (
+                  {sortedData.map(({ r, c, e }, i) => (
                     <tr key={r.id} className="border-t hover:bg-muted/30">
                       <td className={td}>{i + 1}</td>
                       <td className={td} dir="ltr">{e?.employee_code ?? "—"}</td>
