@@ -233,6 +233,7 @@ function Payroll() {
   const all = entries.data ?? [];
   const keep = employeeRowFilter(emps ?? [], filters);
   const view = all
+    .filter((r) => empById.get(r.user_id)?.hr_hidden !== true)
     .filter((r) => keep(r.user_id))
     .filter((r) => paymentMode === "all" || (paymentMode === "bank") === paidByBank(empById.get(r.user_id)?.bank_account))
     .sort((a, b) => String(empById.get(a.user_id)?.employee_code ?? "").localeCompare(String(empById.get(b.user_id)?.employee_code ?? ""), "en", { numeric: true }));
