@@ -25,6 +25,7 @@ import { employeeRowFilter } from "@/lib/report-filters";
 import { bankCsv, DED_COLS, EARN_COLS, paidByBank, reviewSheet, sheetRow, sheetTotals, type PaymentMode, type SheetRow } from "@/lib/payroll-sheet";
 import { rangeDays, type DateRange } from "@/lib/date-range";
 import { screenAllowed } from "@/lib/screen-access";
+import { PayrollCalendar } from "@/components/hr/PayrollCalendar";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   staticData: { sitemap: false },
@@ -360,8 +361,7 @@ function Payroll() {
   return (
     <>
       <PageHeader
-        title="توليد الرواتب"
-        subtitle="توليد واعتماد وطباعة الرواتب"
+        title="الرواتب والعمليات المالية"
         pay
         action={
           <div className="flex items-center gap-2 print:hidden">
@@ -371,6 +371,7 @@ function Payroll() {
         }
       />
 
+      <PayrollCalendar month={thisMonth} startDay={startDay} range={range} onSelect={(r) => { setPicked(r); setReviewOpen(false); setAttFor(null); setSlipFor(null); }} />
       <Card className="mb-4 overflow-hidden">
         <div className="border-b p-4">
           <h2 className="font-semibold">توليد الرواتب</h2>
