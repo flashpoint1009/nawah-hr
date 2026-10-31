@@ -141,7 +141,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className={`sticky top-0 z-40 border-b glass print:hidden ${isPortal ? "hidden md:block" : ""}`}>
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 md:px-6">
-            <BackButton className={employeeOnly ? "" : "lg:hidden"} fallback={employeeOnly ? "/m" : "/dashboard"} />
+            <BackButton fallback={employeeOnly ? "/m" : "/dashboard"} />
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <button type="button" aria-label="فتح القائمة" className={`grid h-9 w-9 place-items-center rounded-lg border bg-background hover:bg-muted ${employeeOnly ? "" : "lg:hidden"}`}>
