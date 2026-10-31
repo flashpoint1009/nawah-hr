@@ -168,6 +168,10 @@
 @media (prefers-reduced-motion: reduce) { .rise-in, .ripple-ring { animation: none !important; } }
 
 /* Operational dashboard uses workspace tokens; public brand styles stay isolated. */
+.hr-file-progress { appearance: none; overflow: hidden; border-radius: var(--radius-sm); background: var(--muted); }
+.hr-file-progress::-webkit-progress-bar { background: var(--muted); }
+.hr-file-progress::-webkit-progress-value { background: var(--primary); }
+.hr-file-progress::-moz-progress-bar { background: var(--primary); }
 .operations-dashboard { letter-spacing: 0; }
 .operations-total { background: var(--foreground); color: var(--card); border-color: var(--foreground); box-shadow: var(--shadow-card); }
 .operations-budget { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

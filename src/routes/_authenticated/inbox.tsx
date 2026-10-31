@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, X } from "lucide-react";
+import { Check, X, Plane, CalendarDays, Clock, HandCoins, Inbox } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, PageHeader, StatusBadge } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
@@ -19,10 +19,12 @@ import { CLEARANCE_STEPS, daysInclusive, nextClearanceStep } from "@/lib/leave-r
 import { useSubscription } from "@/hooks/use-subscription";
 import { requestFeature } from "@/lib/subscription-rules";
 import { canDecideClearance } from "@/lib/role-rules";
+import { requestCounts, type RequestCategory } from "@/lib/hr-workspace";
+import { SecretPayField } from "@/components/hr/PayLock";
 
 export const Route = createFileRoute("/_authenticated/inbox")({
   staticData: { sitemap: false },
-  head: () => pageHead("صندوق الطلبات | نواة", "نواة — صندوق الطلبات لإدارة الموارد البشرية والحضور والرواتب داخل الشركة."),
+  head: () => pageHead("مركز الطلبات والإجازات | نواة", "مركز موحد للإجازات والمأموريات والأذونات والإضافي والسلف ومسارات إخلاء الطرف في نواة."),
   component: InboxPage,
 });
 
@@ -40,6 +42,9 @@ type Item = {
   decided_by: string | null;
   decided_at: string | null;
   created_at: string;
+  category: RequestCategory;
+  amount?: number;
+  installments?: number;
 };
 
 function useInbox() {
@@ -57,18 +62,21 @@ function useInbox() {
       const items: Item[] = [
         ...(lv.data ?? []).map((l) => ({
           key: "l" + l.id, table: "hr_leave_requests" as const, id: l.id, user_id: l.user_id,
+          category: l.leave_type === "mission" ? "mission" as const : "leave" as const,
           title: `إجازة ${LEAVE[l.leave_type] ?? l.leave_type}`,
           detail: `${l.start_date} ← ${l.end_date} · ${l.days} يوم (مدفوع ${l.paid_days} / بدون أجر ${l.unpaid_days})`,
           status: l.status, decided_by: l.decided_by, decided_at: l.decided_at, created_at: l.created_at,
         })),
         ...(rq.data ?? []).map((r) => ({
           key: "r" + r.id, table: "hr_requests" as const, id: r.id, user_id: r.user_id,
+          category: r.kind === "overtime" ? "overtime" as const : "permission" as const,
           title: REQ[r.kind] ?? r.kind, detail: `${r.request_date} · ${r.minutes} دقيقة${r.reason ? " · " + r.reason : ""}`,
           status: r.status, decided_by: r.decided_by, decided_at: r.decided_at, created_at: r.created_at,
         })),
         ...(adv.data ?? []).map((a) => ({
           key: "a" + a.id, table: "hr_advances" as const, id: a.id, user_id: a.user_id,
-          title: "سلفة", detail: `${a.total_amount} ج.م على ${a.installments_count} أقساط`,
+          category: "advance" as const, amount: Number(a.total_amount), installments: a.installments_count,
+          title: "سلفة", detail: "",
           status: a.status, decided_by: null, decided_at: null, created_at: a.created_at,
         })),
       ].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -88,6 +96,8 @@ function InboxPage() {
   const { filters, setFilters } = useReportFilters();
   const [kindFilter, setKindFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
+  const [category, setCategory] = useState<RequestCategory | "">("");
+  const [tab, setTab] = useState("decide");
 
   const decide = useMutation({
     mutationFn: async ({ item, status }: { item: Item; status: "approved" | "rejected" }) => {
@@ -113,7 +123,9 @@ function InboxPage() {
   const directReports = new Set((emps ?? []).filter((e) => e.manager_id === uid).map((e) => e.id));
   const allToDecide = data?.items.filter((i) => i.user_id !== uid && (me?.isHr || (i.table !== "hr_advances" && directReports.has(i.user_id)))) ?? [];
   const keep = employeeRowFilter(emps ?? [], filters);
-  const toDecide = allToDecide.filter((i) => keep(i.user_id) && (!kindFilter || i.title === kindFilter) && (!statusFilter || i.status === statusFilter));
+  const scoped = allToDecide.filter(i => keep(i.user_id));
+  const counts = requestCounts(scoped);
+  const toDecide = scoped.filter((i) => (!category || i.category === category) && (!kindFilter || i.title === kindFilter) && (!statusFilter || i.status === statusFilter));
   const kinds = [...new Set(allToDecide.map((i) => i.title))];
   const clearances = data?.clearances ?? [];
 
@@ -124,7 +136,7 @@ function InboxPage() {
           <span className="font-semibold">{i.title}</span>
           <StatusBadge status={i.status} />
         </div>
-        <div className="mt-1 text-sm text-muted-foreground">{canDecide && <b className="text-foreground">{nameOf(i.user_id)} · </b>}{i.detail}</div>
+        <div className="mt-1 text-sm text-muted-foreground">{canDecide && <b className="text-foreground">{nameOf(i.user_id)} · </b>}{i.category === "advance" ? <><SecretPayField value={i.amount ?? 0} /> · {i.installments} أقساط</> : i.detail}</div>
         {i.decided_at && <div className="mt-1 text-xs text-muted-foreground">قرار: {nameOf(i.decided_by)} · <span dir="ltr">{i.decided_at.slice(0, 16).replace("T", " ")}</span></div>}
       </div>
       {canDecide && i.status === "pending" && (
@@ -138,11 +150,21 @@ function InboxPage() {
 
   return (
     <>
-      <PageHeader title="الطلبات والموافقات" subtitle="الإجازات، الإضافي، الأذونات، السلف، وإخلاء الطرف" />
+      <PageHeader title="مركز الطلبات والإجازات" pay={!!me?.isHr} />
       {isPending && <p className="mb-4 text-sm text-muted-foreground">جارٍ تحميل الطلبات…</p>}
       {isError && <p role="alert" className="mb-4 text-sm text-destructive">تعذر تحميل الطلبات. <Button variant="link" onClick={() => refetch()}>إعادة المحاولة</Button></p>}
-      <Tabs defaultValue="decide" dir="rtl">
-        <TabsList>
+      <section aria-label="طلبات بانتظار القرار" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        {[
+          { key: "", label: "كل المنتظر", icon: Inbox, count: scoped.filter(i => i.status === "pending").length },
+          { key: "leave", label: "الإجازات", icon: CalendarDays, count: counts.leave },
+          { key: "mission", label: "المأموريات", icon: Plane, count: counts.mission },
+          { key: "permission", label: "الأذونات", icon: Clock, count: counts.permission },
+          { key: "overtime", label: "العمل الإضافي", icon: Clock, count: counts.overtime },
+          ...(me?.isHr && subscription.has("advances") ? [{ key: "advance", label: "السلف", icon: HandCoins, count: counts.advance }] : []),
+        ].map((c, n) => <Button key={c.key} variant="outline" aria-pressed={category === c.key && statusFilter === "pending"} onClick={() => { setCategory(c.key as RequestCategory | ""); setKindFilter(""); setStatusFilter("pending"); setTab("decide"); }} className={`h-auto min-h-24 min-w-0 flex-col items-start gap-2 rounded-lg p-4 text-start ${category === c.key && statusFilter === "pending" ? "border-primary bg-secondary ring-1 ring-primary" : "bg-card"}`}><span className="flex w-full items-center justify-between gap-2 text-xs text-muted-foreground">{c.label}<c.icon className={`h-4 w-4 ${n % 2 ? "text-gold" : "text-primary"}`} /></span><span className="num text-2xl font-bold">{isPending || isError ? "—" : c.count.toLocaleString("ar-EG")}</span></Button>)}
+      </section>
+      <Tabs value={tab} onValueChange={setTab} dir="rtl">
+        <TabsList className="h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="decide">بانتظار قراري ({allToDecide.filter((i) => i.status === "pending").length.toLocaleString("ar-EG")})</TabsTrigger>
           <TabsTrigger value="mine">طلباتي</TabsTrigger>
           {subscription.has("clearance") && <TabsTrigger value="clearance">إخلاء الطرف</TabsTrigger>}
@@ -152,13 +174,13 @@ function InboxPage() {
           <ReportFiltersBar
             filters={filters}
             onChange={setFilters}
-            extraCount={(kindFilter ? 1 : 0) + (statusFilter ? 1 : 0)}
-            onReset={() => { setKindFilter(""); setStatusFilter(""); }}
+            extraCount={(kindFilter ? 1 : 0) + (statusFilter ? 1 : 0) + (category ? 1 : 0)}
+            onReset={() => { setKindFilter(""); setStatusFilter(""); setCategory(""); }}
             resultCount={toDecide.length}
             totalCount={allToDecide.length}
             extra={
               <>
-                <select className={filterSelectCls} value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label="نوع الطلب">
+                <select className={filterSelectCls} value={kindFilter} onChange={(e) => { setKindFilter(e.target.value); setCategory(""); }} aria-label="نوع الطلب">
                   <option value="">كل أنواع الطلبات</option>
                   {kinds.map((k) => <option key={k} value={k}>{k}</option>)}
                 </select>

@@ -16,6 +16,7 @@ import { useDepartments, useEmployees, useShifts, useSites } from "@/hooks/use-h
 import { createEmployee } from "@/lib/hr-staff.functions";
 import { useSubscription } from "@/hooks/use-subscription";
 import { EmployeeImport } from "@/components/hr/EmployeeImport";
+import { fileCompletion } from "@/lib/hr-workspace";
 
 export const Route = createFileRoute("/_authenticated/employees")({
   staticData: { sitemap: false },
@@ -49,6 +50,14 @@ function Employees() {
   return (
     <>
       <PageHeader title="دليل الموظفين" pay={payroll} action={canHire && <div className="flex flex-wrap gap-2">{me?.isHr && <EmployeeImport existingCodes={(emps ?? []).map((e) => e.employee_code)} />}<NewHire /></div>} />
+      <section aria-label="ملخص ملفات الموظفين" className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: "موظفون نشطون", value: (emps ?? []).filter(e => e.is_active && !e.hr_file_pending).length, tone: "bg-tint-teal text-primary", selected: "active" },
+          { label: "ملفات معلّقة", value: (emps ?? []).filter(e => e.hr_file_pending).length, tone: "bg-tint-coral text-accent-foreground", selected: "pending" },
+          { label: "غير نشطين", value: (emps ?? []).filter(e => !e.is_active && !e.hr_file_pending).length, tone: "bg-tint-ink text-foreground", selected: "inactive" },
+          { label: "اكتمال البيانات الأساسية", value: emps?.length ? Math.round(emps.reduce((sum, e) => sum + fileCompletion(e).percent, 0) / emps.length) : 0, tone: "bg-secondary text-success", selected: "" },
+        ].map((s, i) => <Button key={s.label} variant="outline" aria-pressed={status === s.selected} onClick={() => setStatus(status === s.selected ? "" : s.selected)} className={`h-auto min-h-24 min-w-0 flex-col items-start gap-2 whitespace-normal rounded-lg p-4 text-start ${s.tone}`}><span className="text-xs">{s.label}</span><span className="num text-2xl font-bold">{emps ? s.value.toLocaleString("ar-EG") + (i === 3 ? "٪" : "") : "—"}</span></Button>)}
+      </section>
       <div className="mb-4 grid gap-2 sm:grid-cols-4">
         <Input placeholder="بحث بالاسم أو الكود" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className={sel} value={dept} onChange={(e) => setDept(e.target.value)}>
@@ -69,7 +78,7 @@ function Employees() {
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
-            <tr>{["الكود", "الاسم", "الوظيفة", "القسم", "التعيين", ...(payroll ? ["إجمالي الراتب"] : []), "الحالة"].map((h) => <th key={h} className="px-4 py-3 text-start font-medium">{h}</th>)}</tr>
+            <tr>{["الكود", "الاسم", "الوظيفة", "القسم", "التعيين", ...(payroll ? ["إجمالي الراتب"] : []), "اكتمال البيانات", "الحالة"].map((h) => <th key={h} className="px-4 py-3 text-start font-medium">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y">
             {list.map((e) => (
@@ -80,6 +89,7 @@ function Employees() {
                 <td className="px-4 py-3">{deptName(e.department_id)}</td>
                 <td className="num px-4 py-3" dir="ltr">{e.hire_date}</td>
                 {payroll && <td className="px-4 py-3"><SecretPayField value={Number(e.base_salary) + Number(e.non_taxable_salary)} /></td>}
+                <td className="min-w-32 px-4 py-3"><div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>البيانات الأساسية</span><span className="num">{fileCompletion(e).percent}٪</span></div><progress aria-label={`اكتمال بيانات ${e.full_name}`} value={fileCompletion(e).completed} max={fileCompletion(e).total} className="hr-file-progress h-1.5 w-full" /></td>
                 <td className="px-4 py-3">
                   {e.hr_file_pending ? <span className="rounded bg-gold-soft px-2 py-0.5 text-xs text-accent-foreground">ملف معلّق</span>
                     : e.is_active ? <span className="rounded bg-secondary px-2 py-0.5 text-xs text-success">نشط</span>
@@ -87,7 +97,7 @@ function Employees() {
                 </td>
               </tr>
             ))}
-            {list.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">لا توجد نتائج.</td></tr>}
+            {list.length === 0 && <tr><td colSpan={payroll ? 8 : 7} className="px-4 py-10 text-center text-muted-foreground">لا توجد نتائج.</td></tr>}
           </tbody>
         </table>
       </Card>

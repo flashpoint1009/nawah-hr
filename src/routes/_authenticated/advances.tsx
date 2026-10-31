@@ -13,6 +13,8 @@ import { useEmployees, useNameOf } from "@/hooks/use-hr-data";
 import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/components/hr/ReportFilters";
 import { employeeRowFilter } from "@/lib/report-filters";
 import { buildInstallments } from "@/lib/payroll-engine";
+import { advanceSummary } from "@/lib/hr-workspace";
+import { todayCairo } from "@/hooks/use-hr-data";
 
 export const Route = createFileRoute("/_authenticated/advances")({
   staticData: { sitemap: false },
@@ -33,13 +35,15 @@ function Advances() {
     return d.toISOString().slice(0, 7);
   });
 
-  const { data } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["advances"],
     queryFn: async () => {
       const [a, i] = await Promise.all([
         supabase.from("hr_advances").select("*").order("created_at", { ascending: false }),
         supabase.from("hr_advance_installments").select("*").order("installment_no"),
       ]);
+      if (a.error) throw a.error;
+      if (i.error) throw i.error;
       return { advances: a.data ?? [], inst: i.data ?? [] };
     },
   });
@@ -58,12 +62,12 @@ function Advances() {
 
   const keep = employeeRowFilter(emps ?? [], filters);
   const shown = (data?.advances ?? []).filter((a) => keep(a.user_id) && (!statusFilter || a.status === statusFilter));
+  const summary = advanceSummary(shown, data?.inst ?? [], todayCairo().slice(0, 7));
 
   return (
     <>
       <PageHeader
         title="السلف والأقساط"
-        subtitle="تُخصم الأقساط تلقائياً من مسير الشهر المستحق. لطلب سلفة استخدم صندوق الطلبات."
         pay
         action={me?.isHr && <div className="flex items-center gap-2 text-sm">أول قسط <Input type="month" className="w-40" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} /></div>}
       />
@@ -85,6 +89,11 @@ function Advances() {
           </select>
         }
       />
+      {isError && <p role="alert" className="mb-4 text-sm text-destructive">تعذر تحميل السلف. <Button variant="link" onClick={() => refetch()}>إعادة المحاولة</Button></p>}
+      <section aria-label="ملخص السلف" className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-lg border bg-tint-coral p-4"><h2 className="text-xs text-accent-foreground">بانتظار الاعتماد</h2><p className="num mt-2 text-2xl font-bold">{isPending || isError ? "—" : summary.pending.toLocaleString("ar-EG")}</p></div>
+        {[{ label: "أقساط مخصومة", value: summary.deducted }, { label: "رصيد أقساط مستحق", value: summary.remaining }, { label: "المستحق هذا الشهر", value: summary.due }].map(s => <div key={s.label} className="min-w-0 rounded-lg border bg-card p-4"><h2 className="text-xs text-muted-foreground">{s.label}</h2><div className="mt-2 break-words text-xl font-bold text-primary">{isPending || isError ? "—" : <SecretPayField value={s.value} />}</div></div>)}
+      </section>
       <div className="space-y-3">
         {shown.map((a) => {
           const inst = (data?.inst ?? []).filter((i) => i.advance_id === a.id);

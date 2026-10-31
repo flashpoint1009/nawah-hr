@@ -1,10 +1,15 @@
 import { SCREEN_CHOICES } from "./screen-access";
+import { HR_PILLARS } from "./hr-workspace";
 
 export type MenuSection = { id: string; title: string; items: string[] };
 export const MENU_ITEMS = [{ key: "/m", label: "خدماتي", group: "الرئيسية" }, ...SCREEN_CHOICES.filter(c => c.key.startsWith("/") || c.key.startsWith("self:"))];
 export function defaultMenu(): MenuSection[] {
-  const groups = [...new Set(MENU_ITEMS.map(c => c.group))];
-  return groups.map((title, i) => ({ id: `section-${i}`, title, items: MENU_ITEMS.filter(c => c.group === title).map(c => c.key) }));
+  return [
+    { id: "home", title: "الرئيسية وخدماتي", items: ["/dashboard", "/m", ...MENU_ITEMS.filter(c => c.key.startsWith("self:")).map(c => c.key)] },
+    ...HR_PILLARS.map(p => ({ id: p.id, title: p.title, items: [...p.items] })),
+    { id: "delivery", title: "التوصيل", items: ["/delivery", "/courier"] },
+    { id: "settings", title: "الإعدادات وإدارة النظام", items: ["/settings", "/companies"] },
+  ];
 }
 export function validateMenu(sections: MenuSection[]): boolean {
   const ids = new Set<string>(), items = new Set<string>();

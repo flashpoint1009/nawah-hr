@@ -12,6 +12,7 @@ import { useMe } from "@/hooks/use-me";
 import { useEmployees, todayCairo } from "@/hooks/use-hr-data";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { liveBoard, matchesSearch } from "@/lib/attendance-report";
+import { WorkspacePillars } from "@/components/hr/WorkspaceNav";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   staticData: { sitemap: false },
@@ -95,6 +96,7 @@ function Dashboard() {
         </div>
       </header>
 
+      <WorkspacePillars />
       <section aria-label="ملخص العمليات" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="الموظفون" icon={Users} tile="bg-tint-teal text-primary" spark="stroke-primary" value={emps ? number(board.total) : "—"} hint="موظفون نشطون" />
         <Kpi label="الحاضرون اليوم" icon={CheckCheck} tile="bg-tint-teal text-success" spark="stroke-success" value={kpis.data && emps ? number(board.onTime + board.late) : "—"} hint={`${number(board.late)} متأخر`} delay={60} />
