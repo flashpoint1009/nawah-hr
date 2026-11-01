@@ -559,9 +559,11 @@ export type Database = {
           check_in_at: string | null
           check_in_lat: number | null
           check_in_lng: number | null
+          check_in_selfie: string | null
           check_out_at: string | null
           check_out_lat: number | null
           check_out_lng: number | null
+          check_out_selfie: string | null
           created_at: string
           date: string
           early_leave_minutes: number
@@ -581,9 +583,11 @@ export type Database = {
           check_in_at?: string | null
           check_in_lat?: number | null
           check_in_lng?: number | null
+          check_in_selfie?: string | null
           check_out_at?: string | null
           check_out_lat?: number | null
           check_out_lng?: number | null
+          check_out_selfie?: string | null
           created_at?: string
           date: string
           early_leave_minutes?: number
@@ -603,9 +607,11 @@ export type Database = {
           check_in_at?: string | null
           check_in_lat?: number | null
           check_in_lng?: number | null
+          check_in_selfie?: string | null
           check_out_at?: string | null
           check_out_lat?: number | null
           check_out_lng?: number | null
+          check_out_selfie?: string | null
           created_at?: string
           date?: string
           early_leave_minutes?: number
@@ -655,6 +661,38 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_attendance_capabilities: {
+        Row: {
+          gps_enabled: boolean
+          selfie_enabled: boolean
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          gps_enabled?: boolean
+          selfie_enabled?: boolean
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          gps_enabled?: boolean
+          selfie_enabled?: boolean
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_attendance_capabilities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -2454,6 +2492,7 @@ export type Database = {
           late_grace_mode: string
           late_monthly_grace_minutes: number
           late_tiers: Json
+          mobile_attendance_method: string | null
           salary_day_divisor: number
           tenant_id: string
           trusted_device_required: boolean
@@ -2484,6 +2523,7 @@ export type Database = {
           late_grace_mode?: string
           late_monthly_grace_minutes?: number
           late_tiers?: Json
+          mobile_attendance_method?: string | null
           salary_day_divisor?: number
           tenant_id: string
           trusted_device_required?: boolean
@@ -2514,6 +2554,7 @@ export type Database = {
           late_grace_mode?: string
           late_monthly_grace_minutes?: number
           late_tiers?: Json
+          mobile_attendance_method?: string | null
           salary_day_divisor?: number
           tenant_id?: string
           trusted_device_required?: boolean
@@ -3123,6 +3164,21 @@ export type Database = {
         Args: { _in: string; _out: string; _tenant: string; _user: string }
         Returns: Record<string, unknown>
       }
+      commit_mobile_punch: {
+        Args: {
+          _lat: number
+          _lng: number
+          _method: string
+          _photo: string
+          _tenant: string
+          _user: string
+        }
+        Returns: Json
+      }
+      company_attendance_method: {
+        Args: { _method: string }
+        Returns: undefined
+      }
       current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
       dl_can_access_order_path: { Args: { _order: string }; Returns: boolean }
@@ -3177,6 +3233,7 @@ export type Database = {
           late_grace_mode: string
           late_monthly_grace_minutes: number
           late_tiers: Json
+          mobile_attendance_method: string | null
           salary_day_divisor: number
           tenant_id: string
           trusted_device_required: boolean
@@ -3242,6 +3299,10 @@ export type Database = {
         Returns: boolean
       }
       is_master: { Args: { _user: string }; Returns: boolean }
+      master_attendance_capabilities: {
+        Args: { _gps: boolean; _selfie: boolean; _tenant: string }
+        Returns: undefined
+      }
       master_governance_action: {
         Args: {
           _action: string
@@ -3259,6 +3320,7 @@ export type Database = {
         Returns: undefined
       }
       master_switch_company: { Args: { _tenant: string }; Returns: undefined }
+      mobile_attendance_config: { Args: { _tenant: string }; Returns: Json }
       my_company_blocked_screens: { Args: never; Returns: Json }
       my_company_suspension: { Args: never; Returns: Json }
       my_screen_access: { Args: never; Returns: Json }

@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AttendanceMethodControl } from "@/components/hr/settings/AttendanceMethodControl";
 
 const options = queryOptions({ queryKey: ["companies-demos"], queryFn: () => listCompaniesAndDemos() });
 export const Route = createFileRoute("/_authenticated/companies")({
@@ -94,6 +95,7 @@ function CompaniesPage() {
       }}>{c.suspended_at?"إعادة التشغيل":"إيقاف الشركة"}</Button><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div></div>
       {c.suspended_at && <p className="mt-2 text-sm text-destructive">السبب: {c.suspend_reason}</p>}
       <div className="mt-3 divide-y">{data.administrators.filter(p=>p.tenant_id===c.id).map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{p.full_name}</span><span className="text-muted-foreground">{p.roles.includes("company_admin")?"مدير الشركة":"مدير الموارد"}</span><span dir="ltr" className="text-muted-foreground">{p.personal_email}</span></div>)}</div>
+      <div className="mt-4 border-t pt-4"><h3 className="mb-3 text-sm font-semibold">طرق الحضور المتاحة في الاشتراك</h3><AttendanceMethodControl tenantId={c.id} master /></div>
     </article>)}</div> : <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">{data.plans.map(p=><article key={p.id} className="rounded-lg border bg-card p-5 text-center shadow-card">
         <p className="font-display text-3xl font-bold text-gold">{p.max_employees.toLocaleString("ar-EG")}</p>

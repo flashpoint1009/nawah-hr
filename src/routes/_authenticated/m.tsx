@@ -30,6 +30,8 @@ import { registerPunchDevice } from "@/lib/device-registration.functions";
 import { punchDeviceId } from "@/lib/punch-device";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { MENU_ITEMS, visibleMenu } from "@/lib/menu-layout";
+import { methodAvailable, needsGps, needsSelfie, parseAttendanceConfig } from "@/lib/mobile-attendance";
+import { SelfieCapture } from "@/components/hr/SelfieCapture";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -68,6 +70,7 @@ function MobilePortal() {
     if ((tab === "requests" && !can("self:requests")) || (tab === "team" && !can("self:team")) || (tab === "me" && !can("self:pay"))) setTab("home");
   }, [tab, me, subscription.data]);
   const [askOpen, setAskOpen] = useState(false);
+  const [selfieOpen, setSelfieOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [customMenuOpen, setCustomMenuOpen] = useState(false);
   const customMenu = useMyMenu();
@@ -114,28 +117,31 @@ function MobilePortal() {
   const policy = policyFor(me?.profile);
 
   const gpsEnabled = useQuery({
-    queryKey: ["gps_attendance", me?.profile?.tenant_id],
+    queryKey: ["mobile-attendance", me?.profile?.tenant_id],
     enabled: !!me?.profile?.tenant_id,
     queryFn: async () => {
       const tenantId = me?.profile?.tenant_id;
-      if (!tenantId) return false;
-      const { data, error } = await supabase.from("payroll_settings").select("gps_attendance_enabled").eq("tenant_id", tenantId).maybeSingle();
+      if (!tenantId) throw new Error("لا توجد شركة");
+      const { data, error } = await supabase.rpc("mobile_attendance_config", { _tenant: tenantId });
       if (error) throw error;
-      return data?.gps_attendance_enabled === true;
+      return parseAttendanceConfig(data);
     },
   });
   const punch = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (selfie?: string) => {
       if (!can("self:attendance")) throw new Error("تسجيل الحضور غير متاح لحسابك");
+      const config = gpsEnabled.data;
+      if (!config || !methodAvailable(config)) throw new Error("طريقة الحضور غير متاحة");
       const deviceId = punchDeviceId();
       await registerDevice({ data: { fingerprint: deviceId, model: navigator.userAgent.slice(0, 180) } });
-      const pos = await new Promise<GeolocationPosition>((ok, fail) =>
-        navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
-      return recordPunch({ data: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy, device_id: deviceId } });
+      const pos = needsGps(config.method) ? await new Promise<GeolocationPosition>((ok, fail) =>
+        navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })) : null;
+      return recordPunch({ data: { ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } : {}), selfie, device_id: deviceId } });
     },
     onSuccess: (r) => {
       toast.success(r.kind === "check_in" ? `تم تسجيل الحضور — ${r.site}` : `تم تسجيل الانصراف — ${r.site}`);
       qc.invalidateQueries({ queryKey: ["portal"] });
+      setSelfieOpen(false);
     },
     onError: (e) => toast.error(e.message.includes("denied") || e.message.includes("permission") ? "اسمح بالوصول للموقع من إعدادات المتصفح" : e.message),
   });
@@ -194,7 +200,7 @@ function MobilePortal() {
     permCount: reportDays.filter((x) => x.permissionMinutes > 0).length,
   };
   const punchDone = !!todayRow?.check_in_at && !!todayRow?.check_out_at;
-  const punchHint = gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : gpsEnabled.data !== true ? "تسجيل الحضور بالموقع غير مفعّل من الموارد البشرية" : punch.isPending ? "جارٍ تحديد موقعك…" : !todayRow?.check_in_at ? "اضغط البصمة بالأسفل لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة بالأسفل لتسجيل الانصراف" : "تم تسجيل حضور اليوم";
+  const punchHint = gpsEnabled.isPending ? "جارٍ التحقق من تسجيل الحضور…" : gpsEnabled.isError ? "تعذر التحقق من إتاحة الحضور" : !gpsEnabled.data || !methodAvailable(gpsEnabled.data) ? "تسجيل الحضور بالموبايل غير متاح؛ راجع المسؤول" : punch.isPending ? "جارٍ تسجيل الحضور…" : !todayRow?.check_in_at ? "اضغط البصمة بالأسفل لتسجيل الحضور" : !todayRow?.check_out_at ? "اضغط البصمة بالأسفل لتسجيل الانصراف" : "تم تسجيل حضور اليوم";
   const showCourier = can("/courier");
 
   const tabBtn = (key: Tab, label: string, Icon: typeof Home) => (
@@ -370,6 +376,7 @@ function MobilePortal() {
       </button>}
       {can("self:requests") && <QuickRequest open={askOpen} onClose={() => setAskOpen(false)} />}
       {can("self:report") && <MyAttendanceReport open={reportOpen} onOpenChange={setReportOpen} days={reportDays} month={ym} />}
+      <SelfieCapture open={selfieOpen} onClose={() => setSelfieOpen(false)} onCapture={jpeg => punch.mutate(jpeg)} busy={punch.isPending} />
       <Dialog open={customMenuOpen} onOpenChange={setCustomMenuOpen}><DialogContent dir="rtl" className="max-h-[80vh] max-w-sm overflow-y-auto"><DialogHeader><DialogTitle>قوائمي</DialogTitle></DialogHeader>{customMenu.isError ? <p role="alert" className="text-destructive">تعذر تحميل القوائم.</p> : portalMenu.map(s => <div key={s.id}><h3 className="mb-2 text-sm font-semibold text-primary">{s.title}</h3>{s.items.map(key => key.startsWith("/") ? <Link key={key} to={key} onClick={() => setCustomMenuOpen(false)} className="flex items-center justify-between border-b py-3 text-sm">{MENU_ITEMS.find(c => c.key === key)?.label}<ChevronLeft className="h-4 w-4" /></Link> : <Button key={key} variant="ghost" className="h-auto w-full justify-between rounded-none border-b py-3" onClick={() => openMenuItem(key)}>{MENU_ITEMS.find(c => c.key === key)?.label}<ChevronLeft className="h-4 w-4" /></Button>)}</div>)}</DialogContent></Dialog>
 
       {/* Bottom bar with the fingerprint in the middle */}
@@ -379,17 +386,17 @@ function MobilePortal() {
           {tabBtn("home", "الرئيسية", Home)}
           {can("self:requests") && tabBtn("requests", "طلباتي", FileText)}
           <div className="flex flex-1 flex-col items-center">
-            <button
+            <Button
               type="button"
-              onClick={() => punch.mutate()}
-              disabled={!can("self:attendance") || gpsEnabled.data !== true || punch.isPending || punchDone}
+              onClick={() => gpsEnabled.data && needsSelfie(gpsEnabled.data.method) ? setSelfieOpen(true) : punch.mutate(undefined)}
+              disabled={!can("self:attendance") || !gpsEnabled.data || !methodAvailable(gpsEnabled.data) || punch.isPending || punchDone}
               aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
               className="press relative -mt-8 grid h-[70px] w-[70px] place-items-center rounded-full bg-teal-grad text-primary-foreground shadow-glow ring-4 ring-card disabled:opacity-70"
             >
               {!punchDone && <span aria-hidden className="ripple-ring absolute inset-0 rounded-full border-2 border-ring" />}
               {punch.isPending && <span className="absolute inset-0 animate-ping rounded-full bg-ring/40 motion-reduce:animate-none" />}
               <Fingerprint className="relative h-9 w-9" strokeWidth={1.5} />
-            </button>
+            </Button>
             <span className="pb-2 pt-1 text-[11px] font-medium text-muted-foreground">{punchDone ? "تم" : todayRow?.check_in_at ? "انصراف" : "بصمة"}</span>
           </div>
           {showCourier ? (
