@@ -15,6 +15,9 @@ export const Route = createFileRoute("/")({
     meta: [
       ...pageHead("نواة | برنامج الموارد البشرية والرواتب في مصر", "نواة منصة عربية لإدارة الموارد البشرية والرواتب في مصر: الحضور والانصراف، الإجازات، التأمينات وضريبة كسب العمل، وفق قانون العمل 14/2025. اطلب عرضًا تجريبيًا.").meta,
       { property: "og:url", content: "https://nawah.storhup.com/" },
+      { property: "og:image", content: "https://nawah.storhup.com/og-nawah-v2.jpg" },
+      { name: "twitter:image", content: "https://nawah.storhup.com/og-nawah-v2.jpg" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/" }],
     scripts: [{ type: "application/ld+json", children: JSON.stringify([{"@context": "https://schema.org", "@type": "Organization", "@id": "https://nawah.storhup.com/#organization", "name": "نواة", "alternateName": "Nawah HR", "url": "https://nawah.storhup.com/"}, {"@context": "https://schema.org", "@type": "WebSite", "name": "نواة", "url": "https://nawah.storhup.com/", "inLanguage": "ar-EG", "publisher": {"@id": "https://nawah.storhup.com/#organization"}}, {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "نواة", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "url": "https://nawah.storhup.com/", "description": "نواة منصة عربية لإدارة الموارد البشرية والرواتب في مصر: الحضور والانصراف، الإجازات، التأمينات وضريبة كسب العمل، وفق قانون العمل 14/2025. اطلب عرضًا تجريبيًا.", "inLanguage": "ar-EG"}]) }],
