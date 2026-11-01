@@ -9,16 +9,13 @@ import type { Json } from "@/integrations/supabase/types";
 import { Card, PageHeader } from "@/components/hr/AppShell";
 import { ShiftsPanel } from "@/components/hr/settings/ShiftsPanel";
 import { SitesPanel } from "@/components/hr/settings/SitesPanel";
-import { PunchRulesPanel } from "@/components/hr/settings/PunchRulesPanel";
 import { HolidaysPanel } from "@/components/hr/settings/HolidaysPanel";
 import { StatutoryPanel } from "@/components/hr/settings/StatutoryPanel";
 import { PayPlansPanel } from "@/components/hr/settings/PayPlansPanel";
 import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
 import { NotificationRulesPanel } from "@/components/hr/settings/NotificationRulesPanel";
-import { MasterGovernancePanel } from "@/components/hr/settings/MasterGovernancePanel";
 import { CompanyScreensPanel } from "@/components/hr/settings/CompanyScreensPanel";
-import { MenuLayoutPanel } from "@/components/hr/settings/MenuLayoutPanel";
 import { AttendanceTab, LeaveTab, NumberField, PenaltiesTab, Section, type TabProps } from "@/components/hr/settings/PolicyTabs";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,7 +47,7 @@ function SettingsPage() {
   const hasPayroll = subscription.has("payroll");
   const hasPlans = subscription.has("pay_plans");
   const allowedTabs = TABS.filter((key) => key === "master" ? me?.isMaster : key === "menus" ? false : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
-  const canEdit = !!me?.isHr;
+  const canEdit = !!me?.isHr && !me.isMaster;
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CompanyPolicy>(policy);
   useEffect(() => setDraft(policy), [policy]);
@@ -93,7 +90,7 @@ function SettingsPage() {
           {allowedTabs.includes("salary") && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الرواتب والخطط</TabsTrigger>}
           {allowedTabs.includes("devices") && <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>}
           {allowedTabs.includes("access") && <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>}
-          {me?.isMaster && <TabsTrigger value="master" className="gap-2"><ShieldCheck className="h-4 w-4" /> تحكم master</TabsTrigger>}
+          {me?.isMaster && <TabsTrigger value="master" className="gap-2"><ShieldCheck className="h-4 w-4" /> شاشات الشركات</TabsTrigger>}
         </TabsList>
 
         {policyTab && hasPlans && (
