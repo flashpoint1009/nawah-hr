@@ -351,6 +351,13 @@
       "when": 1793564045921,
       "tag": "0049_company_screen_ceiling",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793564752121,
+      "tag": "0050_company_kill_switch",
+      "breakpoints": true
     }
   ]
 }
