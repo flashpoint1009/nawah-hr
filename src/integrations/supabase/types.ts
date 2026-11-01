@@ -2894,28 +2894,46 @@ export type Database = {
       }
       tenants: {
         Row: {
+          activity: string | null
+          address: string | null
+          commercial_register: string | null
           created_at: string
           email_domain: string | null
           id: string
+          is_platform: boolean
           name: string
+          phone: string | null
           suspend_reason: string | null
           suspended_at: string | null
+          tax_id: string | null
         }
         Insert: {
+          activity?: string | null
+          address?: string | null
+          commercial_register?: string | null
           created_at?: string
           email_domain?: string | null
           id?: string
+          is_platform?: boolean
           name: string
+          phone?: string | null
           suspend_reason?: string | null
           suspended_at?: string | null
+          tax_id?: string | null
         }
         Update: {
+          activity?: string | null
+          address?: string | null
+          commercial_register?: string | null
           created_at?: string
           email_domain?: string | null
           id?: string
+          is_platform?: boolean
           name?: string
+          phone?: string | null
           suspend_reason?: string | null
           suspended_at?: string | null
+          tax_id?: string | null
         }
         Relationships: []
       }
