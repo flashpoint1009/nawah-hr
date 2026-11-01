@@ -2,7 +2,7 @@ import { HR_ACCESS_ROLES } from "./role-rules";
 import { REPORTS, type ReportType } from "./report-center";
 import { routeFeature, type Entitlement } from "./subscription-rules";
 
-export type AccessContext = { roles: readonly string[]; canApprove: boolean; isMaster?: boolean };
+export type AccessContext = { roles: readonly string[]; canApprove: boolean; isMaster?: boolean; blocked?: readonly string[] };
 export type ScreenChoice = { key: string; label: string; group: string; boundary: "all" | "hr" | "approvals" | "dispatch" | "courier" | "admin" | "access"; feature?: Entitlement | undefined; parent?: string };
 const hr = (key: string, label: string, group: string): ScreenChoice => ({ key, label, group, boundary: "hr" });
 export const SCREEN_CHOICES: ScreenChoice[] = [
@@ -42,6 +42,24 @@ export function canManageScreens(roles: readonly string[], isMaster = false): bo
   return isMaster && roles.includes("admin");
 }
 
+/** Company HR leaders distribute screens to their staff, inside the ceiling master sets per company. */
+export function canDistributeScreens(roles: readonly string[], isMaster = false): boolean {
+  return canManageScreens(roles, isMaster) || roles.some((r) => r === "company_admin" || r === "hr_manager");
+}
+
+/** Screens only master may grant; company HR can never hand them out. */
+export const MASTER_ONLY_SCREENS = ["settings:access", "/companies"] as const;
+export const masterOnlyScreen = (key: string) => (MASTER_ONLY_SCREENS as readonly string[]).includes(key);
+
+export type ScreenTemplate = { id: string; label: string; hint: string; pick: (c: ScreenChoice) => boolean };
+const reportKeys = (c: ScreenChoice) => c.key === "/reports" || c.key.startsWith("report:");
+export const SCREEN_TEMPLATES: ScreenTemplate[] = [
+  { id: "employee", label: "موظف", hint: "يبصم ويطلب فقط", pick: (c) => ["self:attendance", "self:report", "self:requests", "self:pay"].includes(c.key) },
+  { id: "manager", label: "مدير مباشر", hint: "يبصم ويطلب ويوافق على طلبات فريقه", pick: (c) => c.group === "خدماتي" || c.key === "/inbox" },
+  { id: "specialist", label: "أخصائي موارد", hint: "الموظفون والحضور والطلبات دون الرواتب والإعدادات", pick: (c) => c.group === "خدماتي" || ["/inbox", "/employees", "/departments", "/org-chart", "/reporting-lines", "/attendance", "/attendance-report", "/attendance-import"].includes(c.key) },
+  { id: "gm", label: "مدير عام", hint: "لوحة الرئيس والتقارير المركزية", pick: (c) => c.group === "خدماتي" || ["/dashboard", "/inbox", "/org-chart", "/attendance-report"].includes(c.key) || reportKeys(c) },
+];
+
 export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
   const isHr = ctx.roles.some((r) => HR_ACCESS_ROLES.includes(r as typeof HR_ACCESS_ROLES[number]));
   switch (choice.boundary) {
@@ -51,13 +69,14 @@ export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
     case "dispatch": return ctx.roles.some((r) => ["admin", "company_admin", "delivery_manager"].includes(r));
     case "courier": return ctx.roles.includes("courier");
     case "admin": return canManageScreens(ctx.roles, ctx.isMaster);
-    case "access": return canManageScreens(ctx.roles, ctx.isMaster);
+    case "access": return canDistributeScreens(ctx.roles, ctx.isMaster);
   }
 }
 
 export function screenAllowed(key: string, ctx: AccessContext, selected: readonly string[] | null, hasFeature: (f: Entitlement) => boolean = () => true): boolean {
   const choice = SCREEN_CHOICES.find((c) => c.key === key);
   if (!choice || !withinRole(choice, ctx)) return false;
+  if (!ctx.isMaster && ctx.blocked?.includes(key)) return false;
   const feature = choice.feature ?? (key.startsWith("/") ? routeFeature(key) : null);
   if (feature && !hasFeature(feature)) return false;
   if (selected !== null && !selected.includes(key)) return false;

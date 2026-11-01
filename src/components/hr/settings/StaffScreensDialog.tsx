@@ -5,7 +5,8 @@ import { Eye, Lock, RotateCcw, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SCREEN_CHOICES, screenAllowed, withinRole } from "@/lib/screen-access";
+import { SCREEN_CHOICES, SCREEN_TEMPLATES, masterOnlyScreen, screenAllowed, withinRole } from "@/lib/screen-access";
+import { useMe } from "@/hooks/use-me";
 import { saveStaffScreens } from "@/lib/screen-access.functions";
 import { useSubscription } from "@/hooks/use-subscription";
 import { canAccessApprovals } from "@/lib/role-rules";
@@ -15,8 +16,19 @@ export type ScreenStaff = { id: string; full_name: string; roles: string[]; canA
 export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onClose: () => void }) {
   const sub = useSubscription();
   const qc = useQueryClient();
-  const ctx = { roles: staff.roles, canApprove: canAccessApprovals(staff.roles, staff.canApprove) };
-  const defaults = SCREEN_CHOICES.filter((c) => screenAllowed(c.key, ctx, null, sub.has)).map((c) => c.key);
+  const { data: me } = useMe();
+  const actorMaster = me?.isMaster === true;
+  const blocked = me?.blocked ?? [];
+  const ctx = { roles: staff.roles, canApprove: canAccessApprovals(staff.roles, staff.canApprove), blocked };
+  const grantable = (key: string) => screenAllowed(key, ctx, null, sub.has) && (actorMaster || !masterOnlyScreen(key));
+  const defaults = SCREEN_CHOICES.filter((c) => grantable(c.key)).map((c) => c.key);
+  const applyTemplate = (id: string) => {
+    const t = SCREEN_TEMPLATES.find((x) => x.id === id);
+    if (!t) return;
+    const keys = SCREEN_CHOICES.filter((c) => t.pick(c) && grantable(c.key)).map((c) => c.key);
+    setSelected(keys.filter((k) => { const parent = SCREEN_CHOICES.find((c) => c.key === k)?.parent; return !parent || keys.includes(parent); }));
+    setInherit(false);
+  };
   const [selected, setSelected] = useState<string[]>(staff.screens ?? defaults);
   const [inherit, setInherit] = useState(staff.screens === null);
   const [preview, setPreview] = useState(false);
@@ -36,6 +48,12 @@ export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onC
   return <><Dialog open onOpenChange={(open) => !open && onClose()}>
     <DialogContent dir="rtl" className="flex max-h-[90dvh] max-w-3xl flex-col overflow-hidden">
       <DialogHeader><DialogTitle>الشاشات والتقارير — {staff.full_name}</DialogTitle></DialogHeader>
+      <div className="rounded-xl border bg-muted/30 p-3">
+        <p className="mb-2 text-xs font-semibold text-primary">قوالب جاهزة — اختر قالبًا ثم عدّل عليه</p>
+        <div className="grid gap-2 sm:grid-cols-4">
+          {SCREEN_TEMPLATES.map((t) => <button key={t.id} type="button" onClick={() => applyTemplate(t.id)} className="rounded-lg border bg-card p-2 text-start text-sm transition hover:border-primary hover:bg-primary/5"><span className="block font-semibold">{t.label}</span><span className="block text-[11px] text-muted-foreground">{t.hint}</span></button>)}
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-2 border-b pb-3">
         <Button size="sm" variant="outline" onClick={() => { setSelected(defaults); setInherit(false); }}>تحديد المتاح للدور</Button>
         <Button size="sm" variant="outline" onClick={() => { setSelected([]); setInherit(false); }}>إلغاء التحديد</Button>
@@ -49,10 +67,11 @@ export function StaffScreensDialog({ staff, onClose }: { staff: ScreenStaff; onC
           <div className="grid gap-2 sm:grid-cols-2">
             {SCREEN_CHOICES.filter((c) => c.group === group).map((choice) => {
               const roleOk = withinRole(choice, ctx);
-              const allowed = screenAllowed(choice.key, ctx, null, sub.has);
+              const allowed = grantable(choice.key);
+              const reason = !roleOk ? "خارج صلاحيات الدور" : blocked.includes(choice.key) ? "مقفولة على مستوى الشركة" : masterOnlyScreen(choice.key) && !actorMaster ? "حصرية لإدارة نواة" : "غير مشمولة في باقة الشركة";
               return <label key={choice.key} className={`flex items-start gap-2 rounded-md border p-3 text-sm ${allowed ? "cursor-pointer bg-card" : "bg-muted/40 text-muted-foreground"}`}>
                 <Checkbox checked={allowed && selected.includes(choice.key)} disabled={!allowed || save.isPending} onCheckedChange={(checked) => toggle(choice.key, checked === true)} aria-label={choice.label} />
-                <span className="min-w-0 flex-1"><span className="block">{choice.label}</span>{!allowed && <span className="mt-1 block text-[11px]">{roleOk ? "غير مشمولة في باقة الشركة" : "خارج صلاحيات الدور"}</span>}</span>
+                <span className="min-w-0 flex-1"><span className="block">{choice.label}</span>{!allowed && <span className="mt-1 block text-[11px]">{reason}</span>}</span>
                 {!allowed && <Lock className="h-3.5 w-3.5 shrink-0" />}
               </label>;
             })}
