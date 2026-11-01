@@ -111,6 +111,16 @@ export function AppShell() {
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.id;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
 
+  if (me?.suspension) return (
+    <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="max-w-md rounded-2xl border bg-card p-8 text-center shadow-card">
+        <h1 className="text-xl font-bold text-destructive">حساب شركة {me.suspension.name} موقوف مؤقتًا</h1>
+        <p className="mt-3 text-sm text-muted-foreground">تم إيقاف الدخول من إدارة منصة نواة. تواصل مع مسؤول شركتك.</p>
+        {me.suspension.reason && <p className="mt-3 text-sm">السبب: {me.suspension.reason}</p>}
+        <button className="mt-6 text-sm text-primary underline" onClick={signOut}>تسجيل الخروج</button>
+      </div>
+    </div>
+  );
   return (
     <PayLockProvider>
       <div className="flex min-h-screen">
