@@ -1,0 +1,6 @@
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+export function OpInput({ label, ...props }: React.ComponentProps<typeof Input> & { label: string }) { return <label className="grid gap-2 text-sm"><span>{label}</span><Input aria-label={label} {...props} /></label>; }
+export function OpSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) { return <div className="grid gap-2"><Label>{label}</Label><Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label}><SelectValue placeholder={label} /></SelectTrigger><SelectContent>{options.filter(o => o.value).map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select></div>; }
+export function OpEmpty({ text }: { text: string }) { return <p className="border-y py-12 text-center text-muted-foreground">{text}</p>; }

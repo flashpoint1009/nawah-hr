@@ -16,6 +16,9 @@ export const ALL_FEATURES = Object.keys(FEATURE_LABELS) as PlanFeature[];
 /** Optional business modules a system admin switches on per company, on top of the package. */
 export const MODULE_LABELS = {
   courier: "توصيل الطلبات والتحصيل",
+  tasks: "المهام والتكليفات",
+  sales: "المبيعات والزيارات",
+  forms: "النماذج والموافقات المخصصة",
 } as const;
 export type ModuleKey = keyof typeof MODULE_LABELS;
 export const ALL_MODULES = Object.keys(MODULE_LABELS) as ModuleKey[];
@@ -41,6 +44,9 @@ export function requestFeature(kind: string): PlanFeature {
   return "leaves";
 }
 export function routeFeature(path: string): Entitlement | undefined {
+  if (path === "/tasks") return "tasks";
+  if (path === "/sales") return "sales";
+  if (path === "/forms") return "forms";
   if (path === "/delivery" || path === "/courier") return "courier";
   if (path === "/payroll" || path.startsWith("/payslip/")) return "payroll";
   if (path === "/pay-plans") return "pay_plans";

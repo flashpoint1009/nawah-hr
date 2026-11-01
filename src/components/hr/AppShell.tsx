@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  Settings2, PencilLine,
+  Settings2, PencilLine, ListChecks, ShoppingBag, FileText,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
   Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
@@ -68,6 +68,11 @@ const SECTIONS: NavSection[] = [
     ],
   },
   { title: "التقارير", icon: BarChart3, items: [{ to: "/reports", label: "مركز التقارير", icon: BarChart3, hr: true }] },
+  { title: "التشغيل والأعمال", icon: ListChecks, items: [
+    { to: "/tasks", label: "المهام والتكليفات", icon: ListChecks },
+    { to: "/sales", label: "المبيعات والزيارات", icon: ShoppingBag },
+    { to: "/forms", label: "النماذج والموافقات", icon: FileText },
+  ] },
   {
     // Optional company module: shown only when the company has it and the user has a delivery role.
     title: "التوصيل", icon: Truck,
