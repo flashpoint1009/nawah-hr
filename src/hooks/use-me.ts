@@ -38,6 +38,7 @@ export function useMe() {
         roles: r,
         isMaster,
         blocked,
+        suspension,
         tenantId: scope.data,
         screens,
         canApprove: screenAllowed("/inbox", { roles: r, canApprove: approvalRole, isMaster, blocked }, screens),
