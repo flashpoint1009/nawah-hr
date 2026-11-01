@@ -55,6 +55,11 @@ function CompaniesPage() {
   const modulesMutation = useMutation({ mutationFn: (input: {tenant_id: string; modules: ModuleKey[]}) => saveModules({data: input}),
     onSuccess: () => { qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم تحديث موديولات الشركة"); },
     onError: e => toast.error(e instanceof Error ? e.message : "تعذّر تحديث الموديولات") });
+  const suspend = useMutation({ mutationFn: async (v: {tenant: string; on: boolean; reason: string}) => {
+    const { error } = await supabase.rpc("master_set_company_suspended", { _tenant: v.tenant, _suspended: v.on, _reason: v.reason });
+    if (error) throw new Error(error.message.includes("reason") ? "اكتب سببًا واضحًا للإيقاف" : "تعذّر تغيير حالة الشركة");
+  }, onSuccess: (_d, v) => { qc.invalidateQueries({queryKey:options.queryKey}); toast.success(v.on ? "تم إيقاف الشركة وقفل دخول موظفيها" : "تمت إعادة تشغيل الشركة"); },
+    onError: e => toast.error(e.message) });
   if (!me?.isMaster) return <p className="text-muted-foreground">متاح لحساب master فقط.</p>;
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,7 +85,12 @@ function CompaniesPage() {
       <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4 shrink-0"/>{new Date(d.callback_at).toLocaleString("ar-EG",{timeZone:"Africa/Cairo"})} بتوقيت القاهرة</p>
       {d.status==="pending" && <Button variant="outline" size="sm" className="mt-4" disabled={contacted.isPending} onClick={()=>contacted.mutate(d.id)}><Check/>تم التواصل</Button>}
     </article>)}{!data.demos.length && <p className="py-10 text-muted-foreground">لا توجد طلبات ديمو بعد.</p>}</div> : tab === "companies" ? <div className="space-y-4">{data.companies.map(c=><article key={c.id} className="rounded-lg border bg-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Building2 className="h-5 w-5 text-gold"/>{c.name}</h2><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Building2 className="h-5 w-5 text-gold"/>{c.name}{c.suspended_at && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">موقوفة</span>}</h2><div className="flex gap-2"><Button variant={c.suspended_at?"default":"destructive"} size="sm" disabled={suspend.isPending} onClick={()=>{
+        if (c.suspended_at) { if (confirm(`إعادة تشغيل ${c.name}؟`)) suspend.mutate({tenant:c.id, on:false, reason:""}); return; }
+        const reason = prompt(`سبب إيقاف ${c.name} (كل موظفيها هيتقفل دخولهم فورًا):`);
+        if (reason) suspend.mutate({tenant:c.id, on:true, reason});
+      }}>{c.suspended_at?"إعادة التشغيل":"إيقاف الشركة"}</Button><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div></div>
+      {c.suspended_at && <p className="mt-2 text-sm text-destructive">السبب: {c.suspend_reason}</p>}
       <div className="mt-3 divide-y">{data.administrators.filter(p=>p.tenant_id===c.id).map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{p.full_name}</span><span className="text-muted-foreground">{p.roles.includes("company_admin")?"مدير الشركة":"مدير الموارد"}</span><span dir="ltr" className="text-muted-foreground">{p.personal_email}</span></div>)}</div>
     </article>)}</div> : <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">{data.plans.map(p=><article key={p.id} className="rounded-lg border bg-card p-5 text-center shadow-card">
