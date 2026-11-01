@@ -9,7 +9,9 @@ describe("exclusive master governance", () => {
     expect(canGovern(["employee"], true)).toBe(false);
   });
   it("accepts master as login while preserving employee emails", () => {
-    expect(loginAddress("master")).toBe("master@nawah.storhup.com");
+    expect(loginAddress("master")).toBe("master@nawah.com");
+    expect(loginAddress(" MASTER ")).toBe("master@nawah.com");
+    expect(loginAddress("master@nawah.com")).toBe("master@nawah.com");
     expect(loginAddress("employee@nilco.com")).toBe("employee@nilco.com");
   });
 });
