@@ -64,11 +64,11 @@ function DataCenter() {
       {rows.isPending ? <p className="p-6 text-muted-foreground">جارٍ التحميل…</p> : rows.error ? <p className="p-6 text-destructive">{rows.error.message}</p> :
       <table className="w-full text-sm">
         <thead><tr className="bg-muted/50">{t.columns.filter(c => c !== "id").map(c => <th key={c} className="p-2 text-start font-medium">{c}</th>)}<th className="p-2" /></tr></thead>
-        <tbody>{rows.data?.rows.map(r => <tr key={String(r.id)} className="border-t">
+        <tbody>{rows.data?.rows.map(r => <tr key={String(r["id"])} className="border-t">
           {t.columns.filter(c => c !== "id").map(c => <td key={c} className="p-2">
-            {t.editable.includes(c) ? <button className="group inline-flex items-center gap-1 hover:text-primary" onClick={() => setAction({ kind: "fix", id: String(r.id), field: c, value: String(r[c] ?? "") })}>{String(r[c] ?? "—")}<Pencil className="h-3 w-3 opacity-0 group-hover:opacity-100" /></button> : String(r[c] ?? "—")}
+            {t.editable.includes(c) ? <button className="group inline-flex items-center gap-1 hover:text-primary" onClick={() => setAction({ kind: "fix", id: String(r["id"]), field: c, value: String(r[c] ?? "") })}>{String(r[c] ?? "—")}<Pencil className="h-3 w-3 opacity-0 group-hover:opacity-100" /></button> : String(r[c] ?? "—")}
           </td>)}
-          <td className="p-2 text-end">{table !== "profiles" && <Button size="icon" variant="ghost" aria-label="حذف السجل" onClick={() => setAction({ kind: "delete", id: String(r.id) })}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>
+          <td className="p-2 text-end">{table !== "profiles" && <Button size="icon" variant="ghost" aria-label="حذف السجل" onClick={() => setAction({ kind: "delete", id: String(r["id"]) })}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>
         </tr>)}</tbody>
       </table>}
     </div>
