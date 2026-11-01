@@ -29,7 +29,7 @@
 - Employee documents: private `hr-documents` bucket `<tenant_id>/<user_id>/`, indexed by `hr_employee_documents`; company HR manages, employees read own, via signed links. Why: sensitive papers never public or cross-company.
 
 - Optional modules (first: delivery) are switched per company in `tenant_subscriptions.modules` by the system admin only (`setCompanyModules`), merged by `tenant_has_feature`/`current_subscription`; every module table has a restrictive `tenant_has_feature` RLS wall plus tenant policies. Why: add-ons must stay unreachable without the module, even by URL or API.
-- Delivery (`dl_*`): the database owns numbering, status flow, courier field whitelist, events, alerts and `dl_settle`, mirrored by `src/lib/delivery-rules.ts`; screens `/delivery` (dispatchers) and `/courier`; roles `delivery_manager`/`courier`. Proof photos sit in private `delivery-proofs` under `<tenant_id>/<order_id>/`, signed links. Why: cash and parcel custody must stay auditable whatever path changes an order.
+- Delivery (`dl_*`) rules: see `src/lib/AGENTS.md`.
 - Read nested `AGENTS.md` before editing subdirectories, including `src/lib` engines.
 - `/reports` builds all reports from `src/lib/report-center.ts` (pay columns hidden until pay unlock); saved layouts in HR-only tenant `hr_saved_reports`. Why: consistent, salary-safe reports.
 - Master governance lives in the settings center, using `hr_master_account`, `hr_master_scope` and audited SQL actions; paid payroll never reopens, finalized reopening returns installments atomically. Daily exceptions never bypass trusted-device or payroll locks; phone IDs identify installations, not hardware. Why: preserve tenant isolation and financial custody.
