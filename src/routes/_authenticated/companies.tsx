@@ -132,7 +132,6 @@ function CompaniesPage() {
                   onCheckedChange={v => modulesMutation.mutate({tenant_id:c.id, modules: v ? [...(sub?.modules ?? []).filter((x): x is ModuleKey => (ALL_MODULES as string[]).includes(x)), m] : (sub?.modules ?? []).filter((x): x is ModuleKey => x !== m && (ALL_MODULES as string[]).includes(x))})} />
               </label>;
             })}
-            <span className="flex items-center rounded-xl border border-dashed px-3 py-2 text-sm text-muted-foreground">المبيعات والتوزيع — قريبًا</span>
             </div>
             {!sub && <p className="mt-2 text-xs text-muted-foreground">اختر الباقة أولًا لتفعيل الموديولات.</p>}
           </div>

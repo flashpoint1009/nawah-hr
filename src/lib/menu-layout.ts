@@ -8,6 +8,7 @@ export function defaultMenu(): MenuSection[] {
     { id: "home", title: "الرئيسية وخدماتي", items: ["/dashboard", "/m", ...MENU_ITEMS.filter(c => c.key.startsWith("self:")).map(c => c.key)] },
     ...HR_PILLARS.map(p => ({ id: p.id, title: p.title, items: [...p.items] })),
     { id: "delivery", title: "التوصيل", items: ["/delivery", "/courier"] },
+    { id: "operations", title: "التشغيل والأعمال", items: ["/tasks", "/sales", "/forms"] },
     { id: "settings", title: "الإعدادات وإدارة النظام", items: ["/settings", "/companies"] },
   ];
 }
