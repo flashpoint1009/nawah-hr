@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALL_MODULES, type ModuleKey } from "./subscription-rules";
 
 export const demoSchema = z.object({
   contact_name: z.string().trim().min(2).max(100),
@@ -39,7 +40,7 @@ export const buildCompanySchema = z.object({
   password: z.string().min(12).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/),
   role: z.enum(["company_admin", "hr_manager"]),
   plan_id: z.string().uuid(),
-  modules: z.array(z.string()).max(10),
+  modules: z.array(z.enum(ALL_MODULES as [ModuleKey, ...ModuleKey[]])).max(ALL_MODULES.length),
   blocked: z.array(z.string()).max(200),
 });
 export type BuildCompanyInput = z.infer<typeof buildCompanySchema>;
