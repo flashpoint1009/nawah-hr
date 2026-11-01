@@ -163,8 +163,37 @@ export const importEmployees = createServerFn({ method: "POST" })
     const { data: me } = await context.supabase.from("profiles").select("tenant_id").eq("id", context.userId).single();
     if (!me) throw new Error("لا يوجد ملف للمستخدم");
     const { data: payrollAllowed } = await context.supabase.rpc("tenant_has_feature", { _tenant: me.tenant_id, _feature: "payroll" });
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return importInto(supabaseAdmin, me.tenant_id, context.userId, data.rows, !!payrollAllowed);
+  });
+
+/** Platform owner: load employees into a company being built for a customer, within its plan seat limit. */
+export const masterImportEmployees = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { tenant_id: string; rows: ImportedEmployee[] }) => {
+    if (!z.string().uuid().safeParse(d.tenant_id).success) throw new Error("شركة غير صالحة");
+    if (!Array.isArray(d.rows) || !d.rows.length || d.rows.length > 20) throw new Error("دفعة غير صالحة (١ إلى ٢٠ موظفًا)");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { data: master } = await context.supabase.rpc("is_master", { _user: context.userId });
+    if (master !== true) throw new Error("متاح لمالك المنصة فقط");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: company } = await supabaseAdmin.from("tenants").select("id,is_platform").eq("id", data.tenant_id).single();
+    if (!company || company.is_platform) throw new Error("الشركة غير موجودة");
+    const [{ data: limit }, { count }, { data: payrollAllowed }] = await Promise.all([
+      supabaseAdmin.rpc("tenant_plan_limit", { _tenant: data.tenant_id }),
+      supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }).eq("tenant_id", data.tenant_id).eq("is_active", true),
+      supabaseAdmin.rpc("tenant_has_feature", { _tenant: data.tenant_id, _feature: "payroll" }),
+    ]);
+    if (!seatsAvailable(Number(limit ?? 0), count ?? 0, data.rows.length)) throw new Error(`عدد الموظفين يتجاوز حد الباقة (${limit})`);
+    return importInto(supabaseAdmin, data.tenant_id, context.userId, data.rows, !!payrollAllowed);
+  });
+
+async function importInto(supabaseAdmin: any, tenantId: string, actorId: string, rows: ImportedEmployee[], payrollAllowed: boolean) {
+    const me = { tenant_id: tenantId };
+    const context = { userId: actorId };
+    const data = { rows };
     const [{ data: depts }, { data: sites }, { data: shifts }, { data: existing }] = await Promise.all([
       supabaseAdmin.from("hr_departments").select("id,name").eq("tenant_id", me.tenant_id),
       supabaseAdmin.from("hr_sites").select("id,name").eq("tenant_id", me.tenant_id),
