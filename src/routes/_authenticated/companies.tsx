@@ -9,6 +9,7 @@ import { companyAccountSchema } from "@/lib/saas-rules";
 import { ALL_FEATURES, ALL_MODULES, FEATURE_LABELS, MODULE_LABELS, type ModuleKey } from "@/lib/subscription-rules";
 import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/hooks/use-me";
+import { PlatformRadar } from "@/components/hr/platform/PlatformRadar";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, StatusBadge } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ function CompaniesPage() {
   const [open, setOpen] = useState(false);
   const [tenant, setTenant] = useState("new");
   const [role, setRole] = useState<"company_admin" | "hr_manager">("company_admin");
-  const [tab, setTab] = useState("demos");
+  const [tab, setTab] = useState("radar");
   const create = useMutation({ mutationFn: provision, onSuccess: () => {
     setOpen(false); qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم إنشاء الشركة وحساب المسؤول");
   }, onError: e => toast.error(e instanceof Error ? e.message : "تعذّر الإنشاء") });
@@ -74,12 +75,13 @@ function CompaniesPage() {
   }
   return <div>
     <PageHeader title="الشركات وطلبات الديمو" action={<Button asChild><Link to="/companies/new"><Plus />بناء شركة جديدة</Link></Button>} />
-    <div className="mb-6 flex gap-2 border-b pb-3">
+    <div className="mb-6 flex flex-wrap gap-2 border-b pb-3">
+      <Button variant={tab==="radar"?"default":"ghost"} onClick={()=>setTab("radar")}>رادار المنصة</Button>
       <Button variant={tab==="demos"?"default":"ghost"} onClick={()=>setTab("demos")}>طلبات الديمو ({data.demos.filter(d=>d.status==="pending").length})</Button>
       <Button variant={tab==="companies"?"default":"ghost"} onClick={()=>setTab("companies")}>الشركات ({data.companies.length})</Button>
       <Button variant={tab==="plans"?"default":"ghost"} onClick={()=>setTab("plans")}>الباقات ({data.plans.length})</Button>
     </div>
-    {tab === "demos" ? <div className="grid gap-4 lg:grid-cols-2">{data.demos.map(d=><article key={d.id} className="rounded-lg border bg-card p-5 shadow-card">
+    {tab === "radar" ? <PlatformRadar /> : tab === "demos" ? <div className="grid gap-4 lg:grid-cols-2">{data.demos.map(d=><article key={d.id} className="rounded-lg border bg-card p-5 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-semibold">{d.company_name}</h2><p className="mt-1 text-sm text-muted-foreground">{d.contact_name} · {d.employee_count.toLocaleString("ar-EG")} موظف</p></div><StatusBadge status={d.status === "contacted" ? "completed" : "pending"} /></div>
       <a className="mt-4 flex items-center gap-2 text-sm text-primary" href={`tel:${d.phone}`}><Phone className="h-4 w-4"/><span dir="ltr">{d.phone}</span></a>
       <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4 shrink-0"/>{new Date(d.callback_at).toLocaleString("ar-EG",{timeZone:"Africa/Cairo"})} بتوقيت القاهرة</p>
