@@ -15,7 +15,8 @@ import { buildCompany, listCompaniesAndDemos } from "@/lib/saas.functions";
 import { masterImportEmployees } from "@/lib/hr-staff.functions";
 import { buildCompanySchema } from "@/lib/saas-rules";
 import { ALL_MODULES, MODULE_LABELS, type ModuleKey } from "@/lib/subscription-rules";
-import { SCREEN_CHOICES } from "@/lib/screen-access";
+import { SCREEN_CHOICES as ALL_SCREENS, MASTER_ONLY_SCREENS } from "@/lib/screen-access";
+const SCREEN_CHOICES = ALL_SCREENS.filter((c) => !(MASTER_ONLY_SCREENS as readonly string[]).includes(c.key));
 import { toggleCeiling } from "@/lib/company-screens";
 import { EMPLOYEE_IMPORT_HEADERS, reviewEmployeeRows, type ReviewedEmployeeRow } from "@/lib/employee-import";
 
