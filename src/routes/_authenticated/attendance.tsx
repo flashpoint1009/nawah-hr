@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMe } from "@/hooks/use-me";
 import { distanceMeters, todayCairo, useEmployees, useSites } from "@/hooks/use-hr-data";
+import { AttendancePhoto } from "@/components/hr/AttendancePhoto";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
   staticData: { sitemap: false },
@@ -153,8 +154,8 @@ function AttendancePage() {
                   {!single && <td className="num whitespace-nowrap px-3 py-2" dir="ltr">{day}</td>}
                   <td className="px-3 py-2"><div className="font-medium">{e.full_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{e.employee_code}</div></td>
                   <td className="px-3 py-2">{r ? <span className={`whitespace-nowrap rounded px-2 py-1 text-xs ${STATUS_TONES[r.status] ?? "bg-muted text-muted-foreground"}`}>{STATUS[r.status]}</span> : <span className="text-muted-foreground">لا يوجد تسجيل</span>}</td>
-                  <td className="num px-3 py-2">{time(r?.check_in_at ?? null)}</td>
-                  <td className="num px-3 py-2">{time(r?.check_out_at ?? null)}</td>
+                  <td className="num px-3 py-2">{time(r?.check_in_at ?? null)}{r?.check_in_selfie && <AttendancePhoto path={r.check_in_selfie} label={`سيلفي حضور ${e.full_name}`} />}</td>
+                  <td className="num px-3 py-2">{time(r?.check_out_at ?? null)}{r?.check_out_selfie && <AttendancePhoto path={r.check_out_selfie} label={`سيلفي انصراف ${e.full_name}`} />}</td>
                   <td className="num px-3 py-2">{r?.late_minutes ? `${r.late_minutes} د` : "—"}</td>
                   <td className="num px-3 py-2">{r?.overtime_minutes ? `${r.overtime_minutes} د` : "—"}</td>
                   <td className="px-3 py-2">
