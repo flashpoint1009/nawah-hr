@@ -32,6 +32,7 @@ import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedDevicesRouteImport } from './routes/_authenticated/devices'
 import { Route as AuthenticatedEmployeesRouteImport } from './routes/_authenticated/employees'
 import { Route as AuthenticatedEndOfServiceRouteImport } from './routes/_authenticated/end-of-service'
+import { Route as AuthenticatedFormsRouteImport } from './routes/_authenticated/forms'
 import { Route as AuthenticatedHolidaysRouteImport } from './routes/_authenticated/holidays'
 import { Route as AuthenticatedHrPermissionsRouteImport } from './routes/_authenticated/hr-permissions'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
@@ -41,6 +42,7 @@ import { Route as AuthenticatedPayPlansRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
 import { Route as AuthenticatedReportingLinesRouteImport } from './routes/_authenticated/reporting-lines'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
+import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated/shifts'
 import { Route as AuthenticatedSitesRouteImport } from './routes/_authenticated/sites'
@@ -173,6 +175,11 @@ const AuthenticatedEndOfServiceRoute =
     path: '/end-of-service',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFormsRoute = AuthenticatedFormsRouteImport.update({
+  id: '/forms',
+  path: '/forms',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHolidaysRoute = AuthenticatedHolidaysRouteImport.update({
   id: '/holidays',
   path: '/holidays',
@@ -218,6 +225,11 @@ const AuthenticatedReportingLinesRoute =
 const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -307,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/devices': typeof AuthenticatedDevicesRoute
   '/employees': typeof AuthenticatedEmployeesRoute
   '/end-of-service': typeof AuthenticatedEndOfServiceRoute
+  '/forms': typeof AuthenticatedFormsRoute
   '/holidays': typeof AuthenticatedHolidaysRoute
   '/hr-permissions': typeof AuthenticatedHrPermissionsRoute
   '/inbox': typeof AuthenticatedInboxRoute
@@ -316,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/payroll': typeof AuthenticatedPayrollRoute
   '/reporting-lines': typeof AuthenticatedReportingLinesRoute
   '/reports': typeof AuthenticatedReportsRoute
+  '/sales': typeof AuthenticatedSalesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
@@ -352,6 +366,7 @@ export interface FileRoutesByTo {
   '/devices': typeof AuthenticatedDevicesRoute
   '/employees': typeof AuthenticatedEmployeesRoute
   '/end-of-service': typeof AuthenticatedEndOfServiceRoute
+  '/forms': typeof AuthenticatedFormsRoute
   '/holidays': typeof AuthenticatedHolidaysRoute
   '/hr-permissions': typeof AuthenticatedHrPermissionsRoute
   '/inbox': typeof AuthenticatedInboxRoute
@@ -361,6 +376,7 @@ export interface FileRoutesByTo {
   '/payroll': typeof AuthenticatedPayrollRoute
   '/reporting-lines': typeof AuthenticatedReportingLinesRoute
   '/reports': typeof AuthenticatedReportsRoute
+  '/sales': typeof AuthenticatedSalesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
@@ -399,6 +415,7 @@ export interface FileRoutesById {
   '/_authenticated/devices': typeof AuthenticatedDevicesRoute
   '/_authenticated/employees': typeof AuthenticatedEmployeesRoute
   '/_authenticated/end-of-service': typeof AuthenticatedEndOfServiceRoute
+  '/_authenticated/forms': typeof AuthenticatedFormsRoute
   '/_authenticated/holidays': typeof AuthenticatedHolidaysRoute
   '/_authenticated/hr-permissions': typeof AuthenticatedHrPermissionsRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
@@ -408,6 +425,7 @@ export interface FileRoutesById {
   '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
   '/_authenticated/reporting-lines': typeof AuthenticatedReportingLinesRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
+  '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/shifts': typeof AuthenticatedShiftsRoute
   '/_authenticated/sites': typeof AuthenticatedSitesRoute
@@ -446,6 +464,7 @@ export interface FileRouteTypes {
     | '/devices'
     | '/employees'
     | '/end-of-service'
+    | '/forms'
     | '/holidays'
     | '/hr-permissions'
     | '/inbox'
@@ -455,6 +474,7 @@ export interface FileRouteTypes {
     | '/payroll'
     | '/reporting-lines'
     | '/reports'
+    | '/sales'
     | '/settings'
     | '/shifts'
     | '/sites'
@@ -491,6 +511,7 @@ export interface FileRouteTypes {
     | '/devices'
     | '/employees'
     | '/end-of-service'
+    | '/forms'
     | '/holidays'
     | '/hr-permissions'
     | '/inbox'
@@ -500,6 +521,7 @@ export interface FileRouteTypes {
     | '/payroll'
     | '/reporting-lines'
     | '/reports'
+    | '/sales'
     | '/settings'
     | '/shifts'
     | '/sites'
@@ -537,6 +559,7 @@ export interface FileRouteTypes {
     | '/_authenticated/devices'
     | '/_authenticated/employees'
     | '/_authenticated/end-of-service'
+    | '/_authenticated/forms'
     | '/_authenticated/holidays'
     | '/_authenticated/hr-permissions'
     | '/_authenticated/inbox'
@@ -546,6 +569,7 @@ export interface FileRouteTypes {
     | '/_authenticated/payroll'
     | '/_authenticated/reporting-lines'
     | '/_authenticated/reports'
+    | '/_authenticated/sales'
     | '/_authenticated/settings'
     | '/_authenticated/shifts'
     | '/_authenticated/sites'
@@ -739,6 +763,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEndOfServiceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/forms': {
+      id: '/_authenticated/forms'
+      path: '/forms'
+      fullPath: '/forms'
+      preLoaderRoute: typeof AuthenticatedFormsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/holidays': {
       id: '/_authenticated/holidays'
       path: '/holidays'
@@ -800,6 +831,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof AuthenticatedReportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sales': {
+      id: '/_authenticated/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof AuthenticatedSalesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -904,6 +942,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDevicesRoute: typeof AuthenticatedDevicesRoute
   AuthenticatedEmployeesRoute: typeof AuthenticatedEmployeesRoute
   AuthenticatedEndOfServiceRoute: typeof AuthenticatedEndOfServiceRoute
+  AuthenticatedFormsRoute: typeof AuthenticatedFormsRoute
   AuthenticatedHolidaysRoute: typeof AuthenticatedHolidaysRoute
   AuthenticatedHrPermissionsRoute: typeof AuthenticatedHrPermissionsRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
@@ -913,6 +952,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPayrollRoute: typeof AuthenticatedPayrollRoute
   AuthenticatedReportingLinesRoute: typeof AuthenticatedReportingLinesRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
+  AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedShiftsRoute: typeof AuthenticatedShiftsRoute
   AuthenticatedSitesRoute: typeof AuthenticatedSitesRoute
@@ -938,6 +978,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDevicesRoute: AuthenticatedDevicesRoute,
   AuthenticatedEmployeesRoute: AuthenticatedEmployeesRoute,
   AuthenticatedEndOfServiceRoute: AuthenticatedEndOfServiceRoute,
+  AuthenticatedFormsRoute: AuthenticatedFormsRoute,
   AuthenticatedHolidaysRoute: AuthenticatedHolidaysRoute,
   AuthenticatedHrPermissionsRoute: AuthenticatedHrPermissionsRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
@@ -947,6 +988,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPayrollRoute: AuthenticatedPayrollRoute,
   AuthenticatedReportingLinesRoute: AuthenticatedReportingLinesRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
+  AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedShiftsRoute: AuthenticatedShiftsRoute,
   AuthenticatedSitesRoute: AuthenticatedSitesRoute,
