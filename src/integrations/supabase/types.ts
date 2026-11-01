@@ -2402,6 +2402,121 @@ export type Database = {
           },
         ]
       }
+      op_form_requests: {
+        Row: {
+          answers: Json
+          approvers: string[]
+          created_at: string
+          decisions: Json
+          fields: Json
+          form_id: string
+          id: string
+          status: string
+          step: number
+          tenant_id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          answers: Json
+          approvers: string[]
+          created_at?: string
+          decisions?: Json
+          fields: Json
+          form_id: string
+          id?: string
+          status?: string
+          step?: number
+          tenant_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          answers?: Json
+          approvers?: string[]
+          created_at?: string
+          decisions?: Json
+          fields?: Json
+          form_id?: string
+          id?: string
+          status?: string
+          step?: number
+          tenant_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_form_requests_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "op_forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_form_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_form_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_form_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_forms: {
+        Row: {
+          approvers: string[]
+          created_at: string
+          created_by: string
+          fields: Json
+          id: string
+          published: boolean
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          approvers?: string[]
+          created_at?: string
+          created_by: string
+          fields?: Json
+          id?: string
+          published?: boolean
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          approvers?: string[]
+          created_at?: string
+          created_by?: string
+          fields?: Json
+          id?: string
+          published?: boolean
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_forms_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       op_sales_orders: {
         Row: {
           created_at: string
@@ -3679,6 +3794,10 @@ export type Database = {
       my_company_suspension: { Args: never; Returns: Json }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
+      op_form_command: {
+        Args: { _action: string; _data: Json }
+        Returns: string
+      }
       op_manager: { Args: never; Returns: boolean }
       op_sales_command: {
         Args: { _action: string; _data: Json }
