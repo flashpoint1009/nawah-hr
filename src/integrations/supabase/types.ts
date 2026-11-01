@@ -2898,18 +2898,24 @@ export type Database = {
           email_domain: string | null
           id: string
           name: string
+          suspend_reason: string | null
+          suspended_at: string | null
         }
         Insert: {
           created_at?: string
           email_domain?: string | null
           id?: string
           name: string
+          suspend_reason?: string | null
+          suspended_at?: string | null
         }
         Update: {
           created_at?: string
           email_domain?: string | null
           id?: string
           name?: string
+          suspend_reason?: string | null
+          suspended_at?: string | null
         }
         Relationships: []
       }
@@ -3230,8 +3236,13 @@ export type Database = {
         }
         Returns: string
       }
+      master_set_company_suspended: {
+        Args: { _reason: string; _suspended: boolean; _tenant: string }
+        Returns: undefined
+      }
       master_switch_company: { Args: { _tenant: string }; Returns: undefined }
       my_company_blocked_screens: { Args: never; Returns: Json }
+      my_company_suspension: { Args: never; Returns: Json }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
