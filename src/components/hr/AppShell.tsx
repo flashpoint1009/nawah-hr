@@ -197,6 +197,7 @@ export function AppShell() {
             </Link>
 
             <MasterCompanySelector />
+            {me?.isMaster && <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">وضع مراقبة — قراءة فقط</span>}
             <div className="ms-auto flex items-center gap-2">
               {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
               <DropdownMenu dir="rtl" modal={false}>

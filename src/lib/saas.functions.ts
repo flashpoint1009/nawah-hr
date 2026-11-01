@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canProvisionCompany, companyAccountSchema, demoSchema, validCallback } from "./saas-rules";
+import { canProvisionCompany, companyAccountSchema, demoSchema, validCallback, buildCompanySchema } from "./saas-rules";
 import { ALL_MODULES, type ModuleKey } from "./subscription-rules";
 
 export const requestDemo = createServerFn({ method: "POST" })
@@ -53,7 +53,7 @@ export const listCompaniesAndDemos = createServerFn({ method: "GET" })
     await authorize(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [companies, demos, admins, plans, subscriptions, counts] = await Promise.all([
-      supabaseAdmin.from("tenants").select("*").order("created_at", {ascending:false}),
+      supabaseAdmin.from("tenants").select("*").eq("is_platform", false).order("created_at", {ascending:false}),
       supabaseAdmin.from("demo_requests").select("*").order("created_at", {ascending:false}).limit(200),
       supabaseAdmin.from("user_roles").select("user_id,role").in("role",["company_admin","hr_manager"]),
       supabaseAdmin.from("subscription_plans").select("*").order("sort"),
@@ -146,4 +146,50 @@ export const provisionCompanyAccount = createServerFn({ method: "POST" })
     const audit = await supabaseAdmin.from("hr_audit_log").insert({tenant_id:tenantId,actor_id:context.userId,table_name:"tenants",row_id:tenantId,action:"provision_company_account",new_data:{user_id:userId,role:data.role}});
     if (audit.error) throw new Error("تم إنشاء الحساب لكن تعذّر تسجيل التدقيق؛ راجع قائمة الشركات قبل إعادة المحاولة.");
     return {tenant_id:tenantId,user_id:userId};
+  });
+/** Platform owner wizard: build a customer company (details, plan, modules, screen ceiling, administrator) in one step, undoing everything on failure. */
+export const buildCompany = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth]).inputValidator((input: unknown) => buildCompanySchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await authorize(context.supabase, context.userId);
+    const modules = data.modules.filter((m): m is ModuleKey => (ALL_MODULES as readonly string[]).includes(m));
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: plan } = await supabaseAdmin.from("subscription_plans").select("id,max_employees").eq("id", data.plan_id).single();
+    if (!plan) throw new Error("الباقة غير موجودة");
+    const { data: company, error } = await supabaseAdmin.from("tenants").insert({
+      name: data.company_name, email_domain: data.email_domain || null, commercial_register: data.commercial_register || null,
+      tax_id: data.tax_id || null, address: data.address || null, phone: data.phone || null, activity: data.activity || null,
+    }).select("id").single();
+    if (error || !company) throw new Error("تعذّر إنشاء الشركة");
+    const tenantId = company.id;
+    const undo = async (userId?: string) => {
+      if (userId) await supabaseAdmin.auth.admin.deleteUser(userId);
+      await supabaseAdmin.from("account_provisioning").delete().eq("tenant_id", tenantId);
+      await supabaseAdmin.from("hr_company_screens").delete().eq("tenant_id", tenantId);
+      await supabaseAdmin.from("tenant_subscriptions").delete().eq("tenant_id", tenantId);
+      await supabaseAdmin.from("tenants").delete().eq("id", tenantId);
+    };
+    const sub = await supabaseAdmin.from("tenant_subscriptions").insert({ tenant_id: tenantId, plan_id: plan.id, status: "active", modules });
+    if (sub.error) { await undo(); throw new Error("تعذّر تفعيل الباقة"); }
+    if (data.blocked.length) {
+      const screens = await context.supabase.rpc("save_company_screens", { _tenant: tenantId, _blocked: data.blocked });
+      if (screens.error) { await undo(); throw new Error("تعذّر حفظ الشاشات المتاحة"); }
+    }
+    const provisionId = crypto.randomUUID();
+    const email = data.email.toLowerCase();
+    const permit = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: provisionId, tenant_id: tenantId, provisioned_by: context.userId });
+    if (permit.error) { await undo(); throw new Error("تعذّر اعتماد حساب المسؤول"); }
+    const created = await supabaseAdmin.auth.admin.createUser({
+      id: provisionId, email, password: data.password, email_confirm: true,
+      app_metadata: { tenant_id: tenantId, provisioned_by: context.userId }, user_metadata: { full_name: data.full_name },
+    });
+    if (created.error || !created.data.user) { await undo(); throw new Error("تعذّر إنشاء حساب المسؤول؛ قد يكون البريد مستخدمًا بالفعل."); }
+    const userId = created.data.user.id;
+    const [profile, role] = await Promise.all([
+      supabaseAdmin.from("profiles").update({ job_title: data.role === "company_admin" ? "مدير الشركة" : "مدير الموارد البشرية" }).eq("id", userId),
+      supabaseAdmin.from("user_roles").insert({ user_id: userId, role: data.role }),
+    ]);
+    if (profile.error || role.error) { await undo(userId); throw new Error("تعذّر تعيين المسؤول؛ لم تُنشأ الشركة."); }
+    await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: tenantId, actor_id: context.userId, table_name: "tenants", row_id: tenantId, action: "build_company", new_data: { plan_id: plan.id, modules, blocked: data.blocked, admin: userId, role: data.role } });
+    return { tenant_id: tenantId, admin_id: userId, email, max_employees: plan.max_employees };
   });

@@ -21,3 +21,25 @@ export const companyAccountSchema = z.object({
   password: z.string().min(12).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/),
   role: z.enum(["company_admin", "hr_manager"]),
 });
+/** Seats check for loading employees into a company: never exceed the plan's active-employee limit. */
+export function seatsAvailable(limit: number, current: number, adding: number): boolean {
+  return limit > 0 && current + adding <= limit;
+}
+
+export const buildCompanySchema = z.object({
+  company_name: z.string().trim().min(2).max(150),
+  email_domain: z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/).max(120).optional().or(z.literal("")),
+  commercial_register: z.string().trim().max(60).optional(),
+  tax_id: z.string().trim().max(60).optional(),
+  address: z.string().trim().max(300).optional(),
+  phone: z.string().trim().max(30).optional(),
+  activity: z.string().trim().max(100).optional(),
+  full_name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(255),
+  password: z.string().min(12).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/),
+  role: z.enum(["company_admin", "hr_manager"]),
+  plan_id: z.string().uuid(),
+  modules: z.array(z.string()).max(10),
+  blocked: z.array(z.string()).max(200),
+});
+export type BuildCompanyInput = z.infer<typeof buildCompanySchema>;

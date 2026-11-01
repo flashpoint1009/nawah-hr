@@ -73,7 +73,7 @@ function CompaniesPage() {
     create.mutate({data:parsed.data});
   }
   return <div>
-    <PageHeader title="الشركات وطلبات الديمو" action={<Button onClick={()=>{setTenant("new");setOpen(true);}}><Plus />إنشاء شركة</Button>} />
+    <PageHeader title="الشركات وطلبات الديمو" action={<Button asChild><Link to="/companies/new"><Plus />بناء شركة جديدة</Link></Button>} />
     <div className="mb-6 flex gap-2 border-b pb-3">
       <Button variant={tab==="demos"?"default":"ghost"} onClick={()=>setTab("demos")}>طلبات الديمو ({data.demos.filter(d=>d.status==="pending").length})</Button>
       <Button variant={tab==="companies"?"default":"ghost"} onClick={()=>setTab("companies")}>الشركات ({data.companies.length})</Button>
