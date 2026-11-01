@@ -193,3 +193,24 @@ export const buildCompany = createServerFn({ method: "POST" })
     await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: tenantId, actor_id: context.userId, table_name: "tenants", row_id: tenantId, action: "build_company", new_data: { plan_id: plan.id, modules, blocked: data.blocked, admin: userId, role: data.role } });
     return { tenant_id: tenantId, admin_id: userId, email, max_employees: plan.max_employees };
   });
+
+export const platformRadar = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+    await authorize(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { buildRadar } = await import("./platform-radar");
+    const today = new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
+    const [companies, subs, people, punches, admins] = await Promise.all([
+      supabaseAdmin.from("tenants").select("id,name,suspended_at,created_at").eq("is_platform", false),
+      supabaseAdmin.from("tenant_subscriptions").select("tenant_id,status,starts_at"),
+      supabaseAdmin.from("profiles").select("tenant_id").eq("is_active", true).eq("hr_hidden", false),
+      supabaseAdmin.from("hr_attendance").select("tenant_id").eq("date", today).not("check_in_at", "is", null),
+      supabaseAdmin.from("user_roles").select("user_id").in("role", ["company_admin", "hr_manager"]),
+    ]);
+    if (companies.error || subs.error || people.error || punches.error || admins.error) throw new Error("تعذّر تحميل رادار المنصة");
+    const count = (rows: { tenant_id: string }[]) => rows.reduce<Record<string, number>>((a, r) => { a[r.tenant_id] = (a[r.tenant_id] ?? 0) + 1; return a; }, {});
+    const adminIds = (admins.data ?? []).map((r) => r.user_id);
+    const adminProfiles = adminIds.length ? await supabaseAdmin.from("profiles").select("tenant_id").in("id", adminIds) : { data: [] };
+    const rows = buildRadar(companies.data ?? [], subs.data ?? [], count(people.data ?? []), count(punches.data ?? []), count((adminProfiles.data ?? []) as { tenant_id: string }[]), today);
+    return { today, rows };
+  });
