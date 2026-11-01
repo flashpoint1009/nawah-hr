@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import {
   Settings2, PencilLine,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
-  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
+  Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
@@ -102,8 +102,18 @@ export function AppShell() {
   const menuLayout = useMyMenu();
   const canSee = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, subscription.has));
   const visible = menuLayout.sections.map(s => ({ title: s.title, id: s.id, icon: SECTIONS.find(original => original.items.some(i => s.items.includes(i.to)))?.icon ?? Menu, items: s.items.flatMap(key => SECTIONS.flatMap(original => original.items).filter(i => i.to === key && canSee(i))) })).filter(s => s.items.length);
-  // Master always retains the settings entry, even while editing their own menu.
-  if (me?.isMaster && !visible.some(s => s.items.some(i => i.to === "/settings"))) visible.push({ id: "master-settings", title: "الإعدادات", icon: Settings2, items: [{ to: "/settings", label: "إعدادات الشركة", icon: Settings2, hr: true }] });
+  // Master owns the platform: their own console sidebar; company screens appear only while monitoring a company.
+  const monitoring = !!me?.isMaster && !!me.tenantId && me.tenantId !== me.profile?.tenant_id;
+  if (me?.isMaster) {
+    const platform = { id: "nawah-platform", title: "منصة إدارة نواة", icon: ShieldCheck, items: [
+      { to: "/companies", label: "رادار المنصة والشركات", icon: Building2 },
+      { to: "/companies/new", label: "بناء شركة جديدة", icon: Network },
+      { to: "/data-center", label: "مركز بيانات الشركات", icon: Database },
+      { to: "/settings", label: "حوكمة الشاشات والرقابة", icon: Settings2 },
+    ] as NavItem[] };
+    const company = monitoring ? visible.filter(s => !s.items.some(i => i.to === "/companies")).map(s => ({ ...s, id: `mon-${s.id}`, title: `مراقبة · ${s.title}` })) : [];
+    visible.splice(0, visible.length, platform, ...company);
+  }
   const screenKey = screenForPath(path);
   const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, subscription.has)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i))));
   const employeeOnly = !!me && !me.isHr;
@@ -197,7 +207,7 @@ export function AppShell() {
             </Link>
 
             <MasterCompanySelector />
-            {me?.isMaster && <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">وضع مراقبة — قراءة فقط</span>}
+            {monitoring && <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">وضع مراقبة — قراءة فقط</span>}
             <div className="ms-auto flex items-center gap-2">
               {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
               <DropdownMenu dir="rtl" modal={false}>

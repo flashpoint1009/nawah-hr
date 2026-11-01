@@ -32,3 +32,4 @@
 - Read nested `AGENTS.md` before editing subdirectories, including `src/lib` engines.
 - `/reports` builds all reports from `src/lib/report-center.ts` (pay columns hidden until pay unlock); saved layouts in HR-only tenant `hr_saved_reports`. Why: consistent, salary-safe reports.
 - Master is the platform owner: profile lives in hidden `is_platform` tenant, company data is read-only for master via restrictive RLS (`master_read_only_*`), and companies are built only through `buildCompany` + `masterImportEmployees`. Why: master monitors and builds but never edits company policies.
+- Master data center: allowlisted tables in `src/lib/data-center.ts`; fixes/deletes only via `data-center.functions.ts` (master check, reason ≥10 chars, tenant-bound, audited `master_fix`/`master_delete`); master sidebar is the platform console, company screens only while monitoring. Why: owner repairs must be traceable and never touch roles/salaries.
