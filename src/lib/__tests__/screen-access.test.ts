@@ -46,3 +46,18 @@ describe("employee screen choices stay inside role boundaries", () => {
     expect(SCREEN_CHOICES.some((c) => c.key === "settings:access")).toBe(true);
   });
 });
+import { canDistributeScreens, SCREEN_TEMPLATES, SCREEN_CHOICES as ALL, screenAllowed as allowed } from "../screen-access";
+describe("company screen ceiling and templates", () => {
+  it("HR manager distributes screens, plain employee cannot", () => {
+    expect(canDistributeScreens(["hr_manager"])).toBe(true);
+    expect(canDistributeScreens(["employee"])).toBe(false);
+  });
+  it("blocked company screen is hidden for non-master", () => {
+    expect(allowed("/payroll", { roles: ["hr_manager"], canApprove: true, blocked: ["/payroll"] }, null)).toBe(false);
+    expect(allowed("/payroll", { roles: ["admin"], canApprove: true, isMaster: true, blocked: ["/payroll"] }, null)).toBe(true);
+  });
+  it("employee template is punch and requests only", () => {
+    const t = SCREEN_TEMPLATES.find((x) => x.id === "employee")!;
+    expect(ALL.filter(t.pick).map((c) => c.key)).toEqual(["self:attendance", "self:report", "self:requests", "self:pay"]);
+  });
+});

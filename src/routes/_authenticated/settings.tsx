@@ -17,6 +17,7 @@ import { DevicesPanel } from "@/components/hr/settings/DevicesPanel";
 import { HrPermissionsPanel } from "@/components/hr/settings/HrPermissionsPanel";
 import { NotificationRulesPanel } from "@/components/hr/settings/NotificationRulesPanel";
 import { MasterGovernancePanel } from "@/components/hr/settings/MasterGovernancePanel";
+import { CompanyScreensPanel } from "@/components/hr/settings/CompanyScreensPanel";
 import { MenuLayoutPanel } from "@/components/hr/settings/MenuLayoutPanel";
 import { AttendanceTab, LeaveTab, NumberField, PenaltiesTab, Section, type TabProps } from "@/components/hr/settings/PolicyTabs";
 import { Button } from "@/components/ui/button";
@@ -123,7 +124,7 @@ function SettingsPage() {
         )}
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
         <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
-        {me?.isMaster && <TabsContent value="master"><MasterGovernancePanel /></TabsContent>}
+        {me?.isMaster && <TabsContent value="master"><CompanyScreensPanel /><MasterGovernancePanel /></TabsContent>}
         {me?.isMaster && <TabsContent value="menus"><MenuLayoutPanel /></TabsContent>}
       </Tabs>
 
