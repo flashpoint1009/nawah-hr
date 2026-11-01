@@ -186,7 +186,7 @@ export const buildCompany = createServerFn({ method: "POST" })
     if (created.error || !created.data.user) { await undo(); throw new Error("تعذّر إنشاء حساب المسؤول؛ قد يكون البريد مستخدمًا بالفعل."); }
     const userId = created.data.user.id;
     const [profile, role] = await Promise.all([
-      supabaseAdmin.from("profiles").update({ job_title: data.role === "company_admin" ? "مدير الشركة" : "مدير الموارد البشرية", hr_hidden: true }).eq("id", userId),
+      supabaseAdmin.from("profiles").update({ job_title: data.role === "company_admin" ? "مدير الشركة" : "مدير الموارد البشرية" }).eq("id", userId),
       supabaseAdmin.from("user_roles").insert({ user_id: userId, role: data.role }),
     ]);
     if (profile.error || role.error) { await undo(userId); throw new Error("تعذّر تعيين المسؤول؛ لم تُنشأ الشركة."); }
