@@ -26,6 +26,7 @@ import { Route as AuthenticatedAttendanceReportRouteImport } from './routes/_aut
 import { Route as AuthenticatedCompaniesRouteImport } from './routes/_authenticated/companies'
 import { Route as AuthenticatedCourierRouteImport } from './routes/_authenticated/courier'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDataCenterRouteImport } from './routes/_authenticated/data-center'
 import { Route as AuthenticatedDeliveryRouteImport } from './routes/_authenticated/delivery'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
 import { Route as AuthenticatedDevicesRouteImport } from './routes/_authenticated/devices'
@@ -137,6 +138,11 @@ const AuthenticatedCourierRoute = AuthenticatedCourierRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDataCenterRoute = AuthenticatedDataCenterRouteImport.update({
+  id: '/data-center',
+  path: '/data-center',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDeliveryRoute = AuthenticatedDeliveryRouteImport.update({
@@ -289,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/companies': typeof AuthenticatedCompaniesRoute
   '/courier': typeof AuthenticatedCourierRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/data-center': typeof AuthenticatedDataCenterRoute
   '/delivery': typeof AuthenticatedDeliveryRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/devices': typeof AuthenticatedDevicesRoute
@@ -332,6 +339,7 @@ export interface FileRoutesByTo {
   '/companies': typeof AuthenticatedCompaniesRoute
   '/courier': typeof AuthenticatedCourierRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/data-center': typeof AuthenticatedDataCenterRoute
   '/delivery': typeof AuthenticatedDeliveryRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/devices': typeof AuthenticatedDevicesRoute
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/_authenticated/companies': typeof AuthenticatedCompaniesRoute
   '/_authenticated/courier': typeof AuthenticatedCourierRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/data-center': typeof AuthenticatedDataCenterRoute
   '/_authenticated/delivery': typeof AuthenticatedDeliveryRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/devices': typeof AuthenticatedDevicesRoute
@@ -422,6 +431,7 @@ export interface FileRouteTypes {
     | '/companies'
     | '/courier'
     | '/dashboard'
+    | '/data-center'
     | '/delivery'
     | '/departments'
     | '/devices'
@@ -465,6 +475,7 @@ export interface FileRouteTypes {
     | '/companies'
     | '/courier'
     | '/dashboard'
+    | '/data-center'
     | '/delivery'
     | '/departments'
     | '/devices'
@@ -509,6 +520,7 @@ export interface FileRouteTypes {
     | '/_authenticated/companies'
     | '/_authenticated/courier'
     | '/_authenticated/dashboard'
+    | '/_authenticated/data-center'
     | '/_authenticated/delivery'
     | '/_authenticated/departments'
     | '/_authenticated/devices'
@@ -671,6 +683,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/data-center': {
+      id: '/_authenticated/data-center'
+      path: '/data-center'
+      fullPath: '/data-center'
+      preLoaderRoute: typeof AuthenticatedDataCenterRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/delivery': {
@@ -860,6 +879,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCompaniesRoute: typeof AuthenticatedCompaniesRoute
   AuthenticatedCourierRoute: typeof AuthenticatedCourierRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDataCenterRoute: typeof AuthenticatedDataCenterRoute
   AuthenticatedDeliveryRoute: typeof AuthenticatedDeliveryRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedDevicesRoute: typeof AuthenticatedDevicesRoute
@@ -892,6 +912,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCompaniesRoute: AuthenticatedCompaniesRoute,
   AuthenticatedCourierRoute: AuthenticatedCourierRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDataCenterRoute: AuthenticatedDataCenterRoute,
   AuthenticatedDeliveryRoute: AuthenticatedDeliveryRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedDevicesRoute: AuthenticatedDevicesRoute,

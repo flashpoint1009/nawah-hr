@@ -102,8 +102,18 @@ export function AppShell() {
   const menuLayout = useMyMenu();
   const canSee = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, subscription.has));
   const visible = menuLayout.sections.map(s => ({ title: s.title, id: s.id, icon: SECTIONS.find(original => original.items.some(i => s.items.includes(i.to)))?.icon ?? Menu, items: s.items.flatMap(key => SECTIONS.flatMap(original => original.items).filter(i => i.to === key && canSee(i))) })).filter(s => s.items.length);
-  // Master always retains the settings entry, even while editing their own menu.
-  if (me?.isMaster && !visible.some(s => s.items.some(i => i.to === "/settings"))) visible.push({ id: "master-settings", title: "الإعدادات", icon: Settings2, items: [{ to: "/settings", label: "إعدادات الشركة", icon: Settings2, hr: true }] });
+  // Master owns the platform: their own console sidebar; company screens appear only while monitoring a company.
+  const monitoring = !!me?.isMaster && !!me.tenantId && me.tenantId !== me.profile?.tenant_id;
+  if (me?.isMaster) {
+    const platform = { id: "nawah-platform", title: "منصة إدارة نواة", icon: ShieldCheck, items: [
+      { to: "/companies", label: "رادار المنصة والشركات", icon: Building2 },
+      { to: "/companies/new", label: "بناء شركة جديدة", icon: Network },
+      { to: "/data-center", label: "مركز بيانات الشركات", icon: Database },
+      { to: "/settings", label: "حوكمة الشاشات والرقابة", icon: Settings2 },
+    ] as NavItem[] };
+    const company = monitoring ? visible.filter(s => !s.items.some(i => i.to === "/companies")).map(s => ({ ...s, id: `mon-${s.id}`, title: `مراقبة · ${s.title}` })) : [];
+    visible.splice(0, visible.length, platform, ...company);
+  }
   const screenKey = screenForPath(path);
   const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, subscription.has)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i))));
   const employeeOnly = !!me && !me.isHr;
