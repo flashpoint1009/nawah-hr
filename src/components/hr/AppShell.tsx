@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import {
   Settings2, PencilLine,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
-  Network, ShieldCheck, Smartphone, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
+  Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
@@ -207,7 +207,7 @@ export function AppShell() {
             </Link>
 
             <MasterCompanySelector />
-            {me?.isMaster && <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">وضع مراقبة — قراءة فقط</span>}
+            {monitoring && <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">وضع مراقبة — قراءة فقط</span>}
             <div className="ms-auto flex items-center gap-2">
               {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
               <DropdownMenu dir="rtl" modal={false}>
