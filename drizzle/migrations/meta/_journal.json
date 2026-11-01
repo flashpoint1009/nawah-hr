@@ -344,6 +344,13 @@
       "when": 1793345191680,
       "tag": "0048_master_employee_menu_layouts",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793564045921,
+      "tag": "0049_company_screen_ceiling",
+      "breakpoints": true
     }
   ]
 }

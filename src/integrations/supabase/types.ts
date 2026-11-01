@@ -802,6 +802,35 @@ export type Database = {
           },
         ]
       }
+      hr_company_screens: {
+        Row: {
+          blocked: string[]
+          tenant_id: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          blocked?: string[]
+          tenant_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          blocked?: string[]
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_company_screens_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_departments: {
         Row: {
           code: string | null
@@ -3202,6 +3231,7 @@ export type Database = {
         Returns: string
       }
       master_switch_company: { Args: { _tenant: string }; Returns: undefined }
+      my_company_blocked_screens: { Args: never; Returns: Json }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
@@ -3211,6 +3241,10 @@ export type Database = {
         Returns: boolean
       }
       relink_pending_punches: { Args: never; Returns: number }
+      save_company_screens: {
+        Args: { _blocked: string[]; _tenant: string }
+        Returns: boolean
+      }
       save_menu_layout: {
         Args: { _sections: Json; _user: string }
         Returns: undefined
