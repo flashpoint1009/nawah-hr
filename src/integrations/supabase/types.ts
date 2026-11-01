@@ -2288,6 +2288,108 @@ export type Database = {
           },
         ]
       }
+      op_task_limits: {
+        Row: {
+          daily_max: number
+          daily_min: number
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          daily_max?: number
+          daily_min?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          daily_max?: number
+          daily_min?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_task_limits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_tasks: {
+        Row: {
+          assignee_id: string
+          created_at: string
+          created_by: string
+          description: string
+          due_date: string
+          id: string
+          notes: string
+          priority: string
+          proof_required: boolean
+          proof_url: string | null
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assignee_id: string
+          created_at?: string
+          created_by: string
+          description?: string
+          due_date: string
+          id?: string
+          notes?: string
+          priority?: string
+          proof_required?: boolean
+          proof_url?: string | null
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assignee_id?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          due_date?: string
+          id?: string
+          notes?: string
+          priority?: string
+          proof_required?: boolean
+          proof_url?: string | null
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_tasks_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_tasks_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_entries: {
         Row: {
           absence_deductions: number
@@ -3336,6 +3438,12 @@ export type Database = {
       my_company_suspension: { Args: never; Returns: Json }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
+      op_manager: { Args: never; Returns: boolean }
+      op_screen: { Args: { _key: string }; Returns: boolean }
+      op_task_command: {
+        Args: { _action: string; _data: Json }
+        Returns: string
+      }
       payroll_run_published: { Args: { _run: string }; Returns: boolean }
       payroll_run_tenant: { Args: { _run: string }; Returns: string }
       plan_notification_allowed: {
