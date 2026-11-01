@@ -414,6 +414,13 @@
       "when": 1793568463934,
       "tag": "0058_custom_forms_approval_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1793568769858,
+      "tag": "0059_operating_module_guard_hardening",
+      "breakpoints": true
     }
   ]
 }
