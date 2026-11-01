@@ -421,6 +421,13 @@
       "when": 1793568769858,
       "tag": "0059_operating_module_guard_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793568790167,
+      "tag": "0060_operating_financial_read_consistency",
+      "breakpoints": true
     }
   ]
 }
