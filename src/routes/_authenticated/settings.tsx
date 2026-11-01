@@ -49,7 +49,7 @@ function SettingsPage() {
   const subscription = useSubscription();
   const hasPayroll = subscription.has("payroll");
   const hasPlans = subscription.has("pay_plans");
-  const allowedTabs = TABS.filter((key) => key === "master" || key === "menus" ? me?.isMaster : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
+  const allowedTabs = TABS.filter((key) => key === "master" ? me?.isMaster : key === "menus" ? false : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
   const canEdit = !!me?.isHr;
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CompanyPolicy>(policy);
@@ -94,7 +94,6 @@ function SettingsPage() {
           {allowedTabs.includes("devices") && <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>}
           {allowedTabs.includes("access") && <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>}
           {me?.isMaster && <TabsTrigger value="master" className="gap-2"><ShieldCheck className="h-4 w-4" /> تحكم master</TabsTrigger>}
-          {me?.isMaster && <TabsTrigger value="menus" className="gap-2"><Layers className="h-4 w-4" /> القوائم</TabsTrigger>}
         </TabsList>
 
         {policyTab && hasPlans && (
@@ -112,7 +111,7 @@ function SettingsPage() {
         )}
 
         <TabsContent value="attendance"><AttendanceTab {...props} policy={policy} dirty={dirty} /></TabsContent>
-        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel />{me?.isMaster && <PunchRulesPanel />}</TabsContent>
+        <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel /></TabsContent>
         <TabsContent value="penalties"><PenaltiesTab {...props} /></TabsContent>
         <TabsContent value="leave" className="space-y-8"><LeaveTab {...props} /><HolidaysPanel /></TabsContent>
         {hasPayroll && (
@@ -124,8 +123,7 @@ function SettingsPage() {
         )}
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
         <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
-        {me?.isMaster && <TabsContent value="master"><CompanyScreensPanel /><MasterGovernancePanel /></TabsContent>}
-        {me?.isMaster && <TabsContent value="menus"><MenuLayoutPanel /></TabsContent>}
+        {me?.isMaster && <TabsContent value="master"><CompanyScreensPanel /></TabsContent>}
       </Tabs>
 
       {canEdit && dirty && (
