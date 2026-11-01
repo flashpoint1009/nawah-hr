@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canManageRole, canRevokeSelf, isAssignableRole, DELIVERY_ROLES } from "@/lib/role-rules";
 import { sameCompany, seatsAvailable } from "@/lib/saas-rules";
 import { z } from "zod";
-import { loginEmail } from "@/lib/login-email";
+import { loginEmail, uniqueLoginEmail } from "@/lib/login-email";
 
 async function companyDomain(admin: any, tenantId: string): Promise<string> {
   const { data } = await admin.from("tenants").select("email_domain").eq("id", tenantId).single();
@@ -205,6 +205,7 @@ async function importInto(supabaseAdmin: any, tenantId: string, actorId: string,
     const domain = await companyDomain(supabaseAdmin, me.tenant_id);
     const codes = new Set(((existing ?? []) as { employee_code: string }[]).map((p) => p.employee_code.toLowerCase()));
 
+    const takenEmails = new Set<string>();
     const results: { code: string; ok: boolean; message: string }[] = [];
     for (const row of data.rows) {
       const code = String(row.code ?? "").trim();
@@ -218,19 +219,24 @@ async function importInto(supabaseAdmin: any, tenantId: string, actorId: string,
         if (row.site && !siteId) { results.push({ code, ok: false, message: `فرع غير معروف: ${row.site}` }); continue; }
         if (row.shift && !shiftId) { results.push({ code, ok: false, message: `وردية غير معروفة: ${row.shift}` }); continue; }
 
-        const email = (row.email?.trim() || loginEmail(row.name, code, domain)).toLowerCase();
-        const provisionId = crypto.randomUUID();
-        const { error: permitError } = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: provisionId, tenant_id: me.tenant_id, provisioned_by: context.userId });
-        if (permitError) { results.push({ code, ok: false, message: "تعذّر اعتماد الإنشاء" }); continue; }
-        const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-          id: provisionId, email, password: crypto.randomUUID() + "Aa1!", email_confirm: true,
-          app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
-          user_metadata: { full_name: row.name },
-        });
-        if (error || !created.user) {
-          await supabaseAdmin.from("account_provisioning").delete().eq("email", email).eq("user_id", provisionId);
-          results.push({ code, ok: false, message: "تعذّر إنشاء الحساب — ربما البريد مستخدم" }); continue;
+        const explicit = row.email?.trim().toLowerCase();
+        const candidates = explicit ? [explicit] : [...new Set([uniqueLoginEmail(row.name, code, domain, takenEmails), uniqueLoginEmail(row.name, code, domain, new Set([loginEmail(row.name, code, domain)]))].map((e) => e.toLowerCase()))];
+        let created: any = null;
+        let email = "";
+        for (const candidate of candidates) {
+          const provisionId = crypto.randomUUID();
+          const { error: permitError } = await supabaseAdmin.from("account_provisioning").insert({ email: candidate, user_id: provisionId, tenant_id: me.tenant_id, provisioned_by: context.userId });
+          if (permitError) continue;
+          const res = await supabaseAdmin.auth.admin.createUser({
+            id: provisionId, email: candidate, password: crypto.randomUUID() + "Aa1!", email_confirm: true,
+            app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
+            user_metadata: { full_name: row.name },
+          });
+          if (!res.error && res.data.user) { created = res.data; email = candidate; break; }
+          await supabaseAdmin.from("account_provisioning").delete().eq("email", candidate).eq("user_id", provisionId);
         }
+        if (!created) { results.push({ code, ok: false, message: "تعذّر إنشاء الحساب — البريد مستخدم" }); continue; }
+        takenEmails.add(email);
         const patch: Record<string, unknown> = {
           tenant_id: me.tenant_id, employee_code: code, full_name: row.name.trim(),
           job_title: row.jobTitle?.trim() || "موظف", hire_date: row.hireDate || new Date().toISOString().slice(0, 10),
