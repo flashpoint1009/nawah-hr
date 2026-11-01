@@ -25,8 +25,9 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "@/lib/company-policy";
 import { payrollCycle } from "@/lib/payroll-cycle";
 import { screenAllowed } from "@/lib/screen-access";
+import { TaskLimitsPanel } from "@/components/hr/settings/TaskLimitsPanel";
 
-const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "master", "menus"] as const;
+const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "tasks", "master", "menus"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -90,6 +91,7 @@ function SettingsPage() {
           {allowedTabs.includes("salary") && <TabsTrigger value="salary" className="gap-2"><Wallet className="h-4 w-4" /> الرواتب والخطط</TabsTrigger>}
           {allowedTabs.includes("devices") && <TabsTrigger value="devices" className="gap-2"><Smartphone className="h-4 w-4" /> الأجهزة</TabsTrigger>}
           {allowedTabs.includes("access") && <TabsTrigger value="access" className="gap-2"><ShieldCheck className="h-4 w-4" /> الصلاحيات</TabsTrigger>}
+          {allowedTabs.includes("tasks") && <TabsTrigger value="tasks" className="gap-2"><Layers className="h-4 w-4" /> حدود المهام</TabsTrigger>}
           {me?.isMaster && <TabsTrigger value="master" className="gap-2"><ShieldCheck className="h-4 w-4" /> شاشات الشركات</TabsTrigger>}
         </TabsList>
 
@@ -120,6 +122,7 @@ function SettingsPage() {
         )}
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
         <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
+        {allowedTabs.includes("tasks") && <TabsContent value="tasks"><TaskLimitsPanel /></TabsContent>}
         {me?.isMaster && <TabsContent value="master"><CompanyScreensPanel /></TabsContent>}
       </Tabs>
 

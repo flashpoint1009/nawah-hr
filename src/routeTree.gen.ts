@@ -45,6 +45,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated/shifts'
 import { Route as AuthenticatedSitesRouteImport } from './routes/_authenticated/sites'
 import { Route as AuthenticatedStatutoryRouteImport } from './routes/_authenticated/statutory'
+import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedCompaniesNewRouteImport } from './routes/_authenticated/companies_.new'
 import { Route as AuthenticatedEmployeesIdRouteImport } from './routes/_authenticated/employees_.$id'
 import { Route as AuthenticatedPayslipIdRouteImport } from './routes/_authenticated/payslip.$id'
@@ -239,6 +240,11 @@ const AuthenticatedStatutoryRoute = AuthenticatedStatutoryRouteImport.update({
   path: '/statutory',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCompaniesNewRoute =
   AuthenticatedCompaniesNewRouteImport.update({
     id: '/companies_/new',
@@ -314,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
   '/statutory': typeof AuthenticatedStatutoryRoute
+  '/tasks': typeof AuthenticatedTasksRoute
   '/companies/new': typeof AuthenticatedCompaniesNewRoute
   '/employees/$id': typeof AuthenticatedEmployeesIdRoute
   '/payslip/$id': typeof AuthenticatedPayslipIdRoute
@@ -358,6 +365,7 @@ export interface FileRoutesByTo {
   '/shifts': typeof AuthenticatedShiftsRoute
   '/sites': typeof AuthenticatedSitesRoute
   '/statutory': typeof AuthenticatedStatutoryRoute
+  '/tasks': typeof AuthenticatedTasksRoute
   '/companies/new': typeof AuthenticatedCompaniesNewRoute
   '/employees/$id': typeof AuthenticatedEmployeesIdRoute
   '/payslip/$id': typeof AuthenticatedPayslipIdRoute
@@ -404,6 +412,7 @@ export interface FileRoutesById {
   '/_authenticated/shifts': typeof AuthenticatedShiftsRoute
   '/_authenticated/sites': typeof AuthenticatedSitesRoute
   '/_authenticated/statutory': typeof AuthenticatedStatutoryRoute
+  '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/companies_/new': typeof AuthenticatedCompaniesNewRoute
   '/_authenticated/employees_/$id': typeof AuthenticatedEmployeesIdRoute
   '/_authenticated/payslip/$id': typeof AuthenticatedPayslipIdRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/shifts'
     | '/sites'
     | '/statutory'
+    | '/tasks'
     | '/companies/new'
     | '/employees/$id'
     | '/payslip/$id'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/shifts'
     | '/sites'
     | '/statutory'
+    | '/tasks'
     | '/companies/new'
     | '/employees/$id'
     | '/payslip/$id'
@@ -539,6 +550,7 @@ export interface FileRouteTypes {
     | '/_authenticated/shifts'
     | '/_authenticated/sites'
     | '/_authenticated/statutory'
+    | '/_authenticated/tasks'
     | '/_authenticated/companies_/new'
     | '/_authenticated/employees_/$id'
     | '/_authenticated/payslip/$id'
@@ -818,6 +830,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStatutoryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tasks': {
+      id: '/_authenticated/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof AuthenticatedTasksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/companies_/new': {
       id: '/_authenticated/companies_/new'
       path: '/companies/new'
@@ -898,6 +917,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedShiftsRoute: typeof AuthenticatedShiftsRoute
   AuthenticatedSitesRoute: typeof AuthenticatedSitesRoute
   AuthenticatedStatutoryRoute: typeof AuthenticatedStatutoryRoute
+  AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
   AuthenticatedCompaniesNewRoute: typeof AuthenticatedCompaniesNewRoute
   AuthenticatedEmployeesIdRoute: typeof AuthenticatedEmployeesIdRoute
   AuthenticatedPayslipIdRoute: typeof AuthenticatedPayslipIdRoute
@@ -931,6 +951,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedShiftsRoute: AuthenticatedShiftsRoute,
   AuthenticatedSitesRoute: AuthenticatedSitesRoute,
   AuthenticatedStatutoryRoute: AuthenticatedStatutoryRoute,
+  AuthenticatedTasksRoute: AuthenticatedTasksRoute,
   AuthenticatedCompaniesNewRoute: AuthenticatedCompaniesNewRoute,
   AuthenticatedEmployeesIdRoute: AuthenticatedEmployeesIdRoute,
   AuthenticatedPayslipIdRoute: AuthenticatedPayslipIdRoute,
