@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 # Architecture rules
+- Mobile attendance uses capability entitlements separate from company operating method; authenticated server checks device/screens/geofence and commits through service-only atomic commit_mobile_punch; JPEG evidence is private. Why: master grants features without changing company policy, and selfie must not require GPS or bypass locks.
 - App emails use the managed server-only send helper and React Email registry; delivery, suppression and unsubscribe remain managed, with no local queues or generic send endpoint. Why: keep sending secure and avoid duplicate infrastructure.
 - Landing previews use a browser-safe component with labelled synthetic data; public brand colors are scoped in global CSS. Why: marketing must never expose tenant data or retheme app screens.
 - Sitemap URLs come from required `staticData.sitemap`; private, auth and API routes excluded, no fabricated lastmod. Why: never advertise private pages.
