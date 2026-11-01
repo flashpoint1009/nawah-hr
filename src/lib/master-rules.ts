@@ -3,5 +3,5 @@ export function canGovern(roles: readonly string[], verifiedMaster: boolean): bo
   return verifiedMaster && roles.includes("admin");
 }
 export function loginAddress(value: string): string {
-  return value.trim().toLowerCase() === "master" ? "master@nawah.storhup.com" : value.trim();
+  return value.trim().toLowerCase() === "master" ? "master@nawah.com" : value.trim();
 }
