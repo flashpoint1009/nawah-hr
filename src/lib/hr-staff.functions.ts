@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canManageRole, canRevokeSelf, isAssignableRole, DELIVERY_ROLES } from "@/lib/role-rules";
-import { sameCompany } from "@/lib/saas-rules";
+import { sameCompany, seatsAvailable } from "@/lib/saas-rules";
 import { z } from "zod";
 import { loginEmail } from "@/lib/login-email";
 
@@ -253,7 +253,7 @@ async function importInto(supabaseAdmin: any, tenantId: string, actorId: string,
       }
     }
     return results;
-  });
+}
 
 /** HR-only: list every profile with its roles and branch for the permissions screen. */
 export const listStaffRoles = createServerFn({ method: "GET" })
