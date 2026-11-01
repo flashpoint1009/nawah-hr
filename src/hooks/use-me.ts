@@ -13,7 +13,7 @@ export function useMe() {
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return null;
-      const [{ data: profile }, { data: roles }, reports, access, master, scope, ceiling] = await Promise.all([
+      const [{ data: profile }, { data: roles }, reports, access, master, scope, ceiling, suspended] = await Promise.all([
         supabase.from("profiles_access").select("*").eq("id", u.user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id),
         supabase.from("profiles_access").select("id").eq("manager_id", u.user.id).limit(1),
@@ -21,7 +21,9 @@ export function useMe() {
         supabase.rpc("is_master", { _user: u.user.id }),
         supabase.rpc("current_tenant_id"),
         supabase.rpc("my_company_blocked_screens"),
+        supabase.rpc("my_company_suspension"),
       ]);
+      const suspension = (suspended.data ?? null) as { name: string; reason: string | null; at: string } | null;
       if (reports.error) throw reports.error;
       if (access.error) throw access.error;
       if (master.error || scope.error) throw new Error("تعذر التحقق من صلاحيات الحساب");
