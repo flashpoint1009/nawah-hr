@@ -75,8 +75,8 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
     }
     const result = await supabaseAdmin.rpc("commit_mobile_punch", {
       _tenant: profile.tenant_id, _user: context.userId, _method: config.method,
-      _lat: needsGps(config.method) ? data.lat ?? null : null,
-      _lng: needsGps(config.method) ? data.lng ?? null : null, _photo: photo,
+      ...(needsGps(config.method) && data.lat != null && data.lng != null ? { _lat: data.lat, _lng: data.lng } : {}),
+      ...(photo ? { _photo: photo } : {}),
     });
     if (result.error) {
       if (photo) await supabaseAdmin.storage.from("attendance-selfies").remove([photo]);
