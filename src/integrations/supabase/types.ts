@@ -3166,6 +3166,17 @@ export type Database = {
       }
       commit_mobile_punch: {
         Args: {
+          _lat?: number
+          _lng?: number
+          _method: string
+          _photo?: string
+          _tenant: string
+          _user: string
+        }
+        Returns: Json
+      }
+      commit_mobile_punch_internal: {
+        Args: {
           _lat: number
           _lng: number
           _method: string

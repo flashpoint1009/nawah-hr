@@ -1,0 +1,4 @@
+ALTER FUNCTION public.commit_mobile_punch(uuid,uuid,text,double precision,double precision,text) RENAME TO commit_mobile_punch_internal;
+CREATE FUNCTION public.commit_mobile_punch(_tenant uuid,_user uuid,_method text,_lat double precision DEFAULT NULL,_lng double precision DEFAULT NULL,_photo text DEFAULT NULL) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path=public AS $$ SELECT public.commit_mobile_punch_internal(_tenant,_user,_method,_lat,_lng,_photo) $$;
+REVOKE ALL ON FUNCTION public.commit_mobile_punch(uuid,uuid,text,double precision,double precision,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.commit_mobile_punch(uuid,uuid,text,double precision,double precision,text) TO service_role;
