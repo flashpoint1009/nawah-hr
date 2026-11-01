@@ -13,28 +13,32 @@ export function useMe() {
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return null;
-      const [{ data: profile }, { data: roles }, reports, access, master, scope] = await Promise.all([
+      const [{ data: profile }, { data: roles }, reports, access, master, scope, ceiling] = await Promise.all([
         supabase.from("profiles_access").select("*").eq("id", u.user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id),
         supabase.from("profiles_access").select("id").eq("manager_id", u.user.id).limit(1),
         supabase.rpc("my_screen_access"),
         supabase.rpc("is_master", { _user: u.user.id }),
         supabase.rpc("current_tenant_id"),
+        supabase.rpc("my_company_blocked_screens"),
       ]);
       if (reports.error) throw reports.error;
       if (access.error) throw access.error;
       if (master.error || scope.error) throw new Error("تعذر التحقق من صلاحيات الحساب");
       const r = (roles ?? []).map((x) => x.role as AppRole);
       const screens = Array.isArray(access.data) ? access.data.filter((key): key is string => typeof key === "string") : null;
+      const blocked = Array.isArray(ceiling.data) ? ceiling.data.filter((key): key is string => typeof key === "string") : [];
+      const isMaster = master.data === true;
       const approvalRole = canAccessApprovals(r, (reports.data?.length ?? 0) > 0);
       return {
         user: u.user,
         profile: profile as Database["public"]["Tables"]["profiles"]["Row"] | null,
         roles: r,
-        isMaster: master.data === true,
+        isMaster,
+        blocked,
         tenantId: scope.data,
         screens,
-        canApprove: screenAllowed("/inbox", { roles: r, canApprove: approvalRole }, screens),
+        canApprove: screenAllowed("/inbox", { roles: r, canApprove: approvalRole, isMaster, blocked }, screens),
         isHr: r.some((x) => x === "admin" || x === "company_admin" || x === "hr_manager" || x === "hr_clerk"),
         // Mirrors public.is_dispatcher / public.is_courier in the database.
         isDispatcher: r.some((x) => x === "admin" || x === "company_admin" || x === "delivery_manager"),

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CredentialImport } from "@/components/hr/CredentialImport";
 import { canImportCredentials } from "@/lib/credential-import";
-import { canManageScreens } from "@/lib/screen-access";
+import { canDistributeScreens } from "@/lib/screen-access";
 import { StaffScreensDialog, type ScreenStaff } from "./StaffScreensDialog";
 import { EmployeePreviewDialog } from "./EmployeePreviewDialog";
 
@@ -26,7 +26,8 @@ export function HrPermissionsPanel() {
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<ScreenStaff | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const canEditAccess = canManageScreens(me?.roles ?? [], me?.isMaster);
+  const canEditAccess = canDistributeScreens(me?.roles ?? [], me?.isMaster);
+  const isMasterActor = me?.isMaster === true;
   const subscription = useSubscription();
   // Delivery roles appear only for companies with the delivery module.
   const roleChoices = ASSIGNABLE_ROLES.filter((r) => !DELIVERY_ROLES.includes(r) || subscription.has("courier"));
@@ -133,6 +134,7 @@ export function HrPermissionsPanel() {
                     const has = p.roles.includes(role);
                     const disabled =
                       locked ||
+                      !isMasterActor ||
                       roleMut.isPending ||
                       !canManageRole(me?.roles ?? [], role) ||
                       (isSelf && role === "admin" && has);
@@ -153,7 +155,7 @@ export function HrPermissionsPanel() {
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
                   <Button size="sm" variant="outline" disabled={locked || isSelf} onClick={() => setEditing({ ...p, full_name: p.full_name ?? "موظف" })}><PanelsTopLeft className="h-4 w-4" /> الشاشات والتقارير</Button>
-                  <Button size="sm" variant="outline" disabled={!canEditAccess || locked} onClick={() => setPreviewId(p.id)}><Eye className="h-4 w-4" /> المعاينة بعين الموظف</Button>
+                  <Button size="sm" variant="outline" disabled={!isMasterActor || locked} onClick={() => setPreviewId(p.id)}><Eye className="h-4 w-4" /> المعاينة بعين الموظف</Button>
                   <span className="text-xs text-muted-foreground">{p.screens === null ? "الافتراضي حسب الدور" : `${p.screens.length} اختيار محفوظ`}{isSelf ? " · تعديل حسابك بواسطة مدير آخر" : ""}</span>
                 </div>
                 {locked && <p className="mt-2 text-[11px] text-muted-foreground">صلاحيات مدير النظام يديرها مدير نظام آخر فقط.</p>}
