@@ -2288,6 +2288,185 @@ export type Database = {
           },
         ]
       }
+      op_collections: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          order_id: string
+          receipt: string
+          rep_id: string
+          tenant_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          order_id: string
+          receipt: string
+          rep_id: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          order_id?: string
+          receipt?: string
+          rep_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_collections_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "op_sales_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_collections_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_collections_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_collections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_customers: {
+        Row: {
+          address: string
+          created_at: string
+          id: string
+          name: string
+          phone: string
+          rep_id: string
+          route_name: string
+          tenant_id: string
+        }
+        Insert: {
+          address?: string
+          created_at?: string
+          id?: string
+          name: string
+          phone?: string
+          rep_id: string
+          route_name?: string
+          tenant_id: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+          rep_id?: string
+          route_name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_customers_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_customers_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_customers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_sales_orders: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          items: Json
+          order_date: string
+          rep_id: string
+          status: string
+          tenant_id: string
+          total: number
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          items: Json
+          order_date?: string
+          rep_id: string
+          status?: string
+          tenant_id: string
+          total: number
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          items?: Json
+          order_date?: string
+          rep_id?: string
+          status?: string
+          tenant_id?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_sales_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "op_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_sales_orders_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_sales_orders_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_sales_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       op_task_limits: {
         Row: {
           daily_max: number
@@ -2383,6 +2562,68 @@ export type Database = {
           },
           {
             foreignKeyName: "op_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_visits: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          notes: string
+          rep_id: string
+          status: string
+          tenant_id: string
+          visit_date: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          notes?: string
+          rep_id: string
+          status?: string
+          tenant_id: string
+          visit_date: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          notes?: string
+          rep_id?: string
+          status?: string
+          tenant_id?: string
+          visit_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_visits_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "op_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_visits_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_visits_rep_id_fkey"
+            columns: ["rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_visits_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -3439,6 +3680,10 @@ export type Database = {
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
       op_manager: { Args: never; Returns: boolean }
+      op_sales_command: {
+        Args: { _action: string; _data: Json }
+        Returns: string
+      }
       op_screen: { Args: { _key: string }; Returns: boolean }
       op_task_command: {
         Args: { _action: string; _data: Json }
