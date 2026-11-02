@@ -26,8 +26,10 @@ import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "@/lib/compan
 import { payrollCycle } from "@/lib/payroll-cycle";
 import { screenAllowed } from "@/lib/screen-access";
 import { TaskLimitsPanel } from "@/components/hr/settings/TaskLimitsPanel";
+import { CompanyOnboardingWizard } from "@/components/hr/settings/CompanyOnboardingWizard";
+import { setupCanEdit } from "@/lib/company-setup";
 
-const TABS = ["attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "tasks", "master", "menus"] as const;
+const TABS = ["setup", "attendance", "shifts", "penalties", "leave", "salary", "devices", "access", "tasks", "master", "menus"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -47,7 +49,7 @@ function SettingsPage() {
   const subscription = useSubscription();
   const hasPayroll = subscription.has("payroll");
   const hasPlans = subscription.has("pay_plans");
-  const allowedTabs = TABS.filter((key) => key === "master" ? me?.isMaster : key === "menus" ? false : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
+  const allowedTabs = TABS.filter((key) => key === "setup" ? !!me && setupCanEdit(me.roles, me.isMaster) && screenAllowed("/settings", me, me.screens, subscription.has) : key === "master" ? me?.isMaster : key === "menus" ? false : !!me && screenAllowed(`settings:${key}`, me, me.screens, subscription.has));
   const canEdit = !!me?.isHr && !me.isMaster;
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CompanyPolicy>(policy);
@@ -84,6 +86,7 @@ function SettingsPage() {
       />
       <Tabs value={active} onValueChange={(v) => navigate({ search: { tab: v as Tab }, replace: true })} dir="rtl">
         <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
+          {allowedTabs.includes("setup") && <TabsTrigger value="setup" className="gap-2"><Layers className="h-4 w-4" />تهيئة الشركة</TabsTrigger>}
           {allowedTabs.includes("attendance") && <TabsTrigger value="attendance" className="gap-2"><CalendarClock className="h-4 w-4" /> الحضور والتأخير</TabsTrigger>}
           {allowedTabs.includes("shifts") && <TabsTrigger value="shifts" className="gap-2"><Clock className="h-4 w-4" /> الورديات والمواقع</TabsTrigger>}
           {allowedTabs.includes("penalties") && <TabsTrigger value="penalties" className="gap-2"><Gavel className="h-4 w-4" /> الجزاءات والخصومات</TabsTrigger>}
@@ -109,6 +112,7 @@ function SettingsPage() {
           </Card>
         )}
 
+        {allowedTabs.includes("setup") && <TabsContent value="setup"><CompanyOnboardingWizard /></TabsContent>}
         <TabsContent value="attendance"><AttendanceTab {...props} policy={policy} dirty={dirty} /></TabsContent>
         <TabsContent value="shifts" className="space-y-8"><ShiftsPanel /><SitesPanel /></TabsContent>
         <TabsContent value="penalties"><PenaltiesTab {...props} /></TabsContent>
