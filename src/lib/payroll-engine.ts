@@ -134,3 +134,14 @@ export function buildInstallments(total: number, count: number, firstMonth: stri
     amount: k === count - 1 ? r2(total - each * (count - 1)) : each,
   }));
 }
+
+/** Overtime minutes worked on weekly rest days (0=Sun … 5=Fri) or approved official holidays. Pure. */
+export function restDayOvertimeMinutes(
+  rows: { date: string; overtime_minutes: number }[],
+  holidays: readonly string[],
+  weekendDays: readonly number[] = [5],
+): number {
+  const hol = new Set(holidays);
+  const wk = new Set(weekendDays);
+  return rows.reduce((s, r) => (hol.has(r.date) || wk.has(new Date(`${r.date}T00:00:00Z`).getUTCDay()) ? s + (r.overtime_minutes || 0) : s), 0);
+}
