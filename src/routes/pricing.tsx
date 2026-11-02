@@ -5,6 +5,8 @@ import { ArrowLeft, CheckCircle2, ChevronDown, Fingerprint, Menu, ShieldCheck, S
 import logo from "@/assets/nawah-logo.png";
 import { Button } from "@/components/ui/button";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
+import { estimateCost } from "@/lib/pricing-rules";
+const fmt = (n: number) => n.toLocaleString("ar-EG");
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -36,6 +38,8 @@ const faqs = [
 function Pricing() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [employees, setEmployees] = useState(50);
+  const cost = estimateCost(employees);
   useEffect(() => {
     function openFromLink() { if (window.location.hash !== "#demo") return; setDemoOpen(true); window.history.replaceState(null, "", window.location.pathname + window.location.search); }
     openFromLink(); window.addEventListener("hashchange", openFromLink); return () => window.removeEventListener("hashchange", openFromLink);
