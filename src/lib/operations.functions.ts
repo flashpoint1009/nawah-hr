@@ -35,7 +35,7 @@ const salesCommand = z.discriminatedUnion("action", [
 export const getSalesWorkspace = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const [customers, visits, orders, collections, manager] = await Promise.all([context.supabase.from("op_customers").select("*").order("name").limit(1000), context.supabase.from("op_visits").select("*").order("visit_date", { ascending: false }).limit(1000), context.supabase.from("op_sales_orders").select("*").order("created_at", { ascending: false }).limit(1000), context.supabase.from("op_collections").select("*").order("created_at", { ascending: false }).limit(1000), context.supabase.rpc("op_manager")]);
   if (customers.error || visits.error || orders.error || collections.error || manager.error) throw new Error("تعذّر تحميل المبيعات");
-  const people = manager.data ? await context.supabase.from("profiles_access").select("id,full_name").eq("is_active", true).eq("hr_hidden", false) : { data: [], error: null };
+  const people = manager.data ? await context.supabase.from("profiles_access").select("id,full_name,manager_id").eq("is_active", true).eq("hr_hidden", false) : { data: [], error: null };
   if (people.error) throw new Error("تعذّر تحميل الموظفين");
   return { customers: customers.data, visits: visits.data, orders: orders.data, collections: collections.data, manager: manager.data === true, people: people.data ?? [], userId: context.userId };
 });
@@ -87,4 +87,18 @@ export const saveCommissionPlan = createServerFn({ method: "POST" }).middleware(
   const res = await context.supabase.rpc("op_save_commission_plan", { _model: data.model, _config: data.config });
   if (res.error) throw new Error(res.error.message);
   return { ok: true };
+});
+
+const coord = z.number().finite();
+const fieldCommand = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("route_days"), data: z.object({ id, days: z.array(z.number().int().min(0).max(6)).max(7), lat: coord.min(-90).max(90).nullable(), lng: coord.min(-180).max(180).nullable() }) }),
+  z.object({ action: z.literal("checkin"), data: z.object({ customer_id: id, lat: coord.min(-90).max(90), lng: coord.min(-180).max(180) }) }),
+  z.object({ action: z.literal("checkout"), data: z.object({ id, outcome: z.enum(["order", "collection", "no_order", "closed"]), notes: z.string().max(2000) }) }),
+  z.object({ action: z.literal("deliver_signed"), data: z.object({ id, receiver_name: z.string().trim().min(2).max(100), signature_path: z.string().max(300) }) }),
+]);
+/** Field sales: weekly route days, GPS check-in/out of visits, and signed delivery; the database re-checks rep/manager and tenant. */
+export const saveField = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v: unknown) => fieldCommand.parse(v)).handler(async ({ data, context }) => {
+  const res = await context.supabase.rpc("op_field_command", { _action: data.action, _data: data.data });
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
 });

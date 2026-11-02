@@ -512,6 +512,13 @@
       "when": 1793651460774,
       "tag": "0072_sales_commission_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1793652107155,
+      "tag": "0073_field_sales_routes_visits_signatures",
+      "breakpoints": true
     }
   ]
 }
