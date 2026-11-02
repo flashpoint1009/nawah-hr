@@ -24,6 +24,8 @@ export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([r
     context.supabase.from("hr_pay_plans").select("*"), context.supabase.from("hr_pay_plan_items").select("*"),
   ]);
   if ([company, state, sites, shifts, policy, config, plans, items].some(r => r.error) || !company.data) throw new Error("تعذر تحميل بيانات التهيئة");
+  const self = await context.supabase.from("profiles").select("job_title,hr_hidden,base_salary,non_taxable_salary").eq("id", context.userId).eq("tenant_id", t).single();
+  if (self.error || !self.data) throw new Error("تعذر تحميل بيانات المسؤول");
   const cached = companySetupSchema.safeParse(state.data?.draft);
   let draft = cached.success ? cached.data : starterSetup(company.data.name);
   if (!cached.success || state.data?.status === "completed") {
@@ -37,6 +39,9 @@ export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([r
     draft.sites = (sites.data ?? []).map(s => ({ ...newSetupSite(draft.policy), id: s.id, name: s.name, code: s.code, address: s.address ?? "", latitude: s.latitude, longitude: s.longitude, radius_meters: s.radius_meters, special: !!s.default_pay_plan_id || !!s.mobile_attendance_method, method: s.mobile_attendance_method as typeof draft.method | null, rules: effectivePolicy(draft.policy, plans.data?.find(p => p.id === s.default_pay_plan_id)), allowance: Number(items.data?.find(i => i.plan_id === s.default_pay_plan_id && i.label === "بدل الموقع")?.amount ?? 0) }));
   }
   if (state.data?.status === "completed" && cached.success) draft.employees = cached.data.employees;
+  draft.responsible = state.data?.status !== "completed" && cached.success && cached.data.responsible?.user_id === context.userId
+    ? cached.data.responsible
+    : { user_id: context.userId, job_title: self.data.job_title, employed: !self.data.hr_hidden, base_salary: self.data.base_salary, non_taxable_salary: self.data.non_taxable_salary };
   return { draft, revision: state.data?.revision ?? 0, status: state.data?.status ?? ((sites.data?.length ?? 0) > 0 ? "skipped" : "new"), capabilities: parseAttendanceConfig(config.data) };
 });
 
@@ -49,7 +54,8 @@ export const saveCompanySetup = createServerFn({ method: "POST" }).middleware([r
       const errors = completionErrors(data.draft);
       if (errors.length) throw new Error(errors[0]);
     }
-    const result = await context.supabase.rpc("company_setup_command", { _draft: data.draft as unknown as Json, _revision: data.revision, _action: data.action });
+    const draft = { ...data.draft, responsible: data.draft.responsible ? { ...data.draft.responsible, user_id: context.userId } : undefined };
+    const result = await context.supabase.rpc("company_setup_command", { _draft: draft as unknown as Json, _revision: data.revision, _action: data.action });
     if (result.error) throw new Error(result.error.message);
     return { revision: result.data };
   });

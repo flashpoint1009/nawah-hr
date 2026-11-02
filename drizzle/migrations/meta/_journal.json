@@ -491,6 +491,13 @@
       "when": 1793648235063,
       "tag": "0069_sales_customer_import_and_form_files",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1793649230881,
+      "tag": "0070_company_owner_self_employment",
+      "breakpoints": true
     }
   ]
 }
