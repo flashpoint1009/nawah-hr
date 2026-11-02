@@ -31,6 +31,8 @@ export type WizardDraft = {
   overtime_after: boolean;
   overtime_rate: number;
   overtime_night_rate: number;
+  /** Rest-day / official-holiday overtime multiplier (default 2 = double pay). */
+  overtime_rest_rate: number;
   /** Which rule groups the plan sets itself (off = same as the company settings). */
   overrides: PlanOverrides;
   /** The plan's attendance / penalty / leave rules (used only for groups that are on). */
@@ -66,6 +68,7 @@ export function emptyDraft(nextPlanNo: number, company: CompanyPolicy = DEFAULT_
     overtime_after: true,
     overtime_rate: 1.35,
     overtime_night_rate: 1.7,
+    overtime_rest_rate: 2,
     overrides: { attendance: false, penalties: false, leave: false },
     rules: { ...company, default_shift_id: null },
   };
@@ -95,6 +98,7 @@ export function validateStep(draft: WizardDraft, step: number): string[] {
   }
   if (step === 4) {
     if (draft.overtime_rate <= 0) errors.push("معامل الإضافي يجب أن يكون أكبر من صفر");
+    if (draft.overtime_rest_rate <= 0) errors.push("معامل إضافي الراحات والعطلات يجب أن يكون أكبر من صفر");
   }
   const group = RULE_STEPS[step as keyof typeof RULE_STEPS];
   if (group && draft.overrides[group]) errors.push(...validatePolicy(draft.rules));
@@ -126,6 +130,7 @@ export function draftToPlanRow(draft: WizardDraft, tenantId: string) {
     overtime_after: draft.overtime_after,
     overtime_rate: draft.overtime_rate,
     overtime_night_rate: draft.overtime_night_rate,
+    overtime_rest_rate: draft.overtime_rest_rate,
     ...planRuleColumns(draft.rules, draft.overrides),
   };
 }
@@ -178,6 +183,7 @@ export function previewPayslip(draft: WizardDraft, sample: PreviewSample) {
     medicalInsurance: planMedicalInsurance(draft, sample.baseSalary),
     plan: {
       overtime_rate: draft.overtime_rate,
+      overtime_rest_rate: draft.overtime_rest_rate,
       absence_deduction_multiplier: draft.absence_deduction_multiplier,
       late_deduction_enabled: draft.late_deduction_enabled,
       late_deduction_multiplier: draft.late_deduction_multiplier,
