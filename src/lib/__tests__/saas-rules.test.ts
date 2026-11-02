@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { canProvisionCompany, validCallback, sameCompany, companyAccountSchema } from "../saas-rules";
+import { canProvisionCompany, validCallback, sameCompany, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
+it("hides only the retained softrose demo from master company lists", () => {
+  expect(visibleMasterCompany({ id: "00000000-0000-0000-0000-000000000001" })).toBe(false);
+  expect(visibleMasterCompany({ id: "71000000-0000-4000-8000-000000000099" })).toBe(true);
+});
 it("only system admin creates companies and company administrators", () => {
   expect(canProvisionCompany(["admin"])).toBe(true);
   for (const role of ["company_admin", "hr_manager", "hr_clerk", "employee"]) expect(canProvisionCompany([role])).toBe(false);

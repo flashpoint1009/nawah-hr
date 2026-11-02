@@ -14,6 +14,10 @@ export function validCallback(value: string, now = Date.now()) {
 }
 export function canProvisionCompany(roles: readonly string[]) { return roles.includes("admin"); }
 export function sameCompany(actorTenant: string, targetTenant: string) { return actorTenant === targetTenant; }
+/** Presentation-only exclusion of the retained demo; never used to deny tenant access. */
+export function visibleMasterCompany(company: { id: string }): boolean {
+  return company.id !== "00000000-0000-0000-0000-000000000001";
+}
 export const companyAccountSchema = z.object({
   tenant_id: z.string().uuid().optional(),
   company_name: z.string().trim().min(2).max(150),
