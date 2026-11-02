@@ -28,7 +28,15 @@ export const setupSiteSchema = z.object({
 });
 export type SetupSite = z.infer<typeof setupSiteSchema>;
 const employeeSchema = z.object({ row: z.number().int(), code: z.string().regex(/^[A-Za-z0-9-]{1,20}$/), name: text.min(1), phone: text, nationalId: text, hireDate: text, jobTitle: text, department: text, site: text, shift: text, email: text, base: z.number().min(0), nonTaxable: z.number().min(0), insuranceWage: z.number().min(0), insuranceNumber: text, bankAccount: text });
+export const responsibleSchema = z.object({
+  user_id: z.string().uuid().optional(), job_title: text,
+  employed: z.boolean(), base_salary: z.number().min(0).max(1000000),
+  non_taxable_salary: z.number().min(0).max(1000000),
+}).superRefine((r, ctx) => {
+  if (r.employed && !r.job_title) ctx.addIssue({ code: "custom", message: "اختر وظيفتك عند التسجيل كموظف" });
+});
 export const companySetupSchema = z.object({
+  responsible: responsibleSchema.optional(),
   company: z.object({ name: text.min(1, "اسم الشركة مطلوب"), activity: text, tax_id: text, commercial_register: text, address: z.string().trim().max(1000), phone: text, contact_name: text, contact_email: z.union([z.literal(""), z.string().email().max(250)]) }),
   sites: z.array(setupSiteSchema).max(100),
   shift: z.object({ id: z.string().uuid().optional(), name: text, start_time: z.string().regex(/^\d{2}:\d{2}$/), end_time: z.string().regex(/^\d{2}:\d{2}$/), grace_minutes: z.number().int().min(0).max(120), enabled: z.boolean() }),
