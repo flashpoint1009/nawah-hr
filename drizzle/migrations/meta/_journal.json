@@ -505,6 +505,13 @@
       "when": 1793650837739,
       "tag": "0071_multiwarehouse_inventory_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1793651460774,
+      "tag": "0072_sales_commission_plans",
+      "breakpoints": true
     }
   ]
 }

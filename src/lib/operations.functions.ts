@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { taskSchema, taskLimitsSchema, salesItemSchema, formSchema } from "./operations-rules";
+import { commissionPlanSchema } from "./commission-rules";
 const id = z.string().uuid();
 const taskCommand = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), data: taskSchema }),
@@ -77,4 +78,13 @@ export const saveForm = createServerFn({ method: "POST" }).middleware([requireSu
   const result = await context.supabase.rpc("op_form_command", { _action: data.action, _data: data.data });
   if (result.error) throw new Error(result.error.message);
   return result.data;
+});export const getCommissionPlan = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const res = await context.supabase.from("op_commission_plans").select("model,config,updated_at").maybeSingle();
+  if (res.error) throw new Error("تعذّر تحميل خطة العمولات");
+  return res.data ? { model: res.data.model, config_json: JSON.stringify(res.data.config), updated_at: res.data.updated_at } : null;
+});
+export const saveCommissionPlan = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v: unknown) => commissionPlanSchema.parse(v)).handler(async ({ data, context }) => {
+  const res = await context.supabase.rpc("op_save_commission_plan", { _model: data.model, _config: data.config });
+  if (res.error) throw new Error(res.error.message);
+  return { ok: true };
 });
