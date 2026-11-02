@@ -2422,6 +2422,52 @@ export type Database = {
           },
         ]
       }
+      op_commission_plans: {
+        Row: {
+          config: Json
+          model: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          config: Json
+          model: string
+          tenant_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          config?: Json
+          model?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_commission_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_commission_plans_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_commission_plans_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       op_customers: {
         Row: {
           address: string
@@ -4097,6 +4143,10 @@ export type Database = {
       op_sales_command: {
         Args: { _action: string; _data: Json }
         Returns: string
+      }
+      op_save_commission_plan: {
+        Args: { _config: Json; _model: string }
+        Returns: undefined
       }
       op_screen: { Args: { _key: string }; Returns: boolean }
       op_task_command: {
