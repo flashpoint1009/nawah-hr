@@ -869,6 +869,55 @@ export type Database = {
           },
         ]
       }
+      hr_company_setup: {
+        Row: {
+          draft: Json
+          revision: number
+          status: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          draft?: Json
+          revision?: number
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          draft?: Json
+          revision?: number
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_company_setup_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_company_setup_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_company_setup_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_departments: {
         Row: {
           code: string | null
@@ -2147,42 +2196,58 @@ export type Database = {
       }
       hr_sites: {
         Row: {
+          address: string | null
           code: string
           created_at: string
+          default_pay_plan_id: string | null
           id: string
           is_active: boolean
           latitude: number | null
           longitude: number | null
+          mobile_attendance_method: string | null
           name: string
           radius_meters: number
           tenant_id: string
           work_policy_id: string | null
         }
         Insert: {
+          address?: string | null
           code: string
           created_at?: string
+          default_pay_plan_id?: string | null
           id?: string
           is_active?: boolean
           latitude?: number | null
           longitude?: number | null
+          mobile_attendance_method?: string | null
           name: string
           radius_meters?: number
           tenant_id: string
           work_policy_id?: string | null
         }
         Update: {
+          address?: string | null
           code?: string
           created_at?: string
+          default_pay_plan_id?: string | null
           id?: string
           is_active?: boolean
           latitude?: number | null
           longitude?: number | null
+          mobile_attendance_method?: string | null
           name?: string
           radius_meters?: number
           tenant_id?: string
           work_policy_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "hr_sites_default_pay_plan_id_fkey"
+            columns: ["default_pay_plan_id"]
+            isOneToOne: false
+            referencedRelation: "hr_pay_plans"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hr_sites_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -3406,6 +3471,8 @@ export type Database = {
           activity: string | null
           address: string | null
           commercial_register: string | null
+          contact_email: string | null
+          contact_name: string | null
           created_at: string
           email_domain: string | null
           id: string
@@ -3420,6 +3487,8 @@ export type Database = {
           activity?: string | null
           address?: string | null
           commercial_register?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
           created_at?: string
           email_domain?: string | null
           id?: string
@@ -3434,6 +3503,8 @@ export type Database = {
           activity?: string | null
           address?: string | null
           commercial_register?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
           created_at?: string
           email_domain?: string | null
           id?: string
@@ -3658,6 +3729,11 @@ export type Database = {
         Args: { _method: string }
         Returns: undefined
       }
+      company_setup_command: {
+        Args: { _action: string; _draft: Json; _revision: number }
+        Returns: number
+      }
+      company_setup_owner: { Args: never; Returns: boolean }
       current_subscription: { Args: never; Returns: Json }
       current_tenant_id: { Args: never; Returns: string }
       dl_can_access_order_path: { Args: { _order: string }; Returns: boolean }

@@ -129,7 +129,7 @@ function MobilePortal() {
   const policy = policyFor(me?.profile);
 
   const gpsEnabled = useQuery({
-    queryKey: ["mobile-attendance", me?.profile?.tenant_id],
+    queryKey: ["mobile-attendance", me?.user.id, me?.profile?.tenant_id, me?.profile?.site_id],
     enabled: !!me?.profile?.tenant_id,
     queryFn: async () => {
       const tenantId = me?.profile?.tenant_id;

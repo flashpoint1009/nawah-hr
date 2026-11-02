@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { accuracyAcceptable, checkPunchLocation, type GeoSite, type PunchRule } from "./gps-attendance";
+import { accuracyAcceptable, assignedSiteRule, checkPunchLocation, type GeoSite, type PunchRule } from "./gps-attendance";
 import { methodAvailable, needsGps, needsSelfie, parseAttendanceConfig, validSelfie } from "./mobile-attendance";
 import { screenAllowed } from "./screen-access";
 import { activeEmergency, deviceAllowsPunch } from "./master-governance-rules";
@@ -19,7 +19,7 @@ export const checkMobileLocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => punchSchema.pick({ lat: true, lng: true, accuracy_m: true }).required({ lat: true, lng: true }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: profile, error } = await context.supabase.from("profiles").select("tenant_id,is_active,hr_hidden").eq("id", context.userId).single();
+    const { data: profile, error } = await context.supabase.from("profiles").select("tenant_id,is_active,hr_hidden,site_id").eq("id", context.userId).single();
     if (error || !profile?.tenant_id || profile.is_active === false || profile.hr_hidden) throw new Error("حسابك غير مفعّل للحضور");
     const [config, access, ceiling, feature] = await Promise.all([
       context.supabase.rpc("mobile_attendance_config", { _tenant: profile.tenant_id }),
@@ -40,7 +40,7 @@ export const checkMobileLocation = createServerFn({ method: "POST" })
       supabaseAdmin.from("hr_emergency_overrides").select("kind,day,revoked_at").eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).eq("day", today),
     ]);
     if (sites.error || rule.error || overrides.error) throw new Error("تعذر فحص نطاق الحضور");
-    const check = checkPunchLocation(rule.data as PunchRule, data.lat, data.lng, sites.data ?? []);
+    const check = checkPunchLocation(assignedSiteRule(rule.data as PunchRule, profile.site_id), data.lat, data.lng, sites.data ?? []);
     if (rule.data?.mode !== "exempt" && overrides.data?.some(r => r.kind === "location" && activeEmergency(r, today))) return { ok: true, message: "تصريح موقع يومي ساري" };
     return { ok: check.ok, message: check.ok ? `داخل النطاق المسموح · ${check.place}` : check.error };
   });
@@ -51,7 +51,7 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => punchSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: profile, error: profileError } = await context.supabase
-      .from("profiles").select("tenant_id, is_active, hr_hidden").eq("id", context.userId).single();
+      .from("profiles").select("tenant_id, is_active, hr_hidden, site_id").eq("id", context.userId).single();
     if (profileError || !profile?.tenant_id || profile.is_active === false || profile.hr_hidden) throw new Error("حسابك غير مفعّل للحضور");
 
     const [configResult, access, ceiling, feature] = await Promise.all([
@@ -91,7 +91,7 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
       .eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).maybeSingle();
     if (rule?.mode === "exempt") throw new Error("أنت معفى من تسجيل الحضور");
     const check = needsGps(config.method) && data.lat != null && data.lng != null
-      ? checkPunchLocation(rule as PunchRule, data.lat, data.lng, (sites ?? []) as GeoSite[])
+      ? checkPunchLocation(assignedSiteRule(rule as PunchRule, profile.site_id), data.lat, data.lng, (sites ?? []) as GeoSite[])
       : { ok: true as const, place: "سيلفي بدون موقع" };
     if (!check.ok && !locationOverride) throw new Error(check.error);
     const site = { name: locationOverride ? "تصريح موقع يومي من master" : check.ok ? check.place : "الموقع" };

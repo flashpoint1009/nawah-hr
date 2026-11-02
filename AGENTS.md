@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 # Architecture rules
+- Company onboarding stays in settings, persists versioned drafts, and applies through an authenticated atomic tenant command; site defaults link existing pay-plan engines and mobile methods with capability checks. Imports stage structured workbooks for review and reuse employee provisioning; clearing drafts never deletes history. Why: setup must be resumable without a second policy engine or partial cross-tenant writes.
 - Mobile readiness checks request fresh GPS only on user action and return tenant-scoped advisory results; punches always revalidate. NotificationBell follows identity-scoped realtime with reconnect refresh; finalized payroll emits one private notification per employee/run. Why: no background tracking, stale authorization, duplicate alerts or cross-company salary exposure.
 - Mobile attendance uses capability entitlements separate from company operating method; authenticated server checks device/screens/geofence and commits through service-only atomic commit_mobile_punch; JPEG evidence is private. Why: master grants features without changing company policy, and selfie must not require GPS or bypass locks.
 - App emails use the managed server-only send helper and React Email registry; delivery, suppression and unsubscribe remain managed, with no local queues or generic send endpoint. Why: keep sending secure and avoid duplicate infrastructure.
