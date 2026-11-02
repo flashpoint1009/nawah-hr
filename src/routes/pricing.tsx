@@ -75,7 +75,7 @@ function Pricing() {
         <span className="pricing-badge">احسب تكلفتك</span>
         <label className="block text-sm font-medium" htmlFor="emp-count">عدد موظفي شركتك: <strong>{cost.employees}</strong></label>
         <input id="emp-count" type="range" min={1} max={1000} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} className="w-full accent-primary my-3" />
-        <input type="number" min={1} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} aria-label="عدد الموظفين" className="w-28 rounded-md border bg-background px-2 py-1" />
+        <input type="number" min={1} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} aria-label="عدد الموظفين" className="w-28 rounded-md border bg-background px-2 py-1 text-foreground" />
         <div className="grid grid-cols-3 gap-2 mt-4 text-center">
           <div><div className="text-xs text-muted-foreground">يوميًا</div><strong>{fmt(cost.daily)} ج</strong></div>
           <div><div className="text-xs text-muted-foreground">شهريًا</div><strong>{fmt(cost.monthly)} ج</strong></div>
