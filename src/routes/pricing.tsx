@@ -5,6 +5,8 @@ import { ArrowLeft, CheckCircle2, ChevronDown, Fingerprint, Menu, ShieldCheck, S
 import logo from "@/assets/nawah-logo.png";
 import { Button } from "@/components/ui/button";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
+import { estimateCost } from "@/lib/pricing-rules";
+const fmt = (n: number) => n.toLocaleString("ar-EG");
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -36,6 +38,8 @@ const faqs = [
 function Pricing() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [employees, setEmployees] = useState(50);
+  const cost = estimateCost(employees);
   useEffect(() => {
     function openFromLink() { if (window.location.hash !== "#demo") return; setDemoOpen(true); window.history.replaceState(null, "", window.location.pathname + window.location.search); }
     openFromLink(); window.addEventListener("hashchange", openFromLink); return () => window.removeEventListener("hashchange", openFromLink);
@@ -66,6 +70,19 @@ function Pricing() {
           <ul className="pricing-included">{included.map(([Icon, title, text]) => { const I = Icon as typeof Users; return <li key={title}><I /><div><strong>{title}</strong><p>{text}</p></div></li>; })}</ul>
         </div>
       </div></section>
+
+      <section className="landing-section landing-container"><div className="pricing-card" style={{ maxWidth: 640, marginInline: "auto" }}>
+        <span className="pricing-badge">احسب تكلفتك</span>
+        <label className="block text-sm font-medium" htmlFor="emp-count">عدد موظفي شركتك: <strong>{cost.employees}</strong></label>
+        <input id="emp-count" type="range" min={1} max={1000} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} className="w-full accent-primary my-3" />
+        <input type="number" min={1} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} aria-label="عدد الموظفين" className="w-28 rounded-md border bg-background px-2 py-1 text-foreground" />
+        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div><div className="text-xs opacity-80">يوميًا</div><strong>{fmt(cost.daily)} ج</strong></div>
+          <div><div className="text-xs opacity-80">شهريًا</div><strong>{fmt(cost.monthly)} ج</strong></div>
+          <div><div className="text-xs opacity-80">سنويًا</div><strong>{fmt(cost.yearly)} ج</strong></div>
+        </div>
+      </div></section>
+
 
 
       <section className="pricing-faq landing-container"><div className="section-heading"><span className="section-kicker">أسئلة حقيقية بجواب مباشر</span><h2>سؤال في بالك؟<br /><span>غالبًا الإجابة هنا.</span></h2></div>
