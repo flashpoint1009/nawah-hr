@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCompanySetup } from "@/hooks/use-company-setup";
 import { useSubscription } from "@/hooks/use-subscription";
-import { useMe } from "@/hooks/use-me";
 import { saveCompanySetup } from "@/lib/company-setup.functions";
 import { blankSetup, companySetupSchema, completionErrors, newSetupSite, reviewSetupWorkbook, starterSetup, type CompanySetup, type SetupSite } from "@/lib/company-setup";
 import { EMPLOYEE_IMPORT_HEADERS, type EmployeeImportRow } from "@/lib/employee-import";
@@ -23,7 +22,6 @@ const STEPS = ["بيانات الشركة", "المواقع والوردية", "
 export function CompanyOnboardingWizard() {
   const setup = useCompanySetup();
   const subscription = useSubscription();
-  const { data: me } = useMe();
   const employeesQuery = useEmployees();
   const qc = useQueryClient();
   const save = useServerFn(saveCompanySetup);
@@ -36,7 +34,7 @@ export function CompanyOnboardingWizard() {
   const [preview, setPreview] = useState<ReturnType<typeof reviewSetupWorkbook> | null>(null);
   const [results, setResults] = useState<{ code: string; ok: boolean; message: string }[]>([]);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (setup.data && !draft) { setDraft(setup.data.draft); setRevision(setup.data.revision); } }, [setup.data, draft]);
+  useEffect(() => { if (setup.data && !draft) { setDraft(setup.data.draft); setEmployees(setup.data.draft.employees); setRevision(setup.data.revision); } }, [setup.data, draft]);
   if (setup.isError) return <p role="alert" className="text-destructive">{setup.error.message}</p>;
   if (!draft || !setup.data) return <p className="text-muted-foreground">جارٍ تحميل بيانات الشركة…</p>;
   const d = draft;
@@ -50,17 +48,20 @@ export function CompanyOnboardingWizard() {
       const parsed = companySetupSchema.safeParse(d);
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "راجع البيانات");
       if (action === "completed" && completionErrors(d).length) throw new Error(completionErrors(d)[0]);
-      const result = await save({ data: { draft: d, revision, action } });
+      const result = await save({ data: { draft: { ...d, employees }, revision, action } });
       setRevision(result.revision);
       if (action === "completed" && employees.length) {
         const completed: typeof results = [];
         for (let i = 0; i < employees.length; i += 20) { completed.push(...await sendEmployees({ data: { rows: employees.slice(i, i + 20) } })); setResults([...completed]); }
         const failed = new Set(completed.filter(r => !r.ok).map(r => r.code));
-        setEmployees(employees.filter(e => failed.has(e.code)));
+        const pending = employees.filter(e => failed.has(e.code));
+        setEmployees(pending);
+        const cleared = await save({ data: { draft: { ...d, employees: pending }, revision: result.revision, action: "completed" } });
+        setRevision(cleared.revision);
       }
       await qc.invalidateQueries();
       const refreshed = await setup.refetch();
-      if (refreshed.data) { setDraft(refreshed.data.draft); setRevision(refreshed.data.revision); }
+      if (refreshed.data) { setDraft(refreshed.data.draft); setEmployees(refreshed.data.draft.employees); setRevision(refreshed.data.revision); }
       toast.success(action === "completed" ? "تم اعتماد إعدادات الشركة" : action === "skipped" ? "تم التأجيل؛ يمكنك العودة من الإعدادات" : "تم حفظ المسودة");
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر الحفظ؛ راجع النتائج قبل إعادة المحاولة"); }
     finally { setBusy(false); }

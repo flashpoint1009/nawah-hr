@@ -27,12 +27,14 @@ export const setupSiteSchema = z.object({
   if ((s.method === "gps" || s.method === "gps_selfie") && s.latitude === null) ctx.addIssue({ code: "custom", message: "طريقة الموقع تحتاج إحداثيات" });
 });
 export type SetupSite = z.infer<typeof setupSiteSchema>;
+const employeeSchema = z.object({ row: z.number().int(), code: z.string().regex(/^[A-Za-z0-9-]{1,20}$/), name: text.min(1), phone: text, nationalId: text, hireDate: text, jobTitle: text, department: text, site: text, shift: text, email: text, base: z.number().min(0), nonTaxable: z.number().min(0), insuranceWage: z.number().min(0), insuranceNumber: text, bankAccount: text });
 export const companySetupSchema = z.object({
   company: z.object({ name: text.min(1), activity: text, tax_id: text, commercial_register: text, address: z.string().trim().max(1000), phone: text, contact_name: text, contact_email: z.union([z.literal(""), z.string().email().max(250)]) }),
   sites: z.array(setupSiteSchema).max(100),
   shift: z.object({ id: z.string().uuid().optional(), name: text, start_time: z.string().regex(/^\d{2}:\d{2}$/), end_time: z.string().regex(/^\d{2}:\d{2}$/), grace_minutes: z.number().int().min(0).max(120), enabled: z.boolean() }),
   policy: policySchema, method: attendanceMethodSchema,
   step: z.number().int().min(0).max(4),
+  employees: z.array(employeeSchema).max(500).default([]),
 }).superRefine((d, ctx) => {
   if (new Set(d.sites.map(s => s.code.toLowerCase())).size !== d.sites.length) ctx.addIssue({ code: "custom", message: "أكواد المواقع مكررة" });
   if (new Set(d.sites.map(s => s.name)).size !== d.sites.length) ctx.addIssue({ code: "custom", message: "أسماء المواقع مكررة" });
@@ -41,7 +43,7 @@ export const companySetupSchema = z.object({
 });
 export type CompanySetup = z.infer<typeof companySetupSchema>;
 export function starterSetup(name: string): CompanySetup {
-  return { company: { name, activity: "", tax_id: "", commercial_register: "", address: "", phone: "", contact_name: "", contact_email: "" }, sites: [], shift: { name: "الوردية الأساسية", start_time: "09:00", end_time: "17:00", grace_minutes: 15, enabled: true }, policy: structuredClone(DEFAULT_POLICY), method: "disabled", step: 0 };
+  return { company: { name, activity: "", tax_id: "", commercial_register: "", address: "", phone: "", contact_name: "", contact_email: "" }, sites: [], shift: { name: "الوردية الأساسية", start_time: "09:00", end_time: "17:00", grace_minutes: 15, enabled: true }, policy: structuredClone(DEFAULT_POLICY), method: "disabled", step: 0, employees: [] };
 }
 export function newSetupSite(policy: CompanyPolicy): SetupSite {
   return { name: "", code: "", address: "", latitude: null, longitude: null, radius_meters: 250, special: false, method: null, rules: structuredClone(policy), allowance: 0 };
@@ -81,5 +83,6 @@ export function reviewSetupWorkbook(sheets: Record<string, Record<string, unknow
   for (const r of reviewed) if (r.error) errors.push(`${r.code || r.row}: ${r.error}`);
   const employees = reviewed.flatMap(r => r.employee ? [r.employee] : []);
   for (const e of employees) if (e.site && !draft.sites.some(s => s.name === e.site)) errors.push(`${e.code}: موقع غير موجود ${e.site}`);
+  draft.employees = employees;
   return { draft, employees, errors };
 }

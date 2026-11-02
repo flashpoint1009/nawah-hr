@@ -36,7 +36,8 @@ export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([r
     if (sh) draft.shift = { id: sh.id, name: sh.name, start_time: sh.start_time.slice(0, 5), end_time: sh.end_time.slice(0, 5), grace_minutes: sh.grace_minutes, enabled: true };
     draft.sites = (sites.data ?? []).map(s => ({ ...newSetupSite(draft.policy), id: s.id, name: s.name, code: s.code, address: s.address ?? "", latitude: s.latitude, longitude: s.longitude, radius_meters: s.radius_meters, special: !!s.default_pay_plan_id || !!s.mobile_attendance_method, method: s.mobile_attendance_method as typeof draft.method | null, rules: effectivePolicy(draft.policy, plans.data?.find(p => p.id === s.default_pay_plan_id)), allowance: Number(items.data?.find(i => i.plan_id === s.default_pay_plan_id && i.label === "بدل الموقع")?.amount ?? 0) }));
   }
-  return { draft, revision: state.data?.revision ?? 0, status: state.data?.status ?? "new", capabilities: parseAttendanceConfig(config.data) };
+  if (state.data?.status === "completed" && cached.success) draft.employees = cached.data.employees;
+  return { draft, revision: state.data?.revision ?? 0, status: state.data?.status ?? ((sites.data?.length ?? 0) > 0 ? "skipped" : "new"), capabilities: parseAttendanceConfig(config.data) };
 });
 
 export const saveCompanySetup = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
