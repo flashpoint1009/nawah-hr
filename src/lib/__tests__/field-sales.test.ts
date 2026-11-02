@@ -10,8 +10,8 @@ describe("field sales", () => {
   it("visit states: in progress then done", () => {
     const customers = [{ id: "a", rep_id: "r", visit_days: [1] }];
     const v = { customer_id: "a", rep_id: "r", visit_date: "2026-11-02", started_at: "2026-11-02T08:00:00Z", ended_at: null, status: "planned" };
-    expect(routeForDay("r", "2026-11-02", customers, [v])[0].state).toBe("in_progress");
-    expect(routeForDay("r", "2026-11-02", customers, [{ ...v, ended_at: "2026-11-02T08:25:00Z", status: "completed" }])[0].state).toBe("done");
+    expect(routeForDay("r", "2026-11-02", customers, [v])[0]?.state).toBe("in_progress");
+    expect(routeForDay("r", "2026-11-02", customers, [{ ...v, ended_at: "2026-11-02T08:25:00Z", status: "completed" }])[0]?.state).toBe("done");
   });
   it("unscheduled customer visited today joins the route", () => {
     const v = { customer_id: "z", rep_id: "r", visit_date: "2026-11-02", started_at: "2026-11-02T08:00:00Z", ended_at: null, status: "planned" };
