@@ -17,7 +17,7 @@ const policySchema = z.object({
 }).superRefine((p, ctx) => validatePolicy(p).forEach(message => ctx.addIssue({ code: "custom", message })));
 
 export const setupSiteSchema = z.object({
-  id: z.string().uuid().optional(), name: text.min(1), code: text.min(1), address: z.string().trim().max(1000),
+  id: z.string().uuid().optional(), name: text.min(1, "اكتب اسم كل موقع أو احذف الموقع الفارغ"), code: text.min(1, "اكتب كود الموقع"), address: z.string().trim().max(1000),
   latitude: z.number().min(-90).max(90).nullable(), longitude: z.number().min(-180).max(180).nullable(),
   radius_meters: z.number().int().min(10).max(10000), special: z.boolean(),
   method: attendanceMethodSchema.nullable(), rules: policySchema,
@@ -29,7 +29,7 @@ export const setupSiteSchema = z.object({
 export type SetupSite = z.infer<typeof setupSiteSchema>;
 const employeeSchema = z.object({ row: z.number().int(), code: z.string().regex(/^[A-Za-z0-9-]{1,20}$/), name: text.min(1), phone: text, nationalId: text, hireDate: text, jobTitle: text, department: text, site: text, shift: text, email: text, base: z.number().min(0), nonTaxable: z.number().min(0), insuranceWage: z.number().min(0), insuranceNumber: text, bankAccount: text });
 export const companySetupSchema = z.object({
-  company: z.object({ name: text.min(1), activity: text, tax_id: text, commercial_register: text, address: z.string().trim().max(1000), phone: text, contact_name: text, contact_email: z.union([z.literal(""), z.string().email().max(250)]) }),
+  company: z.object({ name: text.min(1, "اسم الشركة مطلوب"), activity: text, tax_id: text, commercial_register: text, address: z.string().trim().max(1000), phone: text, contact_name: text, contact_email: z.union([z.literal(""), z.string().email().max(250)]) }),
   sites: z.array(setupSiteSchema).max(100),
   shift: z.object({ id: z.string().uuid().optional(), name: text, start_time: z.string().regex(/^\d{2}:\d{2}$/), end_time: z.string().regex(/^\d{2}:\d{2}$/), grace_minutes: z.number().int().min(0).max(120), enabled: z.boolean() }),
   policy: policySchema, method: attendanceMethodSchema,
