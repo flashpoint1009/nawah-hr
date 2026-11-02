@@ -442,6 +442,13 @@
       "when": 1793605806118,
       "tag": "0062_payroll_notification_run_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1793607986064,
+      "tag": "0063_company_setup_and_site_inheritance",
+      "breakpoints": true
     }
   ]
 }
