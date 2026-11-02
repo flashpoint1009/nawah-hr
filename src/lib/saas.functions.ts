@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canProvisionCompany, companyAccountSchema, demoSchema, validCallback, buildCompanySchema } from "./saas-rules";
+import { canProvisionCompany, companyAccountSchema, demoSchema, validCallback, buildCompanySchema, visibleMasterCompany } from "./saas-rules";
 import { ALL_MODULES, type ModuleKey } from "./subscription-rules";
 
 export const requestDemo = createServerFn({ method: "POST" })
@@ -65,7 +65,7 @@ export const listCompaniesAndDemos = createServerFn({ method: "GET" })
     const profiles = ids.length ? await supabaseAdmin.from("profiles").select("id,tenant_id,full_name,personal_email").in("id",ids) : {data:[]};
     const employeeCounts: Record<string, number> = {};
     for (const row of counts.data ?? []) employeeCounts[row.tenant_id] = (employeeCounts[row.tenant_id] ?? 0) + 1;
-    return { companies: companies.data ?? [], demos: demos.data ?? [], administrators: (profiles.data ?? []).map(p => ({...p,roles: (admins.data ?? []).filter(r=>r.user_id===p.id).map(r=>r.role)})), plans: plans.data ?? [], subscriptions: subscriptions.data ?? [], employeeCounts };
+    return { companies: (companies.data ?? []).filter(visibleMasterCompany), demos: demos.data ?? [], administrators: (profiles.data ?? []).map(p => ({...p,roles: (admins.data ?? []).filter(r=>r.user_id===p.id).map(r=>r.role)})), plans: plans.data ?? [], subscriptions: subscriptions.data ?? [], employeeCounts };
   });
 export const assignCompanyPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -211,6 +211,6 @@ export const platformRadar = createServerFn({ method: "GET" })
     const count = (rows: { tenant_id: string }[]) => rows.reduce<Record<string, number>>((a, r) => { a[r.tenant_id] = (a[r.tenant_id] ?? 0) + 1; return a; }, {});
     const adminIds = (admins.data ?? []).map((r) => r.user_id);
     const adminProfiles = adminIds.length ? await supabaseAdmin.from("profiles").select("tenant_id").in("id", adminIds) : { data: [] };
-    const rows = buildRadar(companies.data ?? [], subs.data ?? [], count(people.data ?? []), count(punches.data ?? []), count((adminProfiles.data ?? []) as { tenant_id: string }[]), today);
+    const rows = buildRadar((companies.data ?? []).filter(visibleMasterCompany), subs.data ?? [], count(people.data ?? []), count(punches.data ?? []), count((adminProfiles.data ?? []) as { tenant_id: string }[]), today);
     return { today, rows };
   });
