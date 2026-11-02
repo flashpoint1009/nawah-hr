@@ -449,6 +449,13 @@
       "when": 1793607986064,
       "tag": "0063_company_setup_and_site_inheritance",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1793608047311,
+      "tag": "0064_site_method_atomic_punch",
+      "breakpoints": true
     }
   ]
 }
