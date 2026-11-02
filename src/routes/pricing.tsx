@@ -67,6 +67,19 @@ function Pricing() {
         </div>
       </div></section>
 
+      <section className="landing-section landing-container"><div className="pricing-card" style={{ maxWidth: 640, marginInline: "auto" }}>
+        <span className="pricing-badge">احسب تكلفتك</span>
+        <label className="block text-sm font-medium" htmlFor="emp-count">عدد موظفي شركتك: <strong>{cost.employees}</strong></label>
+        <input id="emp-count" type="range" min={1} max={1000} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} className="w-full accent-primary my-3" />
+        <input type="number" min={1} value={employees} onChange={(e) => setEmployees(Number(e.target.value))} aria-label="عدد الموظفين" className="w-28 rounded-md border bg-background px-2 py-1" />
+        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+          <div><div className="text-xs text-muted-foreground">يوميًا</div><strong>{fmt(cost.daily)} ج</strong></div>
+          <div><div className="text-xs text-muted-foreground">شهريًا</div><strong>{fmt(cost.monthly)} ج</strong></div>
+          <div><div className="text-xs text-muted-foreground">سنويًا</div><strong>{fmt(cost.yearly)} ج</strong></div>
+        </div>
+      </div></section>
+
+
 
       <section className="pricing-faq landing-container"><div className="section-heading"><span className="section-kicker">أسئلة حقيقية بجواب مباشر</span><h2>سؤال في بالك؟<br /><span>غالبًا الإجابة هنا.</span></h2></div>
         <div className="faq-list">{faqs.map(([q, a], i) => <details key={q} open={i === 0}><summary><ChevronDown size={18} /><span className="problem-text">{q}</span></summary><div className="solution"><p>{a}</p></div></details>)}</div>
