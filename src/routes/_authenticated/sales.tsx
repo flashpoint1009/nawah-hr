@@ -11,6 +11,7 @@ import { cairoToday, type DateRange } from "@/lib/date-range";
 import { PageHeader } from "@/components/hr/AppShell";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { OpInput, OpSelect, OpEmpty } from "@/components/hr/operations/OperationControls";
+import { CustomerImport } from "@/components/hr/operations/CustomerImport";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,7 +36,7 @@ function SalesPage() {
    mutation.mutate({ data: { action: "order", data: { customer_id: customer, items } } });
   } else mutation.mutate({ data: { action: "collect", data: { id: open, amount, receipt } } });
  }
- return <div className="space-y-6"><PageHeader title="المبيعات والزيارات" action={<>{data.manager && <Button variant="outline" onClick={() => setOpen("customer")}><Plus />عميل جديد</Button>}<Button variant="outline" disabled={!data.customers.length} onClick={() => setOpen("visit")}><Plus />زيارة جديدة</Button><Button disabled={!data.customers.length} onClick={() => { setItems([{ name: "", quantity: 1, unit_price: 0 }]); setOpen("order"); }}><Plus />طلب مبيعات</Button></>} />
+ return <div className="space-y-6"><PageHeader title="المبيعات والزيارات" action={<>{data.manager && <><CustomerImport existing={data.customers} /><Button variant="outline" onClick={() => setOpen("customer")}><Plus />عميل جديد</Button></>}<Button variant="outline" disabled={!data.customers.length} onClick={() => setOpen("visit")}><Plus />زيارة جديدة</Button><Button disabled={!data.customers.length} onClick={() => { setItems([{ name: "", quantity: 1, unit_price: 0 }]); setOpen("order"); }}><Plus />طلب مبيعات</Button></>} />
  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[["العملاء", data.customers.length], ["زيارات الفترة", visits.length], ["مبيعات غير ملغاة", `${number(orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + Number(o.total), 0))} ج`], ["متبقي التحصيل", `${number(orders.filter(o => ["approved", "prepared", "delivered"].includes(o.status)).reduce((s, o) => s + Number(o.total) - paid(o.id), 0))} ج`]].map(([label, value]) => <div key={label} className="border-s-4 border-primary bg-muted/40 p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="break-words text-xl font-bold">{value}</p></div>)}</div>
  <Tabs value={tab} onValueChange={setTab} dir="rtl"><TabsList className="h-auto flex-wrap"><TabsTrigger value="customers">العملاء وخطوط السير</TabsTrigger><TabsTrigger value="visits">الزيارات</TabsTrigger><TabsTrigger value="orders">الطلبات</TabsTrigger><TabsTrigger value="collections">التحصيلات</TabsTrigger></TabsList></Tabs>
  {tab !== "customers" && <DateRangePicker value={range} onChange={setRange} />}
