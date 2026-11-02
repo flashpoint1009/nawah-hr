@@ -21,6 +21,7 @@ import { MasterCompanySelector } from "./settings/MasterCompanySelector";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { BackButton } from "./BackButton";
+import { FirstPasswordGate } from "./FirstPasswordGate";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
@@ -232,7 +233,7 @@ export function AppShell() {
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
           {!me ? <p className="text-muted-foreground">جارٍ التحميل…</p> : blocked ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">هذه الصفحة غير متاحة لدورك</h1></div> : subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
             <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
-          ) : <><WorkspaceNav /><Outlet /></>}
+          ) : <><FirstPasswordGate /><WorkspaceNav /><Outlet /></>}
         </main>
         {!isPortal && (
           <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
