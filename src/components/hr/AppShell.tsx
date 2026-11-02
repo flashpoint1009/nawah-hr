@@ -263,7 +263,7 @@ export function PageHeader({ title, subtitle, action, pay }: { title: string; su
         <h1 className="text-2xl font-bold">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex max-w-full flex-wrap items-center gap-2">
         {pay && <PayLockToggle />}
         {action}
       </div>
