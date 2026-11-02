@@ -70,6 +70,11 @@ export const PUNCH_MODE_LABELS: Record<PunchMode, string> = {
 
 export type PunchCheck = { ok: true; place: string } | { ok: false; error: string };
 
+/** Explicit employee exceptions win; otherwise assigned site is the default geofence. */
+export function assignedSiteRule(rule: PunchRule, siteId: string | null | undefined): PunchRule {
+  return (!rule || rule.mode === "company") && siteId ? { mode: "site", site_id: siteId } : rule;
+}
+
 /** Whether a phone punch at (lat, lng) is accepted under the employee's rule. */
 export function checkPunchLocation(rule: PunchRule, lat: number, lng: number, sites: readonly GeoSite[]): PunchCheck {
   const mode = rule?.mode ?? "company";

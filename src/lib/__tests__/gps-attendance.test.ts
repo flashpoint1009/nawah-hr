@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accuracyAcceptable, checkPunchLocation, decidePunch, haversineMeters, siteContaining, type GeoSite } from "../gps-attendance";
+import { accuracyAcceptable, assignedSiteRule, checkPunchLocation, decidePunch, haversineMeters, siteContaining, type GeoSite } from "../gps-attendance";
 
 const site = (over: Partial<GeoSite> = {}): GeoSite => ({
   id: "s1", name: "المقر الرئيسي", latitude: 30.0444, longitude: 31.2357, radius_meters: 200, is_active: true, ...over,
@@ -51,6 +51,10 @@ describe("accuracyAcceptable", () => {
 });
 
 describe("checkPunchLocation (per-employee rule)", () => {
+  it("automatically limits the default to the assigned site", () => {
+    expect(assignedSiteRule(null, "factory")).toEqual({ mode: "site", site_id: "factory" });
+    expect(assignedSiteRule({ mode: "anywhere" }, "factory")).toEqual({ mode: "anywhere" });
+  });
   const a = site({ id: "a", name: "أ" });
   const b = site({ id: "b", name: "ب", latitude: 31.2, longitude: 29.9 });
   it("no rule = any company site", () => {
