@@ -81,7 +81,7 @@ export const saveForm = createServerFn({ method: "POST" }).middleware([requireSu
 });export const getCommissionPlan = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const res = await context.supabase.from("op_commission_plans").select("model,config,updated_at").maybeSingle();
   if (res.error) throw new Error("تعذّر تحميل خطة العمولات");
-  return res.data ? { model: res.data.model, config: res.data.config as Record<string, unknown>, updated_at: res.data.updated_at } : null;
+  return res.data ? { model: res.data.model, config_json: JSON.stringify(res.data.config), updated_at: res.data.updated_at } : null;
 });
 export const saveCommissionPlan = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v: unknown) => commissionPlanSchema.parse(v)).handler(async ({ data, context }) => {
   const res = await context.supabase.rpc("op_save_commission_plan", { _model: data.model, _config: data.config });

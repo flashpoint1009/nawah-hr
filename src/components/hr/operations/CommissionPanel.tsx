@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const commissionOptions = queryOptions({ queryKey: ["commission-plan"], queryFn: () => getCommissionPlan() });
-type SalesData = Parameters<typeof repPerformance>[3] & { people: { id: string; full_name: string | null }[] };
+type SalesData = Parameters<typeof repPerformance>[3] & { people: { id: string | null; full_name: string | null }[] };
 const n = (v: number) => v.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
 
 function Num({ label, value, onChange, suffix }: { label: string; value: number; onChange: (v: number) => void; suffix?: string }) {
@@ -21,18 +21,19 @@ function Num({ label, value, onChange, suffix }: { label: string; value: number;
 export function CommissionPanel({ data }: { data: SalesData }) {
   const { data: saved } = useQuery(commissionOptions);
   const qc = useQueryClient(); const save = useServerFn(saveCommissionPlan);
+  const savedPlan = useMemo(() => saved ? commissionPlanSchema.safeParse({ model: saved.model, config: JSON.parse(saved.config_json) }).data ?? null : null, [saved]);
   const [plan, setPlan] = useState<CommissionPlan>(DEFAULT_PLANS.tiers);
-  useEffect(() => { if (saved) { const p = commissionPlanSchema.safeParse(saved); if (p.success) setPlan(p.data); } }, [saved]);
+  useEffect(() => { if (savedPlan) setPlan(savedPlan); }, [savedPlan]);
   const today = cairoToday(); const [range, setRange] = useState<DateRange>({ from: today.slice(0, 8) + "01", to: today });
   const mutation = useMutation({ mutationFn: () => save({ data: plan }), onSuccess: () => { qc.invalidateQueries({ queryKey: commissionOptions.queryKey }); toast.success("تم حفظ خطة العمولات"); }, onError: e => toast.error(e.message) });
   const valid = commissionPlanSchema.safeParse(plan);
   const set = (config: object) => setPlan({ ...plan, config: { ...plan.config, ...config } } as CommissionPlan);
-  const rows = useMemo(() => !valid.success ? [] : data.people.map(person => { const perf = repPerformance(person.id, range.from, range.to, data); return { person, perf, result: computeCommission(valid.data, perf) }; }).filter(r => r.perf.sales > 0 || r.perf.collected > 0 || r.perf.visits > 0), [valid, data, range]);
+  const rows = useMemo(() => !valid.success ? [] : data.people.filter((x): x is { id: string; full_name: string | null } => !!x.id).map(person => { const perf = repPerformance(person.id, range.from, range.to, data); return { person, perf, result: computeCommission(valid.data, perf) }; }).filter(r => r.perf.sales > 0 || r.perf.collected > 0 || r.perf.visits > 0), [valid, data, range]);
 
   return <div className="grid gap-4">
     <section className="rounded-2xl border bg-card p-4 grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">نموذج العمولة للشركة</h3><Button size="sm" disabled={!valid.success || mutation.isPending} onClick={() => mutation.mutate()}>حفظ الخطة</Button></div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{(Object.keys(MODEL_LABEL) as CommissionModel[]).map(m => <button key={m} type="button" onClick={() => setPlan(saved?.model === m ? (commissionPlanSchema.safeParse(saved).data ?? DEFAULT_PLANS[m]) : DEFAULT_PLANS[m])} className={`rounded-xl border p-3 text-sm text-start ${plan.model === m ? "border-primary bg-primary/10 font-bold" : "bg-background"}`}>{MODEL_LABEL[m]}</button>)}</div>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{(Object.keys(MODEL_LABEL) as CommissionModel[]).map(m => <button key={m} type="button" onClick={() => setPlan(savedPlan?.model === m ? savedPlan : DEFAULT_PLANS[m])} className={`rounded-xl border p-3 text-sm text-start ${plan.model === m ? "border-primary bg-primary/10 font-bold" : "bg-background"}`}>{MODEL_LABEL[m]}</button>)}</div>
       <p className="text-xs text-muted-foreground">الأرقام الظاهرة اقتراح مبدئي فقط — عدّل أي رقم أو نسبة بما يناسب شركتك.</p>
       {plan.model === "tiers" && <div className="grid gap-3">
         <div className="grid grid-cols-2 gap-3"><Num label="التارجت (جنيه)" value={plan.config.target} onChange={v => set({ target: v })} />
