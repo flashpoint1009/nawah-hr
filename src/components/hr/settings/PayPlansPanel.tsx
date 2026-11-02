@@ -257,8 +257,9 @@ export function PayPlansPanel() {
                         <div className="grid gap-4 sm:grid-cols-2">
                           <NumField label="معامل الإضافي النهاري" value={draft.overtime_rate} onChange={(v) => set("overtime_rate", v)} step={0.05} />
                           <NumField label="معامل الإضافي الليلي" value={draft.overtime_night_rate} onChange={(v) => set("overtime_night_rate", v)} step={0.05} />
+                          <NumField label="معامل إضافي الراحات والعطلات الرسمية" value={draft.overtime_rest_rate} onChange={(v) => set("overtime_rest_rate", v)} step={0.05} />
                         </div>
-                        <p className="text-xs text-muted-foreground">المعامل القانوني الشائع: 1.35 نهاري و1.7 ليلي (يوم العطلة يحتسب ضعف الأجر).</p>
+                        <p className="text-xs text-muted-foreground">المعامل القانوني الشائع: 1.35 نهاري و1.7 ليلي و2 لأيام الراحة والعطلات — كلها قابلة للتعديل حسب قواعد شركتك.</p>
                       </>
                     )}
 
@@ -346,7 +347,7 @@ export function PayPlansPanel() {
                 <td className="num px-4 py-3">{p.plan_no}</td>
                 <td className="px-4 py-3 font-medium">{p.name}</td>
                 <td className="px-4 py-3">{{ attendance: "حسب الحضور", monthly: "شهري", hourly: "بالساعة" }[p.pay_basis as string] ?? p.pay_basis}</td>
-                <td className="num px-4 py-3">×{p.overtime_rate} / ليلي ×{p.overtime_night_rate}</td>
+                <td className="num px-4 py-3">×{p.overtime_rate} / ليلي ×{p.overtime_night_rate} / راحات ×{p.overtime_rest_rate}</td>
                 <td className="num px-4 py-3">{p.late_deduction_enabled ? `× ${p.late_deduction_multiplier}` : "متوقف"}</td>
                 <td className="px-4 py-3 text-xs">
                   {[p.social_insurance_enabled && "تأمينات", p.income_tax_enabled && "ضريبة",

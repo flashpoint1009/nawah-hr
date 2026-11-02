@@ -3,6 +3,8 @@ import { calculateMonthlyIncomeTax, calculateSocialInsurance } from "./egypt-sta
 
 export type PlanToggles = {
   overtime_rate: number;
+  /** Multiplier for overtime worked on weekly rest days and official holidays. */
+  overtime_rest_rate: number;
   absence_deduction_multiplier: number;
   late_deduction_enabled: boolean;
   late_deduction_multiplier: number;
@@ -14,6 +16,7 @@ export type PlanToggles = {
 
 export const DEFAULT_PLAN: PlanToggles = {
   overtime_rate: 1.35,
+  overtime_rest_rate: 2,
   absence_deduction_multiplier: 1,
   late_deduction_enabled: true,
   late_deduction_multiplier: 1,
@@ -32,6 +35,8 @@ export type PayrollInput = {
   penaltyDays: number;
   lateMinutes: number;
   overtimeMinutes: number;
+  /** Part of overtimeMinutes worked on rest days / official holidays — paid at overtime_rest_rate. */
+  overtimeRestMinutes?: number;
   advanceDue: number;
   /** Attendance-based pay: cycle days with no record (or before hire) — one day value each, no penalty multiplier. */
   unpaidDays?: number;
@@ -67,7 +72,8 @@ export function computePayrollEntry(i: PayrollInput) {
   const late = exempt || !p.late_deduction_enabled ? 0 : i.lateCharge
     ? r2(Math.min(gross - absence - penalties, i.lateCharge.minutes * minuteRate * p.late_deduction_multiplier + i.lateCharge.tierDays * dayRate))
     : r2(Math.max(0, i.lateMinutes - p.monthly_late_grace_minutes) * minuteRate * p.late_deduction_multiplier);
-  const overtime = exempt ? 0 : r2(i.overtimeMinutes * minuteRate * p.overtime_rate);
+  const restOt = Math.min(i.overtimeMinutes, Math.max(0, i.overtimeRestMinutes ?? 0));
+  const overtime = exempt ? 0 : r2((i.overtimeMinutes - restOt) * minuteRate * p.overtime_rate + restOt * minuteRate * p.overtime_rest_rate);
 
   const ins = p.social_insurance_enabled && i.insuranceWage > 0 ? calculateSocialInsurance(i.insuranceWage) : null;
   const insEmp = ins?.employeeShare ?? 0;
@@ -127,4 +133,15 @@ export function buildInstallments(total: number, count: number, firstMonth: stri
     due_month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 10),
     amount: k === count - 1 ? r2(total - each * (count - 1)) : each,
   }));
+}
+
+/** Overtime minutes worked on weekly rest days (0=Sun … 5=Fri) or approved official holidays. Pure. */
+export function restDayOvertimeMinutes(
+  rows: { date: string; overtime_minutes: number }[],
+  holidays: readonly string[],
+  weekendDays: readonly number[] = [5],
+): number {
+  const hol = new Set(holidays);
+  const wk = new Set(weekendDays);
+  return rows.reduce((s, r) => (hol.has(r.date) || wk.has(new Date(`${r.date}T00:00:00Z`).getUTCDay()) ? s + (r.overtime_minutes || 0) : s), 0);
 }

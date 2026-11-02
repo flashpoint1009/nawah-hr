@@ -918,6 +918,70 @@ export type Database = {
           },
         ]
       }
+      hr_custody: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          handed_at: string
+          id: string
+          item: string
+          notes: string | null
+          returned_at: string | null
+          serial: string | null
+          tenant_id: string
+          user_id: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          handed_at?: string
+          id?: string
+          item: string
+          notes?: string | null
+          returned_at?: string | null
+          serial?: string | null
+          tenant_id: string
+          user_id: string
+          value?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          handed_at?: string
+          id?: string
+          item?: string
+          notes?: string | null
+          returned_at?: string | null
+          serial?: string | null
+          tenant_id?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_custody_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_custody_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_custody_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_departments: {
         Row: {
           code: string | null
@@ -1242,6 +1306,61 @@ export type Database = {
           },
           {
             foreignKeyName: "hr_forgotten_punches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_hiring_checklist: {
+        Row: {
+          id: string
+          item_key: string
+          notes: string | null
+          received: boolean
+          received_at: string
+          tenant_id: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          item_key: string
+          notes?: string | null
+          received?: boolean
+          received_at?: string
+          tenant_id: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          item_key?: string
+          notes?: string | null
+          received?: boolean
+          received_at?: string
+          tenant_id?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_hiring_checklist_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_hiring_checklist_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_hiring_checklist_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_access"
@@ -1731,6 +1850,7 @@ export type Database = {
           overtime_early: boolean
           overtime_night_rate: number
           overtime_rate: number
+          overtime_rest_rate: number
           pay_basis: string
           plan_no: number
           social_insurance_enabled: boolean
@@ -1777,6 +1897,7 @@ export type Database = {
           overtime_early?: boolean
           overtime_night_rate?: number
           overtime_rate?: number
+          overtime_rest_rate?: number
           pay_basis?: string
           plan_no: number
           social_insurance_enabled?: boolean
@@ -1823,6 +1944,7 @@ export type Database = {
           overtime_early?: boolean
           overtime_night_rate?: number
           overtime_rate?: number
+          overtime_rest_rate?: number
           pay_basis?: string
           plan_no?: number
           social_insurance_enabled?: boolean
@@ -3415,6 +3537,9 @@ export type Database = {
         Row: {
           bank_account: string | null
           base_salary: number
+          contract_end: string | null
+          contract_start: string | null
+          contract_type: string | null
           created_at: string
           department_id: string | null
           department_name: string | null
@@ -3437,6 +3562,7 @@ export type Database = {
           pay_plan_id: string | null
           personal_email: string | null
           phone: string | null
+          probation_end: string | null
           religion: string | null
           shift_id: string | null
           site_id: string | null
@@ -3447,6 +3573,9 @@ export type Database = {
         Insert: {
           bank_account?: string | null
           base_salary?: number
+          contract_end?: string | null
+          contract_start?: string | null
+          contract_type?: string | null
           created_at?: string
           department_id?: string | null
           department_name?: string | null
@@ -3469,6 +3598,7 @@ export type Database = {
           pay_plan_id?: string | null
           personal_email?: string | null
           phone?: string | null
+          probation_end?: string | null
           religion?: string | null
           shift_id?: string | null
           site_id?: string | null
@@ -3479,6 +3609,9 @@ export type Database = {
         Update: {
           bank_account?: string | null
           base_salary?: number
+          contract_end?: string | null
+          contract_start?: string | null
+          contract_type?: string | null
           created_at?: string
           department_id?: string | null
           department_name?: string | null
@@ -3501,6 +3634,7 @@ export type Database = {
           pay_plan_id?: string | null
           personal_email?: string | null
           phone?: string | null
+          probation_end?: string | null
           religion?: string | null
           shift_id?: string | null
           site_id?: string | null

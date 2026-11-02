@@ -519,6 +519,13 @@
       "when": 1793652107155,
       "tag": "0073_field_sales_routes_visits_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1793654090006,
+      "tag": "0074_hr_personnel_file_and_rest_overtime",
+      "breakpoints": true
     }
   ]
 }
