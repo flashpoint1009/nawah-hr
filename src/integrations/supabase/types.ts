@@ -3884,6 +3884,7 @@ export type Database = {
         Args: { _action: string; _data: Json }
         Returns: string
       }
+      op_import_customers: { Args: { _rows: Json }; Returns: Json }
       op_manager: { Args: never; Returns: boolean }
       op_sales_command: {
         Args: { _action: string; _data: Json }

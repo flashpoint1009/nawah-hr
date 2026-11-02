@@ -43,6 +43,14 @@ export const saveSales = createServerFn({ method: "POST" }).middleware([requireS
   if (result.error) throw new Error(result.error.message);
   return result.data;
 });
+const customerImport = z.object({ rows: z.array(z.object({ row: z.number().int().min(1), name: z.string().trim().min(2).max(150), phone: z.string().max(30), address: z.string().max(300), route_name: z.string().max(100), rep_code: z.string().trim().min(1).max(40) })).min(1).max(500) });
+/** Sales managers: add customers and their visit routes from a reviewed Excel file; the database matches rep codes inside the company and skips duplicates. */
+export const importSalesCustomers = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((v: unknown) => customerImport.parse(v)).handler(async ({ data, context }) => {
+  const result = await context.supabase.rpc("op_import_customers", { _rows: data.rows });
+  if (result.error) throw new Error(result.error.message);
+  const out = result.data as { inserted: number; skipped: { row: number; name: string; reason: string }[] };
+  return { inserted: Number(out.inserted ?? 0), skipped: Array.isArray(out.skipped) ? out.skipped : [] };
+});
 const formCommand = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), data: formSchema }),
   z.object({ action: z.literal("publish"), data: z.object({ id, published: z.boolean() }) }),
