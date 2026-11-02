@@ -5,7 +5,7 @@ export const newPasswordSchema = z.object({
 });
 
 export function mustChangePassword(appMetadata: unknown): boolean {
-  return !!appMetadata && typeof appMetadata === "object" && (appMetadata as Record<string, unknown>).must_change_password === true;
+  return !!appMetadata && typeof appMetadata === "object" && (appMetadata as Record<string, unknown>)["must_change_password"] === true;
 }
 
 export type SetupCounts = { departments: number; sites: number; shifts: number; employees: number };
