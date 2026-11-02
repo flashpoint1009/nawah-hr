@@ -24,7 +24,7 @@ export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([r
     context.supabase.from("hr_pay_plans").select("*"), context.supabase.from("hr_pay_plan_items").select("*"),
   ]);
   if ([company, state, sites, shifts, policy, config, plans, items].some(r => r.error) || !company.data) throw new Error("تعذر تحميل بيانات التهيئة");
-  const self = await context.supabase.from("profiles").select("job_title,hr_hidden,base_salary,non_taxable_salary").eq("id", context.userId).eq("tenant_id", t).single();
+  const self = await context.supabase.from("profiles_access").select("job_title,hr_hidden,base_salary,non_taxable_salary").eq("id", context.userId).eq("tenant_id", t).single();
   if (self.error || !self.data) throw new Error("تعذر تحميل بيانات المسؤول");
   const cached = companySetupSchema.safeParse(state.data?.draft);
   let draft = cached.success ? cached.data : starterSetup(company.data.name);
@@ -41,7 +41,7 @@ export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([r
   if (state.data?.status === "completed" && cached.success) draft.employees = cached.data.employees;
   draft.responsible = state.data?.status !== "completed" && cached.success && cached.data.responsible?.user_id === context.userId
     ? cached.data.responsible
-    : { user_id: context.userId, job_title: self.data.job_title, employed: !self.data.hr_hidden, base_salary: self.data.base_salary, non_taxable_salary: self.data.non_taxable_salary };
+    : { user_id: context.userId, job_title: self.data.job_title ?? "", employed: !self.data.hr_hidden, base_salary: self.data.base_salary ?? 0, non_taxable_salary: self.data.non_taxable_salary ?? 0 };
   return { draft, revision: state.data?.revision ?? 0, status: state.data?.status ?? ((sites.data?.length ?? 0) > 0 ? "skipped" : "new"), capabilities: parseAttendanceConfig(config.data) };
 });
 
