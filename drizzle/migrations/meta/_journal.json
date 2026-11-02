@@ -526,6 +526,13 @@
       "when": 1793654090006,
       "tag": "0074_hr_personnel_file_and_rest_overtime",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1793654491422,
+      "tag": "0075_grant_contract_columns_read",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+GRANT SELECT (contract_type, contract_start, contract_end, probation_end) ON public.profiles TO authenticated;
