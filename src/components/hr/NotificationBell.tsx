@@ -3,6 +3,10 @@ import { Bell, Smartphone, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { disablePush, enablePush, readPushState, type PushState } from "@/lib/push-client";
+import { useMe } from "@/hooks/use-me";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type Notif = { id: string; title: string; body: string | null; is_read: boolean; created_at: string };
 
@@ -29,37 +33,65 @@ function playChime() {
   }
 }
 
-export function NotificationBell() {
+export function NotificationBell({ className }: { className?: string }) {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
   const [items, setItems] = useState<Notif[]>([]);
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
   const [pushState, setPushState] = useState<PushState>("off");
+  const [loadError, setLoadError] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
 
   useEffect(() => {
     const m = localStorage.getItem("nawah-notif-muted") === "1";
     setMuted(m);
     mutedRef.current = m;
+    if (!me?.user.id) return;
+    let active = true;
+    let initialized = false;
+    const known = new Set<string>();
+    setItems([]);
+    const announce = (n: Notif) => {
+      if (!mutedRef.current) playChime();
+      toast(n.title, { description: n.body ?? undefined });
+      void qc.invalidateQueries({ queryKey: ["portal"] });
+      void qc.invalidateQueries({ queryKey: ["my-payslips"] });
+      void qc.invalidateQueries({ queryKey: ["inbox"] });
+    };
     const load = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("hr_notifications")
         .select("id,title,body,is_read,created_at")
         .order("created_at", { ascending: false })
         .limit(30);
-      setItems((data as Notif[]) ?? []);
+      if (!active) return;
+      setLoadError(!!error);
+      if (error) return;
+      const rows = (data as Notif[]) ?? [];
+      if (initialized) rows.filter(n => !known.has(n.id) && !n.is_read).reverse().forEach(announce);
+      rows.forEach(n => known.add(n.id));
+      initialized = true;
+      setItems(rows);
     };
     load();
     const ch = supabase
-      .channel("hr-notifs")
+      .channel(`hr-notifs-${me.user.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "hr_notifications" }, (p) => {
         const n = p.new as Notif;
+        if (!active || known.has(n.id)) return;
+        known.add(n.id);
         setItems((cur) => [n, ...cur.filter((x) => x.id !== n.id)].slice(0, 30));
-        if (!mutedRef.current) playChime();
-        toast(n.title, { description: n.body ?? undefined });
+        announce(n);
       })
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []);
+    const refresh = () => { if (document.visibilityState === "visible") void load(); };
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("online", refresh); document.removeEventListener("visibilitychange", refresh); void supabase.removeChannel(ch); };
+  }, [me?.user.id, me?.tenantId, qc]);
 
   useEffect(() => {
     void readPushState().then(setPushState);
@@ -78,11 +110,14 @@ export function NotificationBell() {
   const markAll = async () => {
     const ids = items.filter((n) => !n.is_read).map((n) => n.id);
     if (!ids.length) return;
-    setItems((cur) => cur.map((n) => ({ ...n, is_read: true })));
-    await supabase.from("hr_notifications").update({ is_read: true }).in("id", ids);
+    const { error } = await supabase.from("hr_notifications").update({ is_read: true }).in("id", ids);
+    if (error) { toast.error("تعذر تحديث الإشعارات؛ حاول مرة أخرى"); return; }
+    setItems((cur) => cur.map((n) => ids.includes(n.id) ? { ...n, is_read: true } : n));
   };
 
   const togglePush = async () => {
+    setPushBusy(true);
+    try {
     if (pushState === "on") {
       await disablePush();
       setPushState("off");
@@ -99,14 +134,15 @@ export function NotificationBell() {
     } else {
       toast("متصفحك لا يدعم التنبيهات على الموبايل");
     }
+    } catch { toast.error("تعذر تفعيل تنبيهات الموبايل؛ حاول مرة أخرى"); }
+    finally { setPushBusy(false); }
   };
 
   return (
-    <div className="relative" dir="rtl">
-      <button
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild><Button variant="outline" size="icon"
         aria-label="الإشعارات"
-        onClick={() => setOpen((o) => !o)}
-        className="relative grid h-9 w-9 place-items-center rounded-full border bg-card hover:border-gold"
+        className={`relative shrink-0 ${className ?? ""}`}
       >
         <Bell className="h-5 w-5 text-gold" />
         {unread > 0 && (
@@ -114,41 +150,39 @@ export function NotificationBell() {
             {unread > 99 ? "99+" : unread}
           </span>
         )}
-      </button>
-      {open && (
-        <div className="absolute left-0 top-11 z-50 w-80 max-w-[90vw] overflow-hidden rounded-2xl border bg-card shadow-card">
-          <div className="flex items-center justify-between border-b px-4 py-2.5">
+      </Button></PopoverTrigger>
+        <PopoverContent align="end" dir="rtl" className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0">
+          <div className="border-b px-4 py-2.5">
             <span className="font-display font-bold">الإشعارات</span>
-            <div className="flex items-center gap-3 text-xs">
-              <button onClick={toggleMute} className="flex items-center gap-1 text-muted-foreground hover:text-foreground" aria-label="الصوت">
+            <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
+              <Button variant="ghost" size="icon" onClick={toggleMute} title={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-label="الصوت">
                 {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-gold" />}
-                {muted ? "صامت" : "بصوت"}
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost" size="sm" disabled={pushBusy}
                 onClick={togglePush}
                 aria-label="تنبيهات الموبايل"
                 className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
               >
                 <Smartphone className={`h-4 w-4 ${pushState === "on" ? "text-gold" : ""}`} />
                 {pushState === "on" ? "تنبيهات الموبايل مفعّلة" : pushState === "blocked" ? "أذن بالإشعارات من المتصفح" : "فعّل تنبيهات الموبايل"}
-              </button>
-              <button onClick={markAll} className="text-gold hover:underline">تعليم الكل كمقروء</button>
+              </Button>
+              <Button variant="link" size="sm" onClick={markAll} disabled={!unread}>تعليم الكل كمقروء</Button>
             </div>
           </div>
           <ul className="max-h-96 divide-y overflow-y-auto">
-            {items.length === 0 && <li className="p-4 text-center text-sm text-muted-foreground">لا توجد إشعارات.</li>}
+            {loadError && <li role="alert" className="p-4 text-sm text-destructive">تعذر تحميل الإشعارات؛ سنعيد المحاولة عند الاتصال.</li>}
+            {!loadError && items.length === 0 && <li className="p-4 text-center text-sm text-muted-foreground">لا توجد إشعارات.</li>}
             {items.map((n) => (
               <li key={n.id} className={`px-4 py-3 text-sm ${n.is_read ? "opacity-60" : "bg-accent/40"}`}>
                 <div className="font-medium">{n.title}</div>
-                {n.body && <div className="mt-0.5 text-xs text-muted-foreground">{n.body}</div>}
+                {n.body && <div className="mt-0.5 break-words text-xs text-muted-foreground">{n.body}</div>}
                 <div className="num mt-1 text-[11px] text-muted-foreground">
                   {new Date(n.created_at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "short", timeStyle: "short" })}
                 </div>
               </li>
             ))}
           </ul>
-        </div>
-      )}
-    </div>
+        </PopoverContent>
+    </Popover>
   );
 }
