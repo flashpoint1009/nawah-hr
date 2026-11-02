@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, Users, Wallet, X, ListTree,
+  Check, ChevronLeft, Clock, FileText, Fingerprint, Home, Truck, LayoutDashboard, LogOut, Plus, Users, Wallet, X, ListTree, MapPin, Wifi, WifiOff, Loader2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { StatusBadge } from "@/components/hr/AppShell";
@@ -18,11 +18,11 @@ import { useMe } from "@/hooks/use-me";
 import { todayCairo } from "@/hooks/use-hr-data";
 import { monthDaysPresent, portalMonthReport, teamAbsentToday, teamPending } from "@/lib/portal-rules";
 import { MyAttendanceReport, attendanceTime } from "@/components/hr/MyAttendanceReport";
-import { recordGpsPunch } from "@/lib/gps-attendance.functions";
+import { checkMobileLocation, recordGpsPunch } from "@/lib/gps-attendance.functions";
 import logo from "@/assets/nawah-logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
-import { requestFeature } from "@/lib/subscription-rules";
+import { canReceivePlanNotification, requestFeature } from "@/lib/subscription-rules";
 import { monthRange } from "@/lib/date-range";
 import { screenAllowed } from "@/lib/screen-access";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,8 +30,10 @@ import { registerPunchDevice } from "@/lib/device-registration.functions";
 import { punchDeviceId } from "@/lib/punch-device";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { MENU_ITEMS, visibleMenu } from "@/lib/menu-layout";
-import { methodAvailable, needsGps, needsSelfie, parseAttendanceConfig } from "@/lib/mobile-attendance";
+import { METHOD_LABELS, methodAvailable, needsGps, needsSelfie, parseAttendanceConfig } from "@/lib/mobile-attendance";
 import { SelfieCapture } from "@/components/hr/SelfieCapture";
+import { NotificationBell } from "@/components/hr/NotificationBell";
+import { useAttendanceReadiness } from "@/hooks/use-attendance-readiness";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -51,6 +53,16 @@ function MobilePortal() {
   const navigate = useNavigate();
   const registerDevice = useServerFn(registerPunchDevice);
   const recordPunch = useServerFn(recordGpsPunch);
+  const checkLocation = useServerFn(checkMobileLocation);
+  const { online, locate } = useAttendanceReadiness();
+  const locationCheck = useMutation({
+    mutationFn: async () => {
+      if (online === false) throw new Error("لا يوجد اتصال؛ حاول بعد عودة الإنترنت");
+      const pos = await locate();
+      const result = await checkLocation({ data: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } });
+      return { ...result, accuracy: Math.round(pos.coords.accuracy), checkedAt: Date.now() };
+    },
+  });
   const [tab, setTab] = useState<Tab>("home");
   const [dockHidden, setDockHidden] = useState(false);
   const lastY = useRef(0);
@@ -130,12 +142,12 @@ function MobilePortal() {
   const punch = useMutation({
     mutationFn: async (selfie?: string) => {
       if (!can("self:attendance")) throw new Error("تسجيل الحضور غير متاح لحسابك");
+      if (online === false) throw new Error("لا يوجد اتصال؛ لم تُحفظ بصمة. حاول بعد عودة الإنترنت");
       const config = gpsEnabled.data;
       if (!config || !methodAvailable(config)) throw new Error("طريقة الحضور غير متاحة");
       const deviceId = punchDeviceId();
       await registerDevice({ data: { fingerprint: deviceId, model: navigator.userAgent.slice(0, 180) } });
-      const pos = needsGps(config.method) ? await new Promise<GeolocationPosition>((ok, fail) =>
-        navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })) : null;
+      const pos = needsGps(config.method) ? await locate() : null;
       return recordPunch({ data: { ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } : {}), selfie, device_id: deviceId } });
     },
     onSuccess: (r) => {
@@ -224,7 +236,7 @@ function MobilePortal() {
           <h1 className="truncate font-display text-2xl font-bold">{greeting} يا {firstName || "…"}</h1>
           <p className="mt-1 truncate text-sm text-muted-foreground">{me?.profile?.job_title ?? "يوم جديد .. لفرص جديدة"}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2"><BackButton className="md:hidden" fallback="/m" /><Button variant="outline" size="icon" aria-label="قوائمي" title="قوائمي" onClick={() => setCustomMenuOpen(true)}><ListTree className="h-5 w-5" /></Button><span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-grad font-display text-xl font-bold text-primary-foreground shadow-glow">{firstName.charAt(0) || "؟"}</span></div>
+        <div className="flex shrink-0 items-center gap-1"><BackButton className="md:hidden" fallback="/m" />{subscription.has("notifications") && canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}<Button variant="outline" size="icon" aria-label="قوائمي" title="قوائمي" onClick={() => setCustomMenuOpen(true)}><ListTree className="h-5 w-5" /></Button></div>
       </header>
 
       {tab === "home" && (
@@ -269,6 +281,17 @@ function MobilePortal() {
               <li className="relative"><span className={`absolute -start-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-card ${todayRow?.check_out_at ? "bg-muted-foreground" : "bg-border"}`} /><div className="flex items-center justify-between"><span className="text-sm font-medium">بصمة الخروج</span><span className="num font-display text-base font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</span></div></li>
             </ol>
             <p className="mt-4 rounded-2xl bg-tint-teal px-3 py-2 text-center text-xs text-muted-foreground">{punchHint}</p>
+            {can("self:attendance") && <div className="mt-3 space-y-2 border-t pt-3 text-xs" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={`flex items-center gap-1.5 ${online === false ? "text-destructive" : "text-muted-foreground"}`}>{online === false ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}{online === null ? "جارٍ فحص الاتصال" : online ? "الجهاز متصل بالشبكة" : "غير متصل — لم تُحفظ بصمة"}</span>
+                {gpsEnabled.data && <span className="text-muted-foreground">{METHOD_LABELS[gpsEnabled.data.method]}</span>}
+              </div>
+              {gpsEnabled.data && methodAvailable(gpsEnabled.data) && needsGps(gpsEnabled.data.method) && <>
+                <Button variant="outline" size="sm" className="w-full" disabled={online !== true || locationCheck.isPending} onClick={() => locationCheck.mutate()}>{locationCheck.isPending ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <MapPin className="h-4 w-4" />}فحص نطاق الموقع</Button>
+                {locationCheck.isError && <p role="alert" className="text-destructive">{locationCheck.error.message}</p>}
+                {locationCheck.data && <p className={locationCheck.data.ok ? "text-primary" : "text-destructive"}>{locationCheck.data.message} · دقة ±{locationCheck.data.accuracy} متر · {new Date(locationCheck.data.checkedAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</p>}
+              </>}
+            </div>}
           </div>
           {portal.isError && <p role="alert" className="text-sm text-destructive">تعذر تحميل تقرير الحضور. <Button variant="link" onClick={() => portal.refetch()}>إعادة المحاولة</Button></p>}
         </div>
@@ -389,7 +412,7 @@ function MobilePortal() {
             <Button
               type="button"
               onClick={() => gpsEnabled.data && needsSelfie(gpsEnabled.data.method) ? setSelfieOpen(true) : punch.mutate(undefined)}
-              disabled={!can("self:attendance") || !gpsEnabled.data || !methodAvailable(gpsEnabled.data) || punch.isPending || punchDone}
+              disabled={online !== true || !can("self:attendance") || !gpsEnabled.data || !methodAvailable(gpsEnabled.data) || punch.isPending || punchDone}
               aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
               className="press relative -mt-8 grid h-[70px] w-[70px] place-items-center rounded-full bg-teal-grad text-primary-foreground shadow-glow ring-4 ring-card disabled:opacity-70"
             >

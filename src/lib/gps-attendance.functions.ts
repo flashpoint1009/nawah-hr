@@ -14,6 +14,37 @@ const punchSchema = z.object({
   selfie: z.string().max(2800000).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
 });
 
+/** Advisory check only: never commits a punch, and never returns private site coordinates. */
+export const checkMobileLocation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => punchSchema.pick({ lat: true, lng: true, accuracy_m: true }).required({ lat: true, lng: true }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: profile, error } = await context.supabase.from("profiles").select("tenant_id,is_active,hr_hidden").eq("id", context.userId).single();
+    if (error || !profile?.tenant_id || profile.is_active === false || profile.hr_hidden) throw new Error("حسابك غير مفعّل للحضور");
+    const [config, access, ceiling, feature] = await Promise.all([
+      context.supabase.rpc("mobile_attendance_config", { _tenant: profile.tenant_id }),
+      context.supabase.rpc("my_screen_access"), context.supabase.rpc("my_company_blocked_screens"),
+      context.supabase.rpc("tenant_has_feature", { _tenant: profile.tenant_id, _feature: "attendance" }),
+    ]);
+    if ([config, access, ceiling, feature].some(r => r.error)) throw new Error("تعذر التحقق من صلاحيات الحضور");
+    const selected = Array.isArray(access.data) ? access.data.filter((v): v is string => typeof v === "string") : null;
+    const blocked = Array.isArray(ceiling.data) ? ceiling.data.filter((v): v is string => typeof v === "string") : [];
+    const method = parseAttendanceConfig(config.data);
+    if (!feature.data || !screenAllowed("self:attendance", { roles: [], canApprove: false, blocked }, selected) || !methodAvailable(method) || !needsGps(method.method)) throw new Error("فحص الموقع غير مطلوب أو غير متاح");
+    if (!accuracyAcceptable(data.accuracy_m)) return { ok: false, message: "دقة الموقع غير كافية؛ حاول في مكان مفتوح" };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+    const [sites, rule, overrides] = await Promise.all([
+      supabaseAdmin.from("hr_sites").select("id,name,latitude,longitude,radius_meters,is_active").eq("tenant_id", profile.tenant_id).eq("is_active", true),
+      supabaseAdmin.from("hr_punch_rules").select("mode,site_id,zone_lat,zone_lng,zone_radius_m").eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).maybeSingle(),
+      supabaseAdmin.from("hr_emergency_overrides").select("kind,day,revoked_at").eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).eq("day", today),
+    ]);
+    if (sites.error || rule.error || overrides.error) throw new Error("تعذر فحص نطاق الحضور");
+    const check = checkPunchLocation(rule.data as PunchRule, data.lat, data.lng, sites.data ?? []);
+    if (rule.data?.mode !== "exempt" && overrides.data?.some(r => r.kind === "location" && activeEmergency(r, today))) return { ok: true, message: "تصريح موقع يومي ساري" };
+    return { ok: check.ok, message: check.ok ? `داخل النطاق المسموح · ${check.place}` : check.error };
+  });
+
 /** Employee records attendance from the mobile portal with GPS, geofenced against the company's active sites. */
 export const recordGpsPunch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -1494,6 +1494,7 @@ export type Database = {
           id: string
           is_read: boolean
           kind: string
+          payroll_run_id: string | null
           pushed_at: string | null
           recipient_id: string | null
           ref_user_id: string | null
@@ -1507,6 +1508,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           kind: string
+          payroll_run_id?: string | null
           pushed_at?: string | null
           recipient_id?: string | null
           ref_user_id?: string | null
@@ -1520,6 +1522,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           kind?: string
+          payroll_run_id?: string | null
           pushed_at?: string | null
           recipient_id?: string | null
           ref_user_id?: string | null
@@ -1527,6 +1530,13 @@ export type Database = {
           title?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "hr_notifications_payroll_run_id_fkey"
+            columns: ["payroll_run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hr_notifications_recipient_id_fkey"
             columns: ["recipient_id"]

@@ -215,7 +215,7 @@ export function AppShell() {
             <MasterCompanySelector />
             {monitoring && <span className="hidden rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">وضع مراقبة — قراءة فقط</span>}
             <div className="ms-auto flex items-center gap-2">
-              {canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
+              {!isPortal && subscription.has("notifications") && canReceivePlanNotification(subscription.data?.limit ?? null, me?.roles ?? []) && <NotificationBell />}
               <DropdownMenu dir="rtl" modal={false}>
                 <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border bg-background py-1 pe-3 ps-1 text-sm outline-none hover:bg-muted" aria-label="حسابي">
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{(me?.profile?.full_name ?? "؟").trim().charAt(0)}</span>
