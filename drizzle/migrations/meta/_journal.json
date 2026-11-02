@@ -470,6 +470,20 @@
       "when": 1793608471764,
       "tag": "0066_setup_import_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1793647584658,
+      "tag": "0067_fix_setup_site_allowance_plan_ref",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1793647840893,
+      "tag": "0068_mobile_punch_late_status",
+      "breakpoints": true
     }
   ]
 }
