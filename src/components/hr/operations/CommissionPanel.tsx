@@ -5,13 +5,14 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getCommissionPlan, saveCommissionPlan } from "@/lib/operations.functions";
 import { commissionPlanSchema, computeCommission, DEFAULT_PLANS, KPI_LABEL, MODEL_LABEL, repPerformance, type CommissionModel, type CommissionPlan } from "@/lib/commission-rules";
+import { splitRecipients } from "@/lib/field-sales";
 import { cairoToday, type DateRange } from "@/lib/date-range";
 import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const commissionOptions = queryOptions({ queryKey: ["commission-plan"], queryFn: () => getCommissionPlan() });
-type SalesData = Parameters<typeof repPerformance>[3] & { people: { id: string | null; full_name: string | null }[] };
+type SalesData = Parameters<typeof repPerformance>[3] & { people: { id: string | null; full_name: string | null; manager_id?: string | null }[] };
 const n = (v: number) => v.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
 
 function Num({ label, value, onChange, suffix }: { label: string; value: number; onChange: (v: number) => void; suffix?: string }) {
@@ -68,6 +69,7 @@ export function CommissionPanel({ data }: { data: SalesData }) {
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">لا توجد حركات مبيعات في هذه الفترة.</p> :
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-muted-foreground text-xs"><th className="p-2 text-start">المندوب</th><th className="p-2 text-start">المبيعات</th><th className="p-2 text-start">المحصّل</th><th className="p-2 text-start">زيارات</th><th className="p-2 text-start">التحقيق</th><th className="p-2 text-start">العمولة</th><th className="p-2 text-start">ملاحظة</th></tr></thead>
           <tbody>{rows.map(({ person, perf, result }) => <tr key={person.id} className="border-t"><td className="p-2">{person.full_name}</td><td className="p-2">{n(perf.sales)}</td><td className="p-2">{n(perf.collected)}</td><td className="p-2">{perf.visits}</td><td className="p-2">{n(result.achievement)}%</td><td className="p-2 font-bold">{n(result.amount)}{result.shares && <div className="text-xs font-normal text-muted-foreground">مندوب {n(result.shares.rep)} · مشرف {n(result.shares.supervisor)} · مدير {n(result.shares.manager)}</div>}</td><td className="p-2 text-xs">{result.note}</td></tr>)}</tbody></table></div>}
+      {rows.some(r => r.result.shares) && (() => { const people = data.people.filter((p): p is { id: string; full_name: string | null; manager_id?: string | null } => !!p.id).map(p => ({ id: p.id, manager_id: p.manager_id ?? null })); const { totals, unassigned } = splitRecipients(rows.filter(r => r.result.shares).map(r => ({ repId: r.person.id, shares: r.result.shares! })), people); return <div className="grid gap-2 rounded-xl bg-muted/40 p-3"><h4 className="text-sm font-bold">المستحق لكل شخص (المشرف = المدير المباشر للمندوب، والمدير = مدير المشرف)</h4>{[...totals].map(([id, v]) => <div key={id} className="flex justify-between text-sm"><span>{data.people.find(p => p.id === id)?.full_name ?? "موظف"}</span><span className="font-bold">{n(v)} ج</span></div>)}{unassigned > 0 && <p className="text-xs text-destructive">{n(unassigned)} ج بلا مستحق — حدد المدير المباشر للمندوبين في بيانات الموظفين.</p>}</div>; })()}
     </section>
   </div>;
 }
