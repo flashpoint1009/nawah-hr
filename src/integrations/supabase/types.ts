@@ -2592,6 +2592,44 @@ export type Database = {
           },
         ]
       }
+      op_products: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          name: string
+          tenant_id: string
+          unit: string
+          unit_price: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+          tenant_id: string
+          unit?: string
+          unit_price: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+          tenant_id?: string
+          unit?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_products_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       op_sales_orders: {
         Row: {
           created_at: string
@@ -2653,6 +2691,140 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_stock_balances: {
+        Row: {
+          product_id: string
+          quantity: number
+          reserved: number
+          tenant_id: string
+          warehouse_id: string
+        }
+        Insert: {
+          product_id: string
+          quantity?: number
+          reserved?: number
+          tenant_id: string
+          warehouse_id: string
+        }
+        Update: {
+          product_id?: string
+          quantity?: number
+          reserved?: number
+          tenant_id?: string
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_stock_balances_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "op_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_balances_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_balances_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "op_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_stock_movements: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          kind: string
+          order_id: string | null
+          product_id: string
+          quantity_delta: number
+          reason: string
+          reserved_delta: number
+          tenant_id: string
+          transfer_id: string | null
+          warehouse_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          order_id?: string | null
+          product_id: string
+          quantity_delta?: number
+          reason: string
+          reserved_delta?: number
+          tenant_id: string
+          transfer_id?: string | null
+          warehouse_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          order_id?: string | null
+          product_id?: string
+          quantity_delta?: number
+          reason?: string
+          reserved_delta?: number
+          tenant_id?: string
+          transfer_id?: string | null
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_stock_movements_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_movements_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_access"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_movements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "op_sales_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "op_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_movements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "op_stock_movements_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "op_warehouses"
             referencedColumns: ["id"]
           },
         ]
@@ -2814,6 +2986,38 @@ export type Database = {
           },
           {
             foreignKeyName: "op_visits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      op_warehouses: {
+        Row: {
+          address: string
+          created_at: string
+          id: string
+          name: string
+          tenant_id: string
+        }
+        Insert: {
+          address?: string
+          created_at?: string
+          id?: string
+          name: string
+          tenant_id: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          id?: string
+          name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "op_warehouses_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -3885,6 +4089,10 @@ export type Database = {
         Returns: string
       }
       op_import_customers: { Args: { _rows: Json }; Returns: Json }
+      op_inventory_command: {
+        Args: { _action: string; _data: Json }
+        Returns: string
+      }
       op_manager: { Args: never; Returns: boolean }
       op_sales_command: {
         Args: { _action: string; _data: Json }
