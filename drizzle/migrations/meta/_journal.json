@@ -484,6 +484,13 @@
       "when": 1793647840893,
       "tag": "0068_mobile_punch_late_status",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1793648235063,
+      "tag": "0069_sales_customer_import_and_form_files",
+      "breakpoints": true
     }
   ]
 }
