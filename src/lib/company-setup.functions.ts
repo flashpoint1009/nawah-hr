@@ -41,7 +41,7 @@ export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([r
 });
 
 export const saveCompanySetup = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ draft: companySetupSchema, revision: z.number().int().min(0), action: z.enum(["draft", "skipped", "completed"]) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ draft: companySetupSchema, revision: z.number().int().min(0), action: z.enum(["draft", "skipped", "completed", "imported"]) }).parse(input))
   .handler(async ({ data, context }) => {
     const [roles, master] = await Promise.all([context.supabase.from("user_roles").select("role").eq("user_id", context.userId), context.supabase.rpc("is_master", { _user: context.userId })]);
     if (roles.error || master.error || !setupCanEdit(roles.data?.map(r => r.role) ?? [], !!master.data)) throw new Error("غير مصرح");

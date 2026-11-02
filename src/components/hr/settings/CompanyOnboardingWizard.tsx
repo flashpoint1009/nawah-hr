@@ -56,7 +56,7 @@ export function CompanyOnboardingWizard() {
         const failed = new Set(completed.filter(r => !r.ok).map(r => r.code));
         const pending = employees.filter(e => failed.has(e.code));
         setEmployees(pending);
-        const cleared = await save({ data: { draft: { ...d, employees: pending }, revision: result.revision, action: "completed" } });
+        const cleared = await save({ data: { draft: { ...d, employees: pending }, revision: result.revision, action: "imported" } });
         setRevision(cleared.revision);
       }
       await qc.invalidateQueries();
