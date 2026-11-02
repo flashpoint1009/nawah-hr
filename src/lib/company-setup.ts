@@ -76,7 +76,7 @@ export function reviewSetupWorkbook(sheets: Record<string, Record<string, unknow
   const siteRows = sheets["المواقع"];
   if (siteRows?.length) draft.sites = siteRows.map(row => ({ ...newSetupSite(draft.policy), name: String(row["الاسم"] ?? ""), code: String(row["الكود"] ?? ""), address: String(row["العنوان"] ?? ""), latitude: row["خط العرض"] === "" || row["خط العرض"] == null ? null : Number(row["خط العرض"]), longitude: row["خط الطول"] === "" || row["خط الطول"] == null ? null : Number(row["خط الطول"]), radius_meters: Number(row["النطاق"] || 250), special: row["قواعد خاصة"] === true || String(row["قواعد خاصة"]) === "نعم", method: row["طريقة البصمة"] ? String(row["طريقة البصمة"]) as SetupSite["method"] : null, allowance: Number(row["بدل الموقع"] || 0), rules: row["القواعد"] ? JSON.parse(String(row["القواعد"])) : structuredClone(draft.policy) }));
   const shift = sheets["الوردية"]?.[0];
-  if (shift) draft.shift = { name: String(shift["الاسم"] ?? ""), start_time: String(shift["البداية"] ?? "09:00"), end_time: String(shift["النهاية"] ?? "17:00"), grace_minutes: Number(shift["السماح"] ?? 15), enabled: true };
+  if (shift) draft.shift = { ...(String(shift["الاسم"] ?? "") === current.shift.name ? { id: current.shift.id } : {}), name: String(shift["الاسم"] ?? ""), start_time: String(shift["البداية"] ?? "09:00"), end_time: String(shift["النهاية"] ?? "17:00"), grace_minutes: Number(shift["السماح"] ?? 15), enabled: true };
   const parsed = companySetupSchema.safeParse(draft);
   if (!parsed.success) errors.push(...parsed.error.issues.map(i => i.message));
   const reviewed = reviewEmployeeRows(sheets["الموظفون"] ?? [], new Set());

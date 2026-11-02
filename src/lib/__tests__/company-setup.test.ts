@@ -10,4 +10,5 @@ describe("company setup", () => {
   it("rejects GPS sites without coordinates", () => { const d = starterSetup("شركة"); d.sites = [{ ...newSetupSite(d.policy), name: "مصنع", code: "F", special: true, method: "gps" }]; expect(companySetupSchema.safeParse(d).success).toBe(false); });
   it("stages imported cycle without applying or mutating current policy", () => { const s = starterSetup("شركة"); const r = reviewSetupWorkbook({ السياسة: [{ الحقل: "cycle_start_day", القيمة: "25" }] }, s); expect(r.draft.policy.cycle_start_day).toBe(25); expect(s.policy.cycle_start_day).toBe(1); });
   it("rejects employee placement into an unknown site", () => { const r = reviewSetupWorkbook({ الموظفون: [{ "كود الموظف": "001", الاسم: "أحمد", الفرع: "مصنع" }] }, starterSetup("شركة")); expect(r.errors).toContain("001: موقع غير موجود مصنع"); });
+  it("retains staged employees in a resumable draft", () => { const r = reviewSetupWorkbook({ الموظفون: [{ "كود الموظف": "001", الاسم: "أحمد" }] }, starterSetup("شركة")); expect(companySetupSchema.parse(r.draft).employees[0]?.code).toBe("001"); });
 });
