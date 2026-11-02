@@ -2473,31 +2473,40 @@ export type Database = {
           address: string
           created_at: string
           id: string
+          lat: number | null
+          lng: number | null
           name: string
           phone: string
           rep_id: string
           route_name: string
           tenant_id: string
+          visit_days: number[]
         }
         Insert: {
           address?: string
           created_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           name: string
           phone?: string
           rep_id: string
           route_name?: string
           tenant_id: string
+          visit_days?: number[]
         }
         Update: {
           address?: string
           created_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           name?: string
           phone?: string
           rep_id?: string
           route_name?: string
           tenant_id?: string
+          visit_days?: number[]
         }
         Relationships: [
           {
@@ -2680,10 +2689,13 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string
+          delivered_at: string | null
           id: string
           items: Json
           order_date: string
+          receiver_name: string
           rep_id: string
+          signature_path: string | null
           status: string
           tenant_id: string
           total: number
@@ -2691,10 +2703,13 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_id: string
+          delivered_at?: string | null
           id?: string
           items: Json
           order_date?: string
+          receiver_name?: string
           rep_id: string
+          signature_path?: string | null
           status?: string
           tenant_id: string
           total: number
@@ -2702,10 +2717,13 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string
+          delivered_at?: string | null
           id?: string
           items?: Json
           order_date?: string
+          receiver_name?: string
           rep_id?: string
+          signature_path?: string | null
           status?: string
           tenant_id?: string
           total?: number
@@ -2981,9 +2999,14 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string
+          ended_at: string | null
           id: string
           notes: string
+          outcome: string
           rep_id: string
+          start_lat: number | null
+          start_lng: number | null
+          started_at: string | null
           status: string
           tenant_id: string
           visit_date: string
@@ -2991,9 +3014,14 @@ export type Database = {
         Insert: {
           created_at?: string
           customer_id: string
+          ended_at?: string | null
           id?: string
           notes?: string
+          outcome?: string
           rep_id: string
+          start_lat?: number | null
+          start_lng?: number | null
+          started_at?: string | null
           status?: string
           tenant_id: string
           visit_date: string
@@ -3001,9 +3029,14 @@ export type Database = {
         Update: {
           created_at?: string
           customer_id?: string
+          ended_at?: string | null
           id?: string
           notes?: string
+          outcome?: string
           rep_id?: string
+          start_lat?: number | null
+          start_lng?: number | null
+          started_at?: string | null
           status?: string
           tenant_id?: string
           visit_date?: string
@@ -4130,6 +4163,10 @@ export type Database = {
       my_company_suspension: { Args: never; Returns: Json }
       my_screen_access: { Args: never; Returns: Json }
       normalize_employee_code: { Args: { _c: string }; Returns: string }
+      op_field_command: {
+        Args: { _action: string; _data: Json }
+        Returns: string
+      }
       op_form_command: {
         Args: { _action: string; _data: Json }
         Returns: string
