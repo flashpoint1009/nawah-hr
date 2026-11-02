@@ -16,6 +16,7 @@ import { useDepartments, useEmployees, usePayPlans, useShifts, useSites } from "
 import { calculateSocialInsurance } from "@/lib/egypt-statutory";
 import { useSubscription } from "@/hooks/use-subscription";
 import { EmployeeDocuments } from "@/components/hr/EmployeeDocuments";
+import { PersonnelFile } from "@/components/hr/PersonnelFile";
 
 export const Route = createFileRoute("/_authenticated/employees_/$id")({
   staticData: { sitemap: false },
@@ -108,11 +109,12 @@ function Dossier() {
         </Card>
       )}
       <Tabs defaultValue="personal" dir="rtl">
-        <TabsList>
+        <TabsList className="h-auto flex-wrap">
           <TabsTrigger value="personal">البيانات الشخصية</TabsTrigger>
           <TabsTrigger value="job">{payroll ? "الوظيفة والأجر" : "الوظيفة"}</TabsTrigger>
           {payroll && <TabsTrigger value="insurance">التأمينات</TabsTrigger>}
           <TabsTrigger value="shifts">الورديات</TabsTrigger>
+          <TabsTrigger value="file">العقد والمسوغات والعُهد</TabsTrigger>
           <TabsTrigger value="docs">المستندات</TabsTrigger>
         </TabsList>
         <Card className="mt-4 p-5">
@@ -161,6 +163,9 @@ function Dossier() {
                 </div>
               ) : null;
             })()}
+          </TabsContent>
+          <TabsContent value="file">
+            {e && <PersonnelFile userId={e.id} tenantId={e.tenant_id} hireDate={e.hire_date} canEdit={canEdit} {...(me?.user.id ? { actorId: me.user.id } : {})} />}
           </TabsContent>
           <TabsContent value="docs">
             {e && <EmployeeDocuments userId={e.id} tenantId={e.tenant_id} canEdit={canEdit} {...(me?.user.id ? { uploaderId: me.user.id } : {})} />}
