@@ -1,0 +1,13 @@
+import { describe, it, expect } from "vitest";
+import { blankSetup, companySetupSchema, newSetupSite, reviewSetupWorkbook, setupCanEdit, starterSetup } from "../company-setup";
+describe("company setup", () => {
+  it("retains the name handed over by master", () => expect(starterSetup("شركة العميل").company.name).toBe("شركة العميل"));
+  it("offers an eight-hour basic shift without persisting anything", () => expect(starterSetup("شركة").shift).toMatchObject({ start_time: "09:00", end_time: "17:00", enabled: true }));
+  it("starts blank without changing saved input or statutory divisor", () => { const s = starterSetup("شركة"); const b = blankSetup(s); expect(b.shift.enabled).toBe(false); expect(s.shift.enabled).toBe(true); expect(b.policy.salary_day_divisor).toBe(30); });
+  it("sites inherit company rules unless special rules are selected", () => { const s = newSetupSite(starterSetup("شركة").policy); expect(s.special).toBe(false); expect(s.method).toBeNull(); });
+  it("denies master operating edits", () => expect(setupCanEdit(["admin", "company_admin"], true)).toBe(false));
+  it("allows company owner but not employee", () => { expect(setupCanEdit(["company_admin"], false)).toBe(true); expect(setupCanEdit(["employee"], false)).toBe(false); });
+  it("rejects GPS sites without coordinates", () => { const d = starterSetup("شركة"); d.sites = [{ ...newSetupSite(d.policy), name: "مصنع", code: "F", special: true, method: "gps" }]; expect(companySetupSchema.safeParse(d).success).toBe(false); });
+  it("stages imported cycle without applying or mutating current policy", () => { const s = starterSetup("شركة"); const r = reviewSetupWorkbook({ السياسة: [{ الحقل: "cycle_start_day", القيمة: "25" }] }, s); expect(r.draft.policy.cycle_start_day).toBe(25); expect(s.policy.cycle_start_day).toBe(1); });
+  it("rejects employee placement into an unknown site", () => { const r = reviewSetupWorkbook({ الموظفون: [{ "كود الموظف": "001", الاسم: "أحمد", الفرع: "مصنع" }] }, starterSetup("شركة")); expect(r.errors).toContain("001: موقع غير موجود مصنع"); });
+});
