@@ -15,7 +15,7 @@ import { filterSelectCls, ReportFiltersBar, useReportFilters } from "@/component
 import { useMe } from "@/hooks/use-me";
 import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/use-hr-data";
 import { fetchAll } from "@/hooks/fetch-all";
-import { computePayrollEntry, planMedicalInsurance } from "@/lib/payroll-engine";
+import { computePayrollEntry, planMedicalInsurance, restDayOvertimeMinutes } from "@/lib/payroll-engine";
 import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
 import { chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
