@@ -9,7 +9,8 @@ import { effectivePolicy } from "./plan-policy";
 
 export const loadCompanySetup = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const allowed = await context.supabase.rpc("company_setup_owner");
-  if (allowed.error || !allowed.data) throw new Error("تهيئة الشركة متاحة لمسؤول الشركة فقط");
+  if (allowed.error) { console.error("company setup access", allowed.error); throw new Error("تعذر التحقق من صلاحية تهيئة الشركة"); }
+  if (!allowed.data) throw new Error("تهيئة الشركة متاحة لمسؤول الشركة فقط");
   const scope = await context.supabase.rpc("current_tenant_id");
   if (!scope.data) throw new Error("الشركة غير متاحة");
   const t = scope.data;
