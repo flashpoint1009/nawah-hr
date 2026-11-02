@@ -126,7 +126,7 @@ export const provisionCompanyAccount = createServerFn({ method: "POST" })
     }
     const {data: created,error} = await supabaseAdmin.auth.admin.createUser({
       id:provisionId,email:provisionEmail,password:data.password,email_confirm:true,
-      app_metadata:{tenant_id:tenantId,provisioned_by:context.userId},user_metadata:{full_name:data.full_name},
+      app_metadata:{tenant_id:tenantId,provisioned_by:context.userId,must_change_password:true},user_metadata:{full_name:data.full_name},
     });
     if (error || !created.user) {
       await supabaseAdmin.from("account_provisioning").delete().eq("email",provisionEmail).eq("user_id",provisionId);
@@ -181,7 +181,7 @@ export const buildCompany = createServerFn({ method: "POST" })
     if (permit.error) { await undo(); throw new Error("تعذّر اعتماد حساب المسؤول"); }
     const created = await supabaseAdmin.auth.admin.createUser({
       id: provisionId, email, password: data.password, email_confirm: true,
-      app_metadata: { tenant_id: tenantId, provisioned_by: context.userId }, user_metadata: { full_name: data.full_name },
+      app_metadata: { tenant_id: tenantId, provisioned_by: context.userId, must_change_password: true }, user_metadata: { full_name: data.full_name },
     });
     if (created.error || !created.data.user) { await undo(); throw new Error("تعذّر إنشاء حساب المسؤول؛ قد يكون البريد مستخدمًا بالفعل."); }
     const userId = created.data.user.id;

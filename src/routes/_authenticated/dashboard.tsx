@@ -13,6 +13,7 @@ import { useEmployees, todayCairo } from "@/hooks/use-hr-data";
 import { egyptHolidaysFor } from "@/lib/egypt-holidays";
 import { liveBoard, matchesSearch } from "@/lib/attendance-report";
 import { WorkspacePillars } from "@/components/hr/WorkspaceNav";
+import { SetupChecklist } from "@/components/hr/SetupChecklist";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   staticData: { sitemap: false },
@@ -74,6 +75,7 @@ function Dashboard() {
 
   return (
     <div className="operations-dashboard space-y-7">
+      {me?.isHr && <SetupChecklist />}
       <header className="space-y-5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:justify-between">
           <div className="min-w-0">
