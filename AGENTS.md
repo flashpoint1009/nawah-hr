@@ -41,4 +41,4 @@
 - Master data center: allowlisted tables in `src/lib/data-center.ts`; fixes/deletes only via `data-center.functions.ts` (master check, reason ≥10 chars, tenant-bound, audited `master_fix`/`master_delete`); master sidebar is the platform console, company screens only while monitoring. Why: owner repairs must be traceable and never touch roles/salaries.
 
 - MarketingVideos shares public clips/timed FAQs on landing/pricing using CDN pointers, manual playback and synthetic data. Why: consistency, privacy and light initial loads.
-- Public pages switch Arabic/English via `src/lib/site-lang.tsx` (`useSiteLang` `t(ar, en)`, saved on the device, SSR always Arabic, `dir` set on the page wrapper only). Why: no hydration mismatch and app screens keep their own direction until they are translated.
+- Public pages translate via `site-lang.tsx` `t(ar,en)`; SSR Arabic, `dir` on page wrapper only. Why: no hydration mismatch or app retheme.
