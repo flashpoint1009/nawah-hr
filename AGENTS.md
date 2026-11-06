@@ -40,4 +40,4 @@
 - Master company lists and radar share the presentation-only `visibleMasterCompany` rule; exclusions never suspend accounts or delete tenant data. Why: fresh provisioning trials must not destroy retained demo history.
 - Master data center: allowlisted tables in `src/lib/data-center.ts`; fixes/deletes only via `data-center.functions.ts` (master check, reason ≥10 chars, tenant-bound, audited `master_fix`/`master_delete`); master sidebar is the platform console, company screens only while monitoring. Why: owner repairs must be traceable and never touch roles/salaries.
 
-- Public motion videos and their timed FAQ links share MarketingVideos on landing/pricing; media uses CDN asset pointers, manual playback and illustrative data only. Why: keep both pages consistent without exposing company data or loading all clips on entry.
+- MarketingVideos shares public clips/timed FAQs on landing/pricing using CDN pointers, manual playback and synthetic data. Why: consistency, privacy and light initial loads.
