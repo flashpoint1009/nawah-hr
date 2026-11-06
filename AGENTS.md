@@ -39,3 +39,5 @@
 - Master is the platform owner: profile lives in hidden `is_platform` tenant, company data is read-only for master via restrictive RLS (`master_read_only_*`), and companies are built only through `buildCompany` + `masterImportEmployees`. Why: master monitors and builds but never edits company policies.
 - Master company lists and radar share the presentation-only `visibleMasterCompany` rule; exclusions never suspend accounts or delete tenant data. Why: fresh provisioning trials must not destroy retained demo history.
 - Master data center: allowlisted tables in `src/lib/data-center.ts`; fixes/deletes only via `data-center.functions.ts` (master check, reason ≥10 chars, tenant-bound, audited `master_fix`/`master_delete`); master sidebar is the platform console, company screens only while monitoring. Why: owner repairs must be traceable and never touch roles/salaries.
+
+- Public motion videos and their timed FAQ links share MarketingVideos on landing/pricing; media uses CDN asset pointers, manual playback and illustrative data only. Why: keep both pages consistent without exposing company data or loading all clips on entry.

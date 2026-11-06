@@ -1,0 +1,12 @@
+.marketing-videos { scroll-margin-top: 100px; }
+.marketing-video-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 960px; margin-inline: auto; }
+.marketing-video-item { min-width: 0; }
+.marketing-video-item video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: contain; background: var(--landing-canvas); border: 1px solid var(--landing-line); border-radius: 8px; }
+.marketing-video-item h3 { font-size: 18px; line-height: 1.7; margin-top: 16px; }
+.marketing-video-item p, .marketing-video-note { font-size: 13px; color: var(--landing-muted); line-height: 1.9; margin-top: 6px; }
+.marketing-video-note { text-align: center; margin-top: 24px; }
+.marketing-video-questions { max-width: 960px; margin: 40px auto 0; }
+.marketing-video-questions h3 { font-size: 22px; margin-bottom: 18px; }
+.marketing-watch { color: var(--landing-teal); margin-top: 10px; white-space: normal; height: auto; min-height: 36px; }
+.marketing-video-error { color: var(--landing-coral); font-size: 13px; margin-top: 8px; }
+@media (max-width: 760px) { .marketing-video-grid { grid-template-columns: 1fr; gap: 32px; max-width: 340px; } .marketing-video-item h3 { font-size: 17px; } }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, ChevronDown, Fingerprint, Menu, ShieldCheck, Smartphone, Users, Wallet, X } from "lucide-react";
 import logo from "@/assets/nawah-logo.png";
 import { Button } from "@/components/ui/button";
+import { MarketingVideos } from "@/components/hr/MarketingVideos";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
 import { estimateCost } from "@/lib/pricing-rules";
 const fmt = (n: number) => n.toLocaleString("ar-EG");
@@ -30,7 +31,7 @@ const included: [typeof Users, string, string][] = [
 
 
 const faqs = [
-  ["هل في باقات أو مميزات مدفوعة إضافية؟", "لأ. سعر واحد لكل شركة: جنيه واحد لكل موظف في اليوم، يعني 30 جنيهًا للموظف في الشهر — بدون باقات فرعية ولا رسوم مخفية."],
+  ["هل في باقات أو مميزات مدفوعة إضافية؟", "سعر البداية 30 جنيهًا للموظف في الشهر. الميزات والموديولات المتاحة تتحدد حسب اشتراك شركتك؛ ناقش احتياجاتك معنا في العرض التوضيحي."],
   ["إزاي بيتحسب عدد الموظفين؟", "كل موظف مسجّل في الشركة بيدخل في الحساب، حتى لو مالوش حساب دخول على النظام."],
   ["لو الموظف مش شغال شهر كامل؟", "السعر بيتحسب على الموظفين المسجّلين في كل يوم. لو موظف اتعيّن أو انتهت خدمته، الحساب بيتغير مع التغيير."],
 ];
@@ -48,9 +49,9 @@ function Pricing() {
     <header className="landing-header"><div className="landing-container landing-header-inner"><Link to="/" aria-label="نواة — الرئيسية" className="landing-logo"><img src={logo} alt="نواة" width={240} height={100} /></Link><nav className="landing-desktop-nav" aria-label="التنقل الرئيسي"><Link to="/">الرئيسية</Link></nav><div className="landing-header-actions"><Button asChild variant="ghost" className="landing-login"><Link to="/auth">تسجيل الدخول<ArrowLeft /></Link></Button><Button onClick={() => setDemoOpen(true)} className="landing-cta header-demo">اطلب ديمو الآن<ArrowLeft /></Button><Button variant="ghost" size="icon" className="landing-menu-button" aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button></div></div>{menuOpen && <nav className="landing-mobile-nav" aria-label="قائمة الهاتف"><Link to="/" onClick={() => setMenuOpen(false)}>الرئيسية</Link><Link to="/auth">تسجيل الدخول</Link></nav>}</header>
     <main>
       <section className="pricing-hero"><div className="landing-container">
-        <span className="section-kicker">سعر واحد. بلا مفاجآت.</span>
+        <span className="section-kicker">ابدأ بـ30 جنيه للموظف في الشهر.</span>
         <h1>جنيه واحد للموظف<br /><span>في اليوم.</span></h1>
-        <p>يعني 30 جنيهًا للموظف في الشهر بس. ابدأ من غير باقات فرعية ولا رسوم مخفية — والسعر يتحرك مع عدد موظفيك.</p>
+        <p>سعر البداية 30 جنيهًا للموظف في الشهر. اختر احتياجات شركتك وناقش الميزات المطلوبة في العرض التوضيحي.</p>
       </div></section>
 
       <section className="landing-section landing-container"><div className="pricing-grid">
@@ -66,7 +67,7 @@ function Pricing() {
           </ul>
         </div>
         <div className="pricing-side">
-          <h2>كل شيء في السعر ده</h2>
+          <h2>نواة حسب احتياجات شركتك</h2>
           <ul className="pricing-included">{included.map(([Icon, title, text]) => { const I = Icon as typeof Users; return <li key={title}><I /><div><strong>{title}</strong><p>{text}</p></div></li>; })}</ul>
         </div>
       </div></section>
@@ -85,6 +86,7 @@ function Pricing() {
 
 
 
+      <MarketingVideos />
       <section className="pricing-faq landing-container"><div className="section-heading"><span className="section-kicker">أسئلة حقيقية بجواب مباشر</span><h2>سؤال في بالك؟<br /><span>غالبًا الإجابة هنا.</span></h2></div>
         <div className="faq-list">{faqs.map(([q, a], i) => <details key={q} open={i === 0}><summary><ChevronDown size={18} /><span className="problem-text">{q}</span></summary><div className="solution"><p>{a}</p></div></details>)}</div>
       </section>
