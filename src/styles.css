@@ -478,3 +478,7 @@ span.pv-ico.pv-muted { background: var(--landing-canvas); }
   .pricing-card { padding: 30px 22px; } .pricing-amount strong { font-size: 58px; }
   .pricing-examples-grid { grid-template-columns: 1fr; } .pricing-faq { padding-block: 0 55px; }
 }
+
+/* Public-site language switch */
+.landing-lang-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: 10px; border: 1px solid var(--landing-line, currentColor); border-radius: 999px; color: var(--landing-ink); font-size: 12px; font-weight: 600; background: transparent; cursor: pointer; }
+.landing-lang-toggle:hover { background: var(--landing-soft); }
