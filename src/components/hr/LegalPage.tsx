@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 import logo from "@/assets/nawah-logo.png";
 
-export type LegalSection = { title: string; text: string };
+export type LegalSection = { title: string; text: ReactNode };
 
 /** Shared layout for public legal/info pages (terms, privacy, security, help) with the landing identity. */
 export function LegalPage({ title, subtitle, sections }: { title: string; subtitle?: string; sections: LegalSection[] }) {
@@ -45,6 +46,7 @@ export function LegalFooter() {
         <Link to="/privacy" className="text-[var(--landing-muted)] hover:text-[var(--landing-teal)]">سياسة الخصوصية</Link>
         <Link to="/security" className="text-[var(--landing-muted)] hover:text-[var(--landing-teal)]">الأمان</Link>
         <Link to="/help" className="text-[var(--landing-muted)] hover:text-[var(--landing-teal)]">مركز المساعدة</Link>
+        <a href="mailto:info@storhup.com" dir="ltr" className="inline-flex items-center gap-1.5 text-[var(--landing-muted)] hover:text-[var(--landing-teal)]"><Mail className="h-3.5 w-3.5" aria-hidden="true" />info@storhup.com</a>
       </nav>
       <span>صُممت ليوم العمل الحقيقي.</span>
     </footer>

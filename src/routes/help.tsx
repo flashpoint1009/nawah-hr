@@ -53,7 +53,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     title: "تحتاج مساعدة؟",
-    text: "راسلنا من نموذج «اطلب ديمو الآن» في الصفحة الرئيسية أو عبر بريد شركتك المسجل لدينا، وسيرد عليك فريق نواة خلال يوم عمل.",
+    text: <>راسلنا من نموذج «اطلب ديمو الآن» في الصفحة الرئيسية، أو مباشرة على <a href="mailto:info@storhup.com" dir="ltr" className="font-semibold text-[var(--landing-teal)] underline underline-offset-4">info@storhup.com</a>، وسيرد عليك فريق نواة خلال يوم عمل.</>,
   },
 ];
 

@@ -59,7 +59,7 @@ export function ContractDialog({ open, onOpenChange, companyName = "" }: { open:
       </section>
       <section className="contract-page">
         <h3>أولًا: الأطراف</h3>
-        <p><b>الطرف الأول:</b> منصة نواة (مقدم الخدمة).</p>
+        <p><b>الطرف الأول:</b> منصة نواة (مقدم الخدمة) — البريد الرسمي: <span dir="ltr">info@storhup.com</span>.</p>
         <p><b>الطرف الثاني:</b> {f.company}{f.rep && ` — ويمثلها ${f.rep}`}{f.address && ` — العنوان: ${f.address}`}{f.cr && ` — سجل/بطاقة ضريبية: ${f.cr}`}.</p>
         <h3>ثانيًا: الباقات والأسعار</h3>
         <table><thead><tr><th>البند</th><th>عدد الموظفين</th><th>السعر/موظف/شهر</th><th>الإجمالي الشهري</th></tr></thead>
@@ -85,6 +85,7 @@ export function ContractDialog({ open, onOpenChange, companyName = "" }: { open:
           <tr><td>منخفض — استفسار أو اقتراح</td><td>يوم عمل</td><td>5 أيام عمل</td></tr>
         </tbody></table>
         <p>ساعات الدعم: الأحد إلى الخميس، 9 صباحًا – 5 مساءً بتوقيت القاهرة.</p>
+        <p>التواصل الرسمي والدعم: <span dir="ltr">info@storhup.com</span>.</p>
       </section>
       <section className="contract-page">
         <h3>خامسًا: الشروط والأحكام</h3>
