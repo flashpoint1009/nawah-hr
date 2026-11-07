@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Building2, Plus, Phone, CalendarClock, Check, Truck } from "lucide-react";
+import { Building2, Plus, Phone, CalendarClock, Check, Truck, FileText } from "lucide-react";
+import { ContractDialog } from "@/components/hr/platform/ContractDialog";
 import { toast } from "sonner";
 import { listCompaniesAndDemos, provisionCompanyAccount, assignCompanyPlan, setCompanyModules } from "@/lib/saas.functions";
 import { companyAccountSchema } from "@/lib/saas-rules";
@@ -42,6 +43,7 @@ function CompaniesPage() {
   const [tenant, setTenant] = useState("new");
   const [role, setRole] = useState<"company_admin" | "hr_manager">("company_admin");
   const [tab, setTab] = useState("radar");
+  const [contractFor, setContractFor] = useState<string | null>(null);
   const create = useMutation({ mutationFn: provision, onSuccess: () => {
     setOpen(false); qc.invalidateQueries({queryKey:options.queryKey}); toast.success("تم إنشاء الشركة وحساب المسؤول");
   }, onError: e => toast.error(e instanceof Error ? e.message : "تعذّر الإنشاء") });
@@ -75,7 +77,8 @@ function CompaniesPage() {
     create.mutate({data:parsed.data});
   }
   return <div>
-    <PageHeader title="الشركات وطلبات الديمو" action={<Button asChild><Link to="/companies/new"><Plus />بناء شركة جديدة</Link></Button>} />
+    <PageHeader title="الشركات وطلبات الديمو" action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setContractFor("")}><FileText />عقد لشركة جديدة</Button><Button asChild><Link to="/companies/new"><Plus />بناء شركة جديدة</Link></Button></div>} />
+    <ContractDialog open={contractFor !== null} onOpenChange={v=>{ if(!v) setContractFor(null); }} companyName={contractFor ?? ""} />
     <div className="mb-6 flex flex-wrap gap-2 border-b pb-3">
       <Button variant={tab==="radar"?"default":"ghost"} onClick={()=>setTab("radar")}>رادار المنصة</Button>
       <Button variant={tab==="demos"?"default":"ghost"} onClick={()=>setTab("demos")}>طلبات الديمو ({data.demos.filter(d=>d.status==="pending").length})</Button>
@@ -92,7 +95,7 @@ function CompaniesPage() {
         if (c.suspended_at) { if (confirm(`إعادة تشغيل ${c.name}؟`)) suspend.mutate({tenant:c.id, on:false, reason:""}); return; }
         const reason = prompt(`سبب إيقاف ${c.name} (كل موظفيها هيتقفل دخولهم فورًا):`);
         if (reason) suspend.mutate({tenant:c.id, on:true, reason});
-      }}>{c.suspended_at?"إعادة التشغيل":"إيقاف الشركة"}</Button><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div></div>
+      }}>{c.suspended_at?"إعادة التشغيل":"إيقاف الشركة"}</Button><Button variant="outline" size="sm" onClick={()=>setContractFor(c.name)}><FileText/>طباعة عقد</Button><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div></div>
       {c.suspended_at && <p className="mt-2 text-sm text-destructive">السبب: {c.suspend_reason}</p>}
       <div className="mt-3 divide-y">{data.administrators.filter(p=>p.tenant_id===c.id).map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{p.full_name}</span><span className="text-muted-foreground">{p.roles.includes("company_admin")?"مدير الشركة":"مدير الموارد"}</span><span dir="ltr" className="text-muted-foreground">{p.personal_email}</span></div>)}</div>
       <div className="mt-4 border-t pt-4"><h3 className="mb-3 text-sm font-semibold">طرق الحضور المتاحة في الاشتراك</h3><AttendanceMethodControl tenantId={c.id} master /></div>

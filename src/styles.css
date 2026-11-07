@@ -511,3 +511,24 @@ span.pv-ico.pv-muted { background: var(--landing-canvas); }
 /* Public-site language switch */
 .landing-lang-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: 10px; border: 1px solid var(--landing-line, currentColor); border-radius: 999px; color: var(--landing-ink); font-size: 12px; font-weight: 600; background: transparent; cursor: pointer; }
 .landing-lang-toggle:hover { background: var(--landing-soft); }
+
+/* Printable subscription contract (master) */
+.contract-print { display: none; }
+@media print {
+  body > *:not(.contract-print) { display: none !important; }
+  .contract-print { display: block; color: var(--foreground); font-size: 12pt; line-height: 1.7; }
+  .contract-page { page-break-after: always; padding: 12mm; }
+  .contract-page:last-child { page-break-after: auto; }
+  .contract-cover { text-align: center; padding-top: 70mm; border-top: 10px solid var(--primary); }
+  .contract-cover h1 { font-size: 24pt; font-weight: 800; color: var(--primary); }
+  .contract-cover h2 { font-size: 20pt; font-weight: 700; margin: 10mm 0; }
+  .contract-brand { font-weight: 700; color: var(--primary); }
+  .contract-print h3 { font-size: 14pt; font-weight: 700; color: var(--primary); margin: 6mm 0 3mm; }
+  .contract-print table { width: 100%; border-collapse: collapse; margin: 3mm 0; }
+  .contract-print th, .contract-print td { border: 1px solid var(--border); padding: 2mm 3mm; text-align: start; }
+  .contract-print th { background: var(--muted); }
+  .contract-print ul, .contract-print ol { padding-inline-start: 6mm; list-style: disc; }
+  .contract-print ol { list-style: decimal; }
+  .contract-signs { display: flex; justify-content: space-between; gap: 10mm; margin-top: 20mm; }
+  @page { size: A4; margin: 10mm; }
+}
