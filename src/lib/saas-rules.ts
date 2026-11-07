@@ -11,6 +11,7 @@ export const demoSchema = z.object({
 export const LEAD_CHALLENGES = ["البصمة والحضور", "حساب الرواتب", "متابعة المندوبين", "الكل معًا"] as const;
 export const campaignLeadSchema = z.object({
   contact_name: z.string().trim().min(2).max(100),
+  job_title: z.string().trim().min(2).max(100),
   company_name: z.string().trim().min(2).max(150),
   phone: z.string().trim().regex(/^\+?[0-9]{8,15}$/),
   employee_count: z.coerce.number().int().min(1).max(1000000),

@@ -116,6 +116,7 @@ export type Database = {
           created_at: string
           employee_count: number
           id: string
+          job_title: string | null
           phone: string
           source: string
           status: string
@@ -129,6 +130,7 @@ export type Database = {
           created_at?: string
           employee_count: number
           id?: string
+          job_title?: string | null
           phone: string
           source?: string
           status?: string
@@ -142,6 +144,7 @@ export type Database = {
           created_at?: string
           employee_count?: number
           id?: string
+          job_title?: string | null
           phone?: string
           source?: string
           status?: string
@@ -4460,18 +4463,32 @@ export type Database = {
         Args: { _screens: string[]; _user_id: string }
         Returns: boolean
       }
-      store_campaign_lead: {
-        Args: {
-          p_challenge: string
-          p_city: string
-          p_company: string
-          p_count: number
-          p_name: string
-          p_phone: string
-          p_source: string
-        }
-        Returns: string
-      }
+      store_campaign_lead:
+        | {
+            Args: {
+              p_challenge: string
+              p_city: string
+              p_company: string
+              p_count: number
+              p_name: string
+              p_phone: string
+              p_source: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_challenge: string
+              p_city: string
+              p_company: string
+              p_count: number
+              p_job_title: string
+              p_name: string
+              p_phone: string
+              p_source: string
+            }
+            Returns: string
+          }
       store_demo_request: {
         Args: {
           p_callback: string

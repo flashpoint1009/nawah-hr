@@ -1,5 +1,21 @@
 import { expect, it } from "vitest";
-import { canProvisionCompany, validCallback, sameCompany, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
+import { campaignLeadSchema, canProvisionCompany, validCallback, sameCompany, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
+
+const campaignLead = {
+  contact_name: "أحمد محمد",
+  job_title: "مدير الموارد البشرية",
+  company_name: "شركة النيل",
+  phone: "01012345678",
+  employee_count: 30,
+  challenge: "حساب الرواتب",
+  city: "القاهرة",
+  source: "fb_payroll",
+};
+
+it("campaign leads include the applicant job title", () => {
+  expect(campaignLeadSchema.parse(campaignLead).job_title).toBe("مدير الموارد البشرية");
+  expect(campaignLeadSchema.safeParse({ ...campaignLead, job_title: "" }).success).toBe(false);
+});
 it("hides only the retained softrose demo from master company lists", () => {
   expect(visibleMasterCompany({ id: "00000000-0000-0000-0000-000000000001" })).toBe(false);
   expect(visibleMasterCompany({ id: "71000000-0000-4000-8000-000000000099" })).toBe(true);

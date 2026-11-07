@@ -22,7 +22,7 @@ export const submitCampaignLead = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: id, error } = await supabaseAdmin.rpc("store_campaign_lead", {
-      p_name: data.contact_name, p_company: data.company_name, p_phone: data.phone,
+      p_name: data.contact_name, p_job_title: data.job_title, p_company: data.company_name, p_phone: data.phone,
       p_count: data.employee_count, p_challenge: data.challenge, p_city: data.city, p_source: data.source,
     });
     if (error) throw new Error("تعذّر إرسال الطلب؛ لو أرسلت طلبًا منذ قليل انتظر ربع ساعة.");

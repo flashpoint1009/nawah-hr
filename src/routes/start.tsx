@@ -38,10 +38,10 @@ function Start() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const parsed = campaignLeadSchema.safeParse({
-      contact_name: f.get("name"), company_name: f.get("company"), phone: f.get("phone"),
+      contact_name: f.get("name"), job_title: f.get("job_title"), company_name: f.get("company"), phone: f.get("phone"),
       city: f.get("city"), employee_count: size, challenge, source: src ?? "start",
     });
-    if (!parsed.success) { setError("راجع الاسم والشركة والمدينة ورقم الموبايل (أرقام فقط)."); return; }
+    if (!parsed.success) { setError("راجع الاسم والوظيفة والشركة والمدينة ورقم الموبايل (أرقام فقط)."); return; }
     setBusy(true); setError("");
     try { await send({ data: parsed.data }); setDone(true); }
     catch (err) { setError(err instanceof Error ? err.message : "تعذّر الإرسال، حاول مرة أخرى."); }
@@ -92,6 +92,7 @@ function Start() {
               {step === 2 && <form onSubmit={submit} className="grid gap-4">
                 <h2 className="text-xl font-bold">بيانات التواصل</h2>
                 <div className="space-y-1.5"><Label htmlFor="l-name">الاسم</Label><Input id="l-name" name="name" autoComplete="name" required minLength={2} maxLength={100} /></div>
+                <div className="space-y-1.5"><Label htmlFor="l-job-title">وظيفتك</Label><Input id="l-job-title" name="job_title" autoComplete="organization-title" placeholder="مثال: مدير موارد بشرية" required minLength={2} maxLength={100} /></div>
                 <div className="space-y-1.5"><Label htmlFor="l-company">اسم الشركة أو النشاط</Label><Input id="l-company" name="company" autoComplete="organization" required minLength={2} maxLength={150} /></div>
                 <div className="space-y-1.5"><Label htmlFor="l-phone">رقم الموبايل / واتساب</Label><Input id="l-phone" name="phone" type="tel" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" pattern="\+?[0-9]{8,15}" maxLength={16} required /></div>
                 <div className="space-y-1.5"><Label htmlFor="l-city">المحافظة / المدينة</Label><Input id="l-city" name="city" required minLength={2} maxLength={60} /></div>

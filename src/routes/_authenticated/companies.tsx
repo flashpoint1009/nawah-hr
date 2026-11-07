@@ -86,7 +86,7 @@ function CompaniesPage() {
       <Button variant={tab==="plans"?"default":"ghost"} onClick={()=>setTab("plans")}>الباقات ({data.plans.length})</Button>
     </div>
     {tab === "radar" ? <PlatformRadar /> : tab === "demos" ? <div className="grid gap-4 lg:grid-cols-2">{data.demos.map(d=><article key={d.id} className="rounded-lg border bg-card p-5 shadow-card">
-      <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-semibold">{d.company_name}</h2><p className="mt-1 text-sm text-muted-foreground">{d.contact_name} · {d.employee_count.toLocaleString("ar-EG")} موظف</p></div><StatusBadge status={d.status === "contacted" ? "completed" : "pending"} /></div>
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-semibold">{d.company_name}</h2><p className="mt-1 text-sm text-muted-foreground">{d.contact_name}{d.job_title ? ` · ${d.job_title}` : ""} · {d.employee_count.toLocaleString("ar-EG")} موظف</p></div><StatusBadge status={d.status === "contacted" ? "completed" : "pending"} /></div>
       <a className="mt-4 flex items-center gap-2 text-sm text-primary" href={`tel:${d.phone}`}><Phone className="h-4 w-4"/><span dir="ltr">{d.phone}</span></a>
       <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4 shrink-0"/>{new Date(d.callback_at).toLocaleString("ar-EG",{timeZone:"Africa/Cairo"})} بتوقيت القاهرة</p>
       {(d.source !== "site" || d.challenge || d.city) && <p className="mt-2 text-sm text-muted-foreground">{d.source === "site" ? "الموقع" : "إعلان"}{d.challenge ? ` · ${d.challenge}` : ""}{d.city ? ` · ${d.city}` : ""}</p>}
