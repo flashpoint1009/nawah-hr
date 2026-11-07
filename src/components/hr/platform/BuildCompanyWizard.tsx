@@ -19,6 +19,7 @@ import { SCREEN_CHOICES as ALL_SCREENS, MASTER_ONLY_SCREENS } from "@/lib/screen
 const SCREEN_CHOICES = ALL_SCREENS.filter((c) => !(MASTER_ONLY_SCREENS as readonly string[]).includes(c.key));
 import { toggleCeiling } from "@/lib/company-screens";
 import { EMPLOYEE_IMPORT_HEADERS, reviewEmployeeRows, type ReviewedEmployeeRow } from "@/lib/employee-import";
+import { companyEmailDomain } from "@/lib/login-email";
 
 const STEPS = [
   { title: "بيانات الشركة", icon: Building2 },
@@ -46,9 +47,11 @@ export function BuildCompanyWizard() {
   const [rows, setRows] = useState<ReviewedEmployeeRow[]>([]);
   const [results, setResults] = useState<{ code: string; ok: boolean; message: string }[]>([]);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ tenant_id: string; email: string } | null>(null);
+  const [done, setDone] = useState<{ tenant_id: string; email: string; domain: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const plan = meta.data?.plans.find((p) => p.id === planId);
+  const automaticDomain = useMemo(() => companyEmailDomain(form.company_name, (meta.data?.companies ?? []).flatMap((c) => c.email_domain ? [c.email_domain] : [])), [form.company_name, meta.data?.companies]);
+  const effectiveDomain = form.email_domain || automaticDomain;
   const validRows = rows.filter((r) => r.employee);
   const groups = useMemo(() => [...new Set(SCREEN_CHOICES.map((c) => c.group))], []);
 
@@ -101,7 +104,7 @@ export function BuildCompanyWizard() {
         out.push(...await importRows({ data: { tenant_id: made.tenant_id, rows: employees.slice(i, i + 20) } }));
         setResults([...out]);
       }
-      setDone({ tenant_id: made.tenant_id, email: made.email });
+      setDone({ tenant_id: made.tenant_id, email: made.email, domain: made.domain });
       qc.invalidateQueries({ queryKey: ["companies-demos"] });
       qc.invalidateQueries({ queryKey: ["master-companies"] });
     } catch (err) { toast.error(err instanceof Error ? err.message : "تعذّر بناء الشركة"); }
@@ -110,7 +113,7 @@ export function BuildCompanyWizard() {
 
   if (done) {
     const login = `${typeof window !== "undefined" ? window.location.origin : ""}/auth`;
-    const handover = `شركة: ${form.company_name}\nرابط الدخول: ${login}\nالإيميل: ${done.email}\nكلمة المرور المؤقتة: ${form.password}\nبرجاء تغيير كلمة المرور بعد أول دخول.`;
+    const handover = `شركة: ${form.company_name}\nنطاق حسابات الدخول: ${done.domain}\nرابط الدخول: ${login}\nالإيميل: ${done.email}\nكلمة المرور المؤقتة: ${form.password}\nبرجاء تغيير كلمة المرور بعد أول دخول.`;
     const ok = results.filter((r) => r.ok).length;
     return <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title="الشركة جاهزة للتسليم" subtitle={form.company_name} />
@@ -133,7 +136,7 @@ export function BuildCompanyWizard() {
       {step === 0 && <div className="grid gap-4 sm:grid-cols-2">
         <Field id="c-name" label="اسم الشركة *" value={form.company_name} onChange={set("company_name")} />
         <Field id="c-activity" label="النشاط" value={form.activity} onChange={set("activity")} />
-        <Field id="c-domain" label="نطاق إيميلات الموظفين" value={form.email_domain} onChange={set("email_domain")} ltr placeholder="company.com" />
+        <div className="space-y-2"><Field id="c-domain" label="نطاق إيميلات الدخول (اختياري)" value={form.email_domain} onChange={set("email_domain")} ltr placeholder={automaticDomain} /><p className="-mt-2 text-xs text-muted-foreground">سيتولّد تلقائيًا: <span dir="ltr" className="font-mono">{automaticDomain}</span></p></div>
         <Field id="c-phone" label="التليفون" value={form.phone} onChange={set("phone")} ltr />
         <Field id="c-cr" label="السجل التجاري" value={form.commercial_register} onChange={set("commercial_register")} />
         <Field id="c-tax" label="البطاقة الضريبية" value={form.tax_id} onChange={set("tax_id")} />
@@ -141,7 +144,7 @@ export function BuildCompanyWizard() {
       </div>}
       {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
         <Field id="a-name" label="اسم المسؤول *" value={form.full_name} onChange={set("full_name")} />
-        <Field id="a-email" label="إيميل الدخول *" value={form.email} onChange={set("email")} ltr />
+        <div className="space-y-2"><Field id="a-email" label="إيميل الدخول (اختياري)" value={form.email} onChange={set("email")} ltr placeholder={`admin@${effectiveDomain}`} /><p className="-mt-2 text-xs text-muted-foreground">اتركه فارغًا ليتولّد تلقائيًا على نطاق الشركة.</p></div>
         <Field id="a-pass" label="كلمة مرور مؤقتة *" value={form.password} onChange={set("password")} ltr />
         <div className="space-y-2"><Label>دوره</Label><Select value={role} onValueChange={(v) => setRole(v as typeof role)}><SelectTrigger aria-label="دور المسؤول"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="company_admin">مدير الشركة</SelectItem><SelectItem value="hr_manager">مدير الموارد البشرية</SelectItem></SelectContent></Select></div>
         <p className="text-xs text-muted-foreground sm:col-span-2">المسؤول هو اللي هيحدد سياسات الشركة (التأخير، الإجازات، الرواتب) ويوزّع الشاشات على موظفيه.</p>

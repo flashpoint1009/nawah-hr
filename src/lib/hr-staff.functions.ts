@@ -146,7 +146,7 @@ export const createEmployee = createServerFn({ method: "POST" })
         ref_user_id: created.user.id,
       });
     }
-    return { id: created.user.id, employee_code: code, pending: factory };
+    return { id: created.user.id, employee_code: code, pending: factory, email };
   });
 
 export type ImportedEmployee = {

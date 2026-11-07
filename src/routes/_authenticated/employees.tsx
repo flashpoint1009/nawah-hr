@@ -142,7 +142,7 @@ function NewHire() {
         },
       }),
     onSuccess: (r) => {
-      toast.success(r.pending ? `تم التسجيل (${r.employee_code}) — بانتظار استكمال الموارد البشرية` : `تم تعيين الموظف ${r.employee_code}`);
+      toast.success(r.pending ? `تم التسجيل (${r.employee_code}) — بريد الدخول ${r.email}` : `تم تعيين الموظف ${r.employee_code} — بريد الدخول ${r.email}`, { duration: 10000 });
       setOpen(false); setF({ hire_date: new Date().toISOString().slice(0, 10) });
       qc.invalidateQueries({ queryKey: ["employees"] });
     },
@@ -181,7 +181,7 @@ function NewHire() {
           {select("shift_id", "الوردية", shifts)}
           {!factory && (
             <>
-              {field("email", "البريد الإلكتروني", "email", true)}
+              {field("email", "بريد الدخول (اختياري — يتولّد تلقائيًا على نطاق الشركة)", "email")}
               {field("password", "كلمة المرور", "password", true)}
               {payroll && <>{field("base_salary", "الراتب الأساسي", "number")}{field("non_taxable_salary", "غير خاضع للضريبة", "number")}{field("insurance_wage", "الأجر التأميني", "number")}</>}
               {select("manager_id", "المدير المباشر", emps?.map((e) => ({ id: e.id, name: e.full_name })))}

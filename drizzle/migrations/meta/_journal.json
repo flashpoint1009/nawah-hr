@@ -568,6 +568,13 @@
       "when": 1794074843101,
       "tag": "0080_campaign_lead_job_title",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794078249675,
+      "tag": "0081_unique_company_login_domains",
+      "breakpoints": true
     }
   ]
 }

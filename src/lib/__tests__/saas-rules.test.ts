@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { campaignLeadSchema, canProvisionCompany, validCallback, sameCompany, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
+import { campaignLeadSchema, canProvisionCompany, validCallback, sameCompany, buildCompanySchema, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
 
 const campaignLead = {
   contact_name: "أحمد محمد",
@@ -38,4 +38,10 @@ it("provisioning cannot assign system admin to a company account", () => {
   expect(companyAccountSchema.shape.role.safeParse("admin").success).toBe(false);
   expect(companyAccountSchema.shape.role.safeParse("company_admin").success).toBe(true);
   expect(companyAccountSchema.shape.role.safeParse("hr_manager").success).toBe(true);
+});
+it("allows automatic administrator emails for both company creation paths", () => {
+  expect(companyAccountSchema.shape.email.safeParse("").success).toBe(true);
+  expect(companyAccountSchema.shape.email.safeParse(undefined).success).toBe(true);
+  expect(buildCompanySchema.shape.email.safeParse("").success).toBe(true);
+  expect(buildCompanySchema.shape.email.safeParse("not-an-email").success).toBe(false);
 });

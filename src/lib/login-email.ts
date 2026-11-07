@@ -30,6 +30,34 @@ export function normalizeDomain(domain: string): string {
   return domain.trim().toLowerCase().replace(/^@/, "");
 }
 
+const DOMAIN_WORDS: Record<string, string> = {
+  "سوفت": "soft", "روز": "rose", "soft": "soft", "rose": "rose", "softrose": "softrose",
+  "نيلكو": "nilco", "nilco": "nilco", "النيل": "nile", "نيل": "nile", "nile": "nile",
+};
+const DOMAIN_NOISE = new Set([
+  "شركة", "شركه", "مجموعة", "مجموعه", "مؤسسة", "المؤسسة", "للصناعات", "للتجارة", "تجريبية", "تجريبيه",
+  "company", "co", "ltd", "llc", "sae", "group", "for", "industries", "demo",
+]);
+
+/** A readable .com sign-in domain from the company name; suffixes avoid cross-company collisions. */
+export function companyEmailDomain(companyName: string, taken: Iterable<string> = []): string {
+  const words = companyName.toLowerCase().replace(/[\u064b-\u065f]/g, "").replace(/[()\[\]_.-]/g, " ").split(/\s+/).filter(Boolean);
+  const stem = words.filter((word) => !DOMAIN_NOISE.has(word)).map((word) => {
+    if (DOMAIN_WORDS[word]) return DOMAIN_WORDS[word];
+    return isLatin(word) ? clean(word) : clean(transliterate(word));
+  }).filter(Boolean).join("").slice(0, 40) || "company";
+  const used = new Set([...taken].map(normalizeDomain));
+  let candidate = `${stem}.com`;
+  for (let suffix = 2; used.has(candidate); suffix += 1) candidate = `${stem}-${suffix}.com`;
+  return candidate;
+}
+
+/** Default administrator address, with numeric fallbacks when admin@ is already registered. */
+export function adminLoginEmails(domain: string): string[] {
+  const d = normalizeDomain(domain);
+  return ["admin", ...Array.from({ length: 19 }, (_, i) => `admin${i + 2}`)].map((local) => `${local}@${d}`);
+}
+
 /** Latin name → first.last@domain; Arabic name → <first name in Latin><code>@domain. */
 export function loginEmail(fullName: string, code: string, domain: string): string {
   const d = normalizeDomain(domain);

@@ -33,7 +33,7 @@ export const companyAccountSchema = z.object({
   tenant_id: z.string().uuid().optional(),
   company_name: z.string().trim().min(2).max(150),
   full_name: z.string().trim().min(2).max(100),
-  email: z.string().trim().email().max(255),
+  email: z.string().trim().email().max(255).optional().or(z.literal("")),
   password: z.string().min(12).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/),
   role: z.enum(["company_admin", "hr_manager"]),
 });
@@ -51,7 +51,7 @@ export const buildCompanySchema = z.object({
   phone: z.string().trim().max(30).optional(),
   activity: z.string().trim().max(100).optional(),
   full_name: z.string().trim().min(2).max(100),
-  email: z.string().trim().email().max(255),
+  email: z.string().trim().email().max(255).optional().or(z.literal("")),
   password: z.string().min(12).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/[0-9]/),
   role: z.enum(["company_admin", "hr_manager"]),
   plan_id: z.string().uuid(),

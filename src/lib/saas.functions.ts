@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canProvisionCompany, companyAccountSchema, demoSchema, campaignLeadSchema, validCallback, buildCompanySchema, visibleMasterCompany } from "./saas-rules";
 import { ALL_MODULES, type ModuleKey } from "./subscription-rules";
+import { adminLoginEmails, companyEmailDomain, normalizeDomain } from "./login-email";
 
 export const requestDemo = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => demoSchema.parse(input))
@@ -32,6 +33,23 @@ export const submitCampaignLead = createServerFn({ method: "POST" })
 async function authorize(client: { rpc: (name: "is_master", args: { _user: string }) => any }, id: string) {
   const { data, error } = await client.rpc("is_master", { _user: id });
   if (error || data !== true) throw new Error("متاح لحساب master فقط");
+}
+
+async function automaticCompanyDomain(admin: any, companyName: string, requested?: string | null, excludeTenant?: string): Promise<string> {
+  const { data: tenants, error } = await admin.from("tenants").select("id,email_domain");
+  if (error) throw new Error("تعذّر تجهيز نطاق الشركة");
+  const others = (tenants ?? []).filter((t: { id: string }) => t.id !== excludeTenant);
+  const domains = others.map((t: { email_domain: string | null }) => t.email_domain ?? "").filter(Boolean);
+  if (requested?.trim()) {
+    const domain = normalizeDomain(requested);
+    if (domains.some((d: string) => normalizeDomain(d) === domain)) throw new Error("نطاق الدخول مستخدم لشركة أخرى");
+    return domain;
+  }
+  return companyEmailDomain(companyName, domains);
+}
+
+function administratorEmails(manual: string | undefined, domain: string): string[] {
+  return manual?.trim() ? [manual.trim().toLowerCase()] : adminLoginEmails(domain);
 }
 export const provisionMasterAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -120,34 +138,39 @@ export const provisionCompanyAccount = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let tenantId = data.tenant_id;
     let newTenant = false;
+    let domain = "";
     if (tenantId) {
-      const {data: company,error} = await supabaseAdmin.from("tenants").select("id").eq("id",tenantId).single();
+      const {data: company,error} = await supabaseAdmin.from("tenants").select("id,name,email_domain").eq("id",tenantId).single();
       if (error || !company) throw new Error("الشركة غير موجودة");
+      domain = company.email_domain || await automaticCompanyDomain(supabaseAdmin, company.name, null, tenantId);
+      if (!company.email_domain) await supabaseAdmin.from("tenants").update({ email_domain: domain }).eq("id", tenantId);
     } else {
-      const {data: company,error} = await supabaseAdmin.from("tenants").insert({name:data.company_name}).select("id").single();
+      domain = await automaticCompanyDomain(supabaseAdmin, data.company_name);
+      const {data: company,error} = await supabaseAdmin.from("tenants").insert({name:data.company_name,email_domain:domain}).select("id").single();
       if (error || !company) throw new Error("تعذّر إنشاء الشركة");
       tenantId = company.id;
       newTenant = true;
     }
-    const provisionId = crypto.randomUUID();
-    const provisionEmail = data.email.toLowerCase();
-    const {error: permitError} = await supabaseAdmin.from("account_provisioning").insert({email:provisionEmail,user_id:provisionId,tenant_id:tenantId,provisioned_by:context.userId});
-    if (permitError) {
-      if (newTenant) await supabaseAdmin.from("tenants").delete().eq("id",tenantId);
-      throw new Error("تعذّر اعتماد إنشاء الحساب");
-    }
-    const {data: created,error} = await supabaseAdmin.auth.admin.createUser({
-      id:provisionId,email:provisionEmail,password:data.password,email_confirm:true,
-      app_metadata:{tenant_id:tenantId,provisioned_by:context.userId,must_change_password:true},user_metadata:{full_name:data.full_name},
-    });
-    if (error || !created.user) {
+    let createdUser: { id: string } | null = null;
+    let email = "";
+    for (const provisionEmail of administratorEmails(data.email, domain)) {
+      const provisionId = crypto.randomUUID();
+      const {error: permitError} = await supabaseAdmin.from("account_provisioning").insert({email:provisionEmail,user_id:provisionId,tenant_id:tenantId,provisioned_by:context.userId});
+      if (permitError) continue;
+      const {data: created,error} = await supabaseAdmin.auth.admin.createUser({
+        id:provisionId,email:provisionEmail,password:data.password,email_confirm:true,
+        app_metadata:{tenant_id:tenantId,provisioned_by:context.userId,must_change_password:true},user_metadata:{full_name:data.full_name},
+      });
+      if (!error && created.user) { createdUser = created.user; email = provisionEmail; break; }
       await supabaseAdmin.from("account_provisioning").delete().eq("email",provisionEmail).eq("user_id",provisionId);
-      if (newTenant) await supabaseAdmin.from("tenants").delete().eq("id",tenantId);
-      throw new Error("تعذّر إنشاء حساب المسؤول؛ قد يكون البريد مستخدمًا بالفعل.");
     }
-    const userId = created.user.id;
+    if (!createdUser) {
+      if (newTenant) await supabaseAdmin.from("tenants").delete().eq("id",tenantId);
+      throw new Error("تعذّر إنشاء حساب المسؤول؛ جرّب بريدًا آخر أو راجع النطاق.");
+    }
+    const userId = createdUser.id;
     const [profile, role] = await Promise.all([
-      supabaseAdmin.from("profiles").update({job_title:"", hr_hidden:true}).eq("id",userId),
+      supabaseAdmin.from("profiles").update({job_title:"", hr_hidden:true, personal_email:email}).eq("id",userId),
       supabaseAdmin.from("user_roles").insert({user_id:userId,role:data.role}),
     ]);
     if (profile.error || role.error) {
@@ -155,9 +178,9 @@ export const provisionCompanyAccount = createServerFn({ method: "POST" })
       if (newTenant) await supabaseAdmin.from("tenants").delete().eq("id",tenantId);
       throw new Error("تعذّر تعيين المسؤول؛ لم يتم تفعيل الحساب.");
     }
-    const audit = await supabaseAdmin.from("hr_audit_log").insert({tenant_id:tenantId,actor_id:context.userId,table_name:"tenants",row_id:tenantId,action:"provision_company_account",new_data:{user_id:userId,role:data.role}});
+    const audit = await supabaseAdmin.from("hr_audit_log").insert({tenant_id:tenantId,actor_id:context.userId,table_name:"tenants",row_id:tenantId,action:"provision_company_account",new_data:{user_id:userId,role:data.role,email,domain}});
     if (audit.error) throw new Error("تم إنشاء الحساب لكن تعذّر تسجيل التدقيق؛ راجع قائمة الشركات قبل إعادة المحاولة.");
-    return {tenant_id:tenantId,user_id:userId};
+    return {tenant_id:tenantId,user_id:userId,email,domain};
   });
 /** Platform owner wizard: build a customer company (details, plan, modules, screen ceiling, administrator) in one step, undoing everything on failure. */
 export const buildCompany = createServerFn({ method: "POST" })
@@ -168,8 +191,9 @@ export const buildCompany = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: plan } = await supabaseAdmin.from("subscription_plans").select("id,max_employees").eq("id", data.plan_id).single();
     if (!plan) throw new Error("الباقة غير موجودة");
+    const domain = await automaticCompanyDomain(supabaseAdmin, data.company_name, data.email_domain);
     const { data: company, error } = await supabaseAdmin.from("tenants").insert({
-      name: data.company_name, email_domain: data.email_domain || null, commercial_register: data.commercial_register || null,
+      name: data.company_name, email_domain: domain, commercial_register: data.commercial_register || null,
       tax_id: data.tax_id || null, address: data.address || null, phone: data.phone || null, activity: data.activity || null,
     }).select("id").single();
     if (error || !company) throw new Error("تعذّر إنشاء الشركة");
@@ -187,23 +211,28 @@ export const buildCompany = createServerFn({ method: "POST" })
       const screens = await context.supabase.rpc("save_company_screens", { _tenant: tenantId, _blocked: data.blocked });
       if (screens.error) { await undo(); throw new Error("تعذّر حفظ الشاشات المتاحة"); }
     }
-    const provisionId = crypto.randomUUID();
-    const email = data.email.toLowerCase();
-    const permit = await supabaseAdmin.from("account_provisioning").insert({ email, user_id: provisionId, tenant_id: tenantId, provisioned_by: context.userId });
-    if (permit.error) { await undo(); throw new Error("تعذّر اعتماد حساب المسؤول"); }
-    const created = await supabaseAdmin.auth.admin.createUser({
-      id: provisionId, email, password: data.password, email_confirm: true,
-      app_metadata: { tenant_id: tenantId, provisioned_by: context.userId, must_change_password: true }, user_metadata: { full_name: data.full_name },
-    });
-    if (created.error || !created.data.user) { await undo(); throw new Error("تعذّر إنشاء حساب المسؤول؛ قد يكون البريد مستخدمًا بالفعل."); }
-    const userId = created.data.user.id;
+    let createdUser: { id: string } | null = null;
+    let email = "";
+    for (const candidate of administratorEmails(data.email, domain)) {
+      const provisionId = crypto.randomUUID();
+      const permit = await supabaseAdmin.from("account_provisioning").insert({ email: candidate, user_id: provisionId, tenant_id: tenantId, provisioned_by: context.userId });
+      if (permit.error) continue;
+      const created = await supabaseAdmin.auth.admin.createUser({
+        id: provisionId, email: candidate, password: data.password, email_confirm: true,
+        app_metadata: { tenant_id: tenantId, provisioned_by: context.userId, must_change_password: true }, user_metadata: { full_name: data.full_name },
+      });
+      if (!created.error && created.data.user) { createdUser = created.data.user; email = candidate; break; }
+      await supabaseAdmin.from("account_provisioning").delete().eq("email", candidate).eq("user_id", provisionId);
+    }
+    if (!createdUser) { await undo(); throw new Error("تعذّر إنشاء حساب المسؤول؛ جرّب بريدًا آخر أو راجع النطاق."); }
+    const userId = createdUser.id;
     const [profile, role] = await Promise.all([
-      supabaseAdmin.from("profiles").update({ job_title: "", hr_hidden: true }).eq("id", userId),
+      supabaseAdmin.from("profiles").update({ job_title: "", hr_hidden: true, personal_email: email }).eq("id", userId),
       supabaseAdmin.from("user_roles").insert({ user_id: userId, role: data.role }),
     ]);
     if (profile.error || role.error) { await undo(userId); throw new Error("تعذّر تعيين المسؤول؛ لم تُنشأ الشركة."); }
-    await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: tenantId, actor_id: context.userId, table_name: "tenants", row_id: tenantId, action: "build_company", new_data: { plan_id: plan.id, modules, blocked: data.blocked, admin: userId, role: data.role } });
-    return { tenant_id: tenantId, admin_id: userId, email, max_employees: plan.max_employees };
+    await supabaseAdmin.from("hr_audit_log").insert({ tenant_id: tenantId, actor_id: context.userId, table_name: "tenants", row_id: tenantId, action: "build_company", new_data: { plan_id: plan.id, modules, blocked: data.blocked, admin: userId, role: data.role, email, domain } });
+    return { tenant_id: tenantId, admin_id: userId, email, domain, max_employees: plan.max_employees };
   });
 
 export const platformRadar = createServerFn({ method: "GET" })

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Building2, Plus, Phone, CalendarClock, Check, Truck, FileText } from "lucide-react";
+import { Building2, Plus, Phone, CalendarClock, Check, Truck, FileText, AtSign } from "lucide-react";
 import { ContractDialog } from "@/components/hr/platform/ContractDialog";
 import { toast } from "sonner";
 import { listCompaniesAndDemos, provisionCompanyAccount, assignCompanyPlan, setCompanyModules } from "@/lib/saas.functions";
@@ -76,6 +76,7 @@ function CompaniesPage() {
     if(!parsed.success) {toast.error("راجع البيانات؛ كلمة المرور ١٢ حرفًا على الأقل وتشمل حرفًا كبيرًا وصغيرًا ورقمًا."); return;}
     create.mutate({data:parsed.data});
   }
+  const selectedCompany = data.companies.find((c) => c.id === tenant);
   return <div>
     <PageHeader title="الشركات وطلبات الديمو" action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setContractFor("")}><FileText />عقد لشركة جديدة</Button><Button asChild><Link to="/companies/new"><Plus />بناء شركة جديدة</Link></Button></div>} />
     <ContractDialog open={contractFor !== null} onOpenChange={v=>{ if(!v) setContractFor(null); }} companyName={contractFor ?? ""} />
@@ -97,6 +98,7 @@ function CompaniesPage() {
         const reason = prompt(`سبب إيقاف ${c.name} (كل موظفيها هيتقفل دخولهم فورًا):`);
         if (reason) suspend.mutate({tenant:c.id, on:true, reason});
       }}>{c.suspended_at?"إعادة التشغيل":"إيقاف الشركة"}</Button><Button variant="outline" size="sm" onClick={()=>setContractFor(c.name)}><FileText/>طباعة عقد</Button><Button variant="outline" size="sm" onClick={()=>{setTenant(c.id);setOpen(true);}}><Plus/>إضافة مسؤول</Button></div></div>
+      {c.email_domain && <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><AtSign className="h-4 w-4 text-primary" />حسابات الدخول: <span dir="ltr" className="font-mono text-xs">name@{c.email_domain}</span></p>}
       {c.suspended_at && <p className="mt-2 text-sm text-destructive">السبب: {c.suspend_reason}</p>}
       <div className="mt-3 divide-y">{data.administrators.filter(p=>p.tenant_id===c.id).map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{p.full_name}</span><span className="text-muted-foreground">{p.roles.includes("company_admin")?"مدير الشركة":"مدير الموارد"}</span><span dir="ltr" className="text-muted-foreground">{p.personal_email}</span></div>)}</div>
       <div className="mt-4 border-t pt-4"><h3 className="mb-3 text-sm font-semibold">طرق الحضور المتاحة في الاشتراك</h3><AttendanceMethodControl tenantId={c.id} master /></div>
@@ -146,7 +148,7 @@ function CompaniesPage() {
       <form onSubmit={submit} className="space-y-4">
         {tenant==="new" && <div className="space-y-2"><Label htmlFor="company-name">اسم الشركة</Label><Input id="company-name" name="company_name" required minLength={2} maxLength={150}/></div>}
         <div className="space-y-2"><Label htmlFor="admin-name">اسم المسؤول</Label><Input id="admin-name" name="full_name" required minLength={2} maxLength={100}/></div>
-        <div className="space-y-2"><Label htmlFor="admin-email">البريد الإلكتروني</Label><Input id="admin-email" name="email" type="email" dir="ltr" required maxLength={255} autoComplete="off"/></div>
+        <div className="space-y-2"><Label htmlFor="admin-email">إيميل الدخول (اختياري)</Label><Input id="admin-email" name="email" type="email" dir="ltr" maxLength={255} autoComplete="off" placeholder={selectedCompany?.email_domain ? `admin@${selectedCompany.email_domain}` : "يتولّد تلقائيًا على نطاق الشركة"}/><p className="text-xs text-muted-foreground">اتركه فارغًا ليصبح مثل admin@softrose.com حسب الشركة.</p></div>
         <div className="space-y-2"><Label htmlFor="admin-password">كلمة المرور الأولية</Label><Input id="admin-password" name="password" type="password" dir="ltr" required minLength={12} maxLength={128} autoComplete="new-password"/><p className="text-xs text-muted-foreground">١٢ حرفًا على الأقل، تشمل حرفًا كبيرًا وصغيرًا ورقمًا. سلّمها للمسؤول بطريقة آمنة.</p></div>
         <div className="space-y-2"><Label>صلاحية المسؤول</Label><Select value={role} onValueChange={v=>{if(v==="company_admin"||v==="hr_manager")setRole(v);}}><SelectTrigger aria-label="صلاحية المسؤول"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="company_admin">مدير الشركة</SelectItem><SelectItem value="hr_manager">مدير الموارد البشرية</SelectItem></SelectContent></Select></div>
         <Button className="w-full" disabled={create.isPending} type="submit">{create.isPending?"جارٍ الإنشاء…":"إنشاء الحساب وتفعيل الصلاحية"}</Button>
