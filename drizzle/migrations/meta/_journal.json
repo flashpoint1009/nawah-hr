@@ -533,6 +533,13 @@
       "when": 1793654491422,
       "tag": "0075_grant_contract_columns_read",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794046214495,
+      "tag": "0076_master_account_self_read",
+      "breakpoints": true
     }
   ]
 }

@@ -75,3 +75,10 @@ describe("checkPunchLocation (per-employee rule)", () => {
     expect(checkPunchLocation({ mode: "exempt" }, 30.0444, 31.2357, [a]).ok).toBe(false);
   });
 });
+
+describe("assigned site without coordinates", () => {
+  it("falls back to company sites when the assigned site has no map point", () => {
+    const sites = [{ id: "office", name: "Office", latitude: null, longitude: null, radius_meters: 100 }] as any;
+    expect(assignedSiteRule(null, "office", sites)).toBeNull();
+  });
+});

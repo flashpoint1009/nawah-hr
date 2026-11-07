@@ -86,25 +86,30 @@ export const createEmployee = createServerFn({ method: "POST" })
     const code = `F${String((count ?? 0) + 1).padStart(5, "0")}`;
 
     const domain = await companyDomain(supabaseAdmin, me.tenant_id);
-    const email = factory || !data.email?.trim() ? loginEmail(data.full_name, code, domain) : data.email.trim();
-    if (!email) throw new Error("البريد الإلكتروني مطلوب");
+    const generated = factory || !data.email?.trim();
+    const base = (generated ? loginEmail(data.full_name, code, domain) : data.email!.trim()).toLowerCase();
+    if (!base) throw new Error("البريد الإلكتروني مطلوب");
+    // Generated addresses get the employee code appended when the plain one is taken (same-name employees).
+    const attempts = generated ? [...new Set([base, uniqueLoginEmail(data.full_name, code, domain, new Set([base])).toLowerCase()])] : [base];
     const password = factory || !data.password ? crypto.randomUUID() + "Aa1!" : data.password;
-    const provisionId = crypto.randomUUID();
-    const provisionEmail = email.toLowerCase();
-    const {error: permitError} = await supabaseAdmin.from("account_provisioning").insert({email:provisionEmail,user_id:provisionId,tenant_id:me.tenant_id,provisioned_by:context.userId});
-    if (permitError) throw new Error("تعذّر اعتماد إنشاء الموظف");
-    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-      id:provisionId,
-      email:provisionEmail,
-      password,
-      email_confirm: true,
-      app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
-      user_metadata: { full_name: data.full_name },
-    });
-    if (error || !created.user) {
+    let created: { user: { id: string } | null } | null = null;
+    let email = base;
+    for (const provisionEmail of attempts) {
+      const provisionId = crypto.randomUUID();
+      const {error: permitError} = await supabaseAdmin.from("account_provisioning").insert({email:provisionEmail,user_id:provisionId,tenant_id:me.tenant_id,provisioned_by:context.userId});
+      if (permitError) throw new Error("تعذّر اعتماد إنشاء الموظف");
+      const res = await supabaseAdmin.auth.admin.createUser({
+        id:provisionId,
+        email:provisionEmail,
+        password,
+        email_confirm: true,
+        app_metadata: { tenant_id: me.tenant_id, provisioned_by: context.userId },
+        user_metadata: { full_name: data.full_name },
+      });
+      if (!res.error && res.data.user) { created = res.data; email = provisionEmail; break; }
       await supabaseAdmin.from("account_provisioning").delete().eq("email",provisionEmail).eq("user_id",provisionId);
-      throw new Error("تعذّر إنشاء الحساب");
     }
+    if (!created?.user) throw new Error("تعذّر إنشاء الحساب");
 
     const patch: Record<string, unknown> = {
       tenant_id: me.tenant_id,

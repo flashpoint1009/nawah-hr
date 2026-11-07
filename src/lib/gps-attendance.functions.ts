@@ -40,7 +40,7 @@ export const checkMobileLocation = createServerFn({ method: "POST" })
       supabaseAdmin.from("hr_emergency_overrides").select("kind,day,revoked_at").eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).eq("day", today),
     ]);
     if (sites.error || rule.error || overrides.error) throw new Error("تعذر فحص نطاق الحضور");
-    const check = checkPunchLocation(assignedSiteRule(rule.data as PunchRule, profile.site_id), data.lat, data.lng, sites.data ?? []);
+    const check = checkPunchLocation(assignedSiteRule(rule.data as PunchRule, profile.site_id, (sites.data ?? []) as GeoSite[]), data.lat, data.lng, sites.data ?? []);
     if (rule.data?.mode !== "exempt" && overrides.data?.some(r => r.kind === "location" && activeEmergency(r, today))) return { ok: true, message: "تصريح موقع يومي ساري" };
     return { ok: check.ok, message: check.ok ? `داخل النطاق المسموح · ${check.place}` : check.error };
   });
@@ -91,7 +91,7 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
       .eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).maybeSingle();
     if (rule?.mode === "exempt") throw new Error("أنت معفى من تسجيل الحضور");
     const check = needsGps(config.method) && data.lat != null && data.lng != null
-      ? checkPunchLocation(assignedSiteRule(rule as PunchRule, profile.site_id), data.lat, data.lng, (sites ?? []) as GeoSite[])
+      ? checkPunchLocation(assignedSiteRule(rule as PunchRule, profile.site_id, (sites ?? []) as GeoSite[]), data.lat, data.lng, (sites ?? []) as GeoSite[])
       : { ok: true as const, place: "سيلفي بدون موقع" };
     if (!check.ok && !locationOverride) throw new Error(check.error);
     const site = { name: locationOverride ? "تصريح موقع يومي من master" : check.ok ? check.place : "الموقع" };
