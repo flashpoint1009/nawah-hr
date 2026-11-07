@@ -8,6 +8,16 @@ export const demoSchema = z.object({
   employee_count: z.coerce.number().int().min(1).max(1000000),
   callback_at: z.string().datetime(),
 });
+export const LEAD_CHALLENGES = ["البصمة والحضور", "حساب الرواتب", "متابعة المندوبين", "الكل معًا"] as const;
+export const campaignLeadSchema = z.object({
+  contact_name: z.string().trim().min(2).max(100),
+  company_name: z.string().trim().min(2).max(150),
+  phone: z.string().trim().regex(/^\+?[0-9]{8,15}$/),
+  employee_count: z.coerce.number().int().min(1).max(1000000),
+  challenge: z.enum(LEAD_CHALLENGES),
+  city: z.string().trim().min(2).max(60),
+  source: z.string().trim().regex(/^[a-z0-9_-]{1,40}$/).catch("start"),
+});
 export function validCallback(value: string, now = Date.now()) {
   const time = Date.parse(value);
   return Number.isFinite(time) && time >= now && time <= now + 24 * 3600000;

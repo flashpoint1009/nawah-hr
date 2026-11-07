@@ -109,32 +109,41 @@ export type Database = {
       demo_requests: {
         Row: {
           callback_at: string
+          challenge: string | null
+          city: string | null
           company_name: string
           contact_name: string
           created_at: string
           employee_count: number
           id: string
           phone: string
+          source: string
           status: string
         }
         Insert: {
           callback_at: string
+          challenge?: string | null
+          city?: string | null
           company_name: string
           contact_name: string
           created_at?: string
           employee_count: number
           id?: string
           phone: string
+          source?: string
           status?: string
         }
         Update: {
           callback_at?: string
+          challenge?: string | null
+          city?: string | null
           company_name?: string
           contact_name?: string
           created_at?: string
           employee_count?: number
           id?: string
           phone?: string
+          source?: string
           status?: string
         }
         Relationships: []
@@ -4450,6 +4459,18 @@ export type Database = {
       save_staff_screen_access: {
         Args: { _screens: string[]; _user_id: string }
         Returns: boolean
+      }
+      store_campaign_lead: {
+        Args: {
+          p_challenge: string
+          p_city: string
+          p_company: string
+          p_count: number
+          p_name: string
+          p_phone: string
+          p_source: string
+        }
+        Returns: string
       }
       store_demo_request: {
         Args: {
