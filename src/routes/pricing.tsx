@@ -8,6 +8,7 @@ import { MarketingVideos } from "@/components/hr/MarketingVideos";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
 import { estimateMixedCost, MONTHLY_PRICES, PLAN_FEATURES, type PlanCounts } from "@/lib/pricing-rules";
 import { LangToggle, useSiteLang } from "@/lib/site-lang";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -55,7 +56,7 @@ function Pricing() {
     function openFromLink() { if (window.location.hash !== "#demo") return; setDemoOpen(true); window.history.replaceState(null, "", window.location.pathname + window.location.search); }
     openFromLink(); window.addEventListener("hashchange", openFromLink); return () => window.removeEventListener("hashchange", openFromLink);
   }, []);
-  return <div className="nawah-landing" dir={dir} lang={lang}>
+  return <div className="nawah-landing" dir={dir} lang={lang}><WhatsAppButton label={t("تواصل معنا على واتساب", "Chat with us on WhatsApp")} />
     <header className="landing-header"><div className="landing-container landing-header-inner"><Link to="/" aria-label={t("نواة — الرئيسية", "Nawah — Home")} className="landing-logo"><img src={logo} alt={t("نواة", "Nawah")} width={240} height={100} /></Link><nav className="landing-desktop-nav" aria-label={t("التنقل الرئيسي", "Main navigation")}><Link to="/">{t("الرئيسية", "Home")}</Link></nav><div className="landing-header-actions"><LangToggle /><Button asChild variant="ghost" className="landing-login"><Link to="/auth">{t("تسجيل الدخول", "Sign in")}<ArrowLeft /></Link></Button><Button onClick={() => setDemoOpen(true)} className="landing-cta header-demo">{t("اطلب ديمو الآن", "Request a demo")}<ArrowLeft /></Button><Button variant="ghost" size="icon" className="landing-menu-button" aria-label={menuOpen ? t("إغلاق القائمة", "Close menu") : t("فتح القائمة", "Open menu")} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button></div></div>{menuOpen && <nav className="landing-mobile-nav" aria-label={t("قائمة الهاتف", "Mobile menu")}><Link to="/" onClick={() => setMenuOpen(false)}>{t("الرئيسية", "Home")}</Link><Link to="/auth">{t("تسجيل الدخول", "Sign in")}</Link></nav>}</header>
     <main>
       <section className="pricing-hero"><div className="landing-container">
