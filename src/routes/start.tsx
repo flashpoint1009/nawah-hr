@@ -16,7 +16,7 @@ const DESC = "اطلب عرضًا تجريبيًا لنواة: بصمة موبا
 
 export const Route = createFileRoute("/start")({
   staticData: { sitemap: true },
-  validateSearch: (s: Record<string, unknown>) => ({ src: typeof s.src === "string" ? s.src : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ src: typeof s["src"] === "string" ? (s["src"] as string) : undefined }),
   head: () => ({ ...pageHead(TITLE, DESC), links: [{ rel: "canonical", href: "https://nawah.storhup.com/start" }] }),
   component: Start,
 });
