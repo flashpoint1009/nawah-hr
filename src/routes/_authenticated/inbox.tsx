@@ -215,7 +215,7 @@ function InboxPage() {
                 <ol className="mt-4 grid gap-2 sm:grid-cols-5">
                   {steps.map((s) => {
                     const label = CLEARANCE_STEPS.find((x) => x.key === s.step_key)?.label ?? s.step_key;
-                    const active = s.status === "pending" && s.step_order === next && canDecideClearance(!!me?.isHr, directReports.has(c.user_id), c.user_id === uid, s.step_key);
+                    const active = s.status === "pending" && s.step_order === next && canDecideClearance(!!me?.isHr, directReports.has(c.user_id), c.user_id === uid, s.step_key, me?.roles ?? []);
                     return (
                       <li key={s.id} className={`rounded-md border p-3 text-sm ${active ? "border-gold bg-gold-soft" : ""}`}>
                         <div className="text-xs text-muted-foreground">{s.step_order}. {label}</div>

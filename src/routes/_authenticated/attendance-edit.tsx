@@ -16,7 +16,8 @@ import { DateRangePicker } from "@/components/hr/DateRangePicker";
 import { useMe } from "@/hooks/use-me";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
-import { todayCairo, useEmployees } from "@/hooks/use-hr-data";
+import { todayCairo, useEmployees, useNameOf } from "@/hooks/use-hr-data";
+import { ActivityAttendancePanel } from "@/components/hr/ActivityAttendancePanel";
 import { payrollCycle, payrollMonthOf } from "@/lib/payroll-cycle";
 import { WEEKDAY_LABELS } from "@/lib/company-policy";
 import type { DateRange } from "@/lib/date-range";
@@ -44,6 +45,7 @@ function AttendanceEditPage() {
   const { policy } = useCompanyPolicy();
   const qc = useQueryClient();
   const { data: emps } = useEmployees();
+  const nameOfEmp = useNameOf();
   const staff = useMemo(() => (emps ?? []).filter((e) => e.is_active && !e.hr_hidden && e.id !== me?.user.id), [emps, me]);
   const [search, setSearch] = useState("");
   const [userId, setUserId] = useState("");
@@ -172,6 +174,7 @@ function AttendanceEditPage() {
         title="تعديل الحضور بأثر رجعي"
         subtitle="اختار الموظف والشهر، وعدّل أي يوم: غياب لإجازة معتمدة أو مأمورية، تخفيض أو إلغاء التأخير. كل تعديل بسبب ويتسجل الأصل."
       />
+      {me?.isHr && !me.isMaster && <ActivityAttendancePanel nameOf={nameOfEmp} />}
 
       <Card className="mb-4 grid gap-3 p-4 md:grid-cols-[1fr_1fr_auto]">
         <div className="space-y-1.5">

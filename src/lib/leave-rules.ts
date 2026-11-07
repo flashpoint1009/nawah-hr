@@ -67,10 +67,12 @@ export function validateCasualLeave(requestedDays: number, usedThisYear: number,
 
 export const CLEARANCE_STEPS = [
   { key: "manager", label: "المدير المباشر" },
+  { key: "sales", label: "إدارة المبيعات" },
+  { key: "fleet", label: "إدارة الحركة" },
   { key: "assets", label: "العهد" },
   { key: "it", label: "تقنية المعلومات" },
-  { key: "hr", label: "الموارد البشرية" },
   { key: "finance", label: "الحسابات" },
+  { key: "hr", label: "الموارد البشرية" },
 ] as const;
 
 /** The step that may be decided next: the first non-approved step, unless something was rejected. */

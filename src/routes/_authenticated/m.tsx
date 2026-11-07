@@ -34,6 +34,8 @@ import { METHOD_LABELS, methodAvailable, needsGps, needsSelfie, parseAttendanceC
 import { SelfieCapture } from "@/components/hr/SelfieCapture";
 import { NotificationBell } from "@/components/hr/NotificationBell";
 import { useAttendanceReadiness } from "@/hooks/use-attendance-readiness";
+import { useDeviceHeartbeat, useOfflinePunches } from "@/hooks/use-field-phone";
+import { TeamDeviceStatus } from "@/components/hr/TeamDeviceStatus";
 
 export const Route = createFileRoute("/_authenticated/m")({
   staticData: { sitemap: false },
@@ -98,6 +100,8 @@ function MobilePortal() {
   const today = todayCairo();
   const ym = today.slice(0, 7);
   const uid = me?.user.id;
+  useDeviceHeartbeat(!!uid && !!me?.profile?.tenant_id);
+  const offline = useOfflinePunches(uid, online, (msg) => { toast.success(msg); qc.invalidateQueries({ queryKey: ["portal"] }); }, (msg) => toast.error(msg));
 
   const portal = useQuery({
     queryKey: ["portal", uid, ym],
@@ -142,16 +146,21 @@ function MobilePortal() {
   const punch = useMutation({
     mutationFn: async (selfie?: string) => {
       if (!can("self:attendance")) throw new Error("تسجيل الحضور غير متاح لحسابك");
-      if (online === false) throw new Error("لا يوجد اتصال؛ لم تُحفظ بصمة. حاول بعد عودة الإنترنت");
       const config = gpsEnabled.data;
       if (!config || !methodAvailable(config)) throw new Error("طريقة الحضور غير متاحة");
+      if (online === false) {
+        if (config.method !== "gps") throw new Error("لا يوجد اتصال؛ السيلفي يحتاج إنترنت. حاول بعد عودة الإنترنت");
+        const pos = await locate();
+        if (!offline.save(pos)) throw new Error("محفوظ عندك بصمة بالفعل بانتظار الإنترنت");
+        return { kind: "offline" as const, site: "" };
+      }
       const deviceId = punchDeviceId();
       await registerDevice({ data: { fingerprint: deviceId, model: navigator.userAgent.slice(0, 180) } });
       const pos = needsGps(config.method) ? await locate() : null;
       return recordPunch({ data: { ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy_m: pos.coords.accuracy } : {}), selfie, device_id: deviceId } });
     },
     onSuccess: (r) => {
-      toast.success(r.kind === "check_in" ? `تم تسجيل الحضور — ${r.site}` : `تم تسجيل الانصراف — ${r.site}`);
+      toast.success(r.kind === "offline" ? "حُفظت البصمة بوقتها الحقيقي على الموبايل، وستُرسل تلقائيًا عند عودة الإنترنت" : r.kind === "check_in" ? `تم تسجيل الحضور — ${r.site}` : `تم تسجيل الانصراف — ${r.site}`);
       qc.invalidateQueries({ queryKey: ["portal"] });
       setSelfieOpen(false);
     },
@@ -281,6 +290,7 @@ function MobilePortal() {
               <li className="relative"><span className={`absolute -start-[27px] top-1 h-3 w-3 rounded-full ring-4 ring-card ${todayRow?.check_out_at ? "bg-muted-foreground" : "bg-border"}`} /><div className="flex items-center justify-between"><span className="text-sm font-medium">بصمة الخروج</span><span className="num font-display text-base font-bold" dir="ltr">{fmtTime(todayRow?.check_out_at ?? null)}</span></div></li>
             </ol>
             <p className="mt-4 rounded-2xl bg-tint-teal px-3 py-2 text-center text-xs text-muted-foreground">{punchHint}</p>
+            {offline.pending.length > 0 && <p role="status" className="mt-2 rounded-2xl bg-gold-soft px-3 py-2 text-center text-xs text-accent-foreground">{offline.pending.length} بصمة محفوظة بوقتها الحقيقي بانتظار الإنترنت</p>}
             {can("self:attendance") && <div className="mt-3 space-y-2 border-t pt-3 text-xs" aria-live="polite">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className={`flex items-center gap-1.5 ${online === false ? "text-destructive" : "text-muted-foreground"}`}>{online === false ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}{online === null ? "جارٍ فحص الاتصال" : online ? "الجهاز متصل بالشبكة" : "غير متصل — لم تُحفظ بصمة"}</span>
@@ -326,6 +336,7 @@ function MobilePortal() {
 
       {tab === "team" && isManager && can("self:team") && (
         <div className="space-y-4">
+          <TeamDeviceStatus ids={teamIds} nameOf={nameOf} />
           {absentToday.length > 0 && (
             <div className="rounded-2xl border border-gold bg-gold-soft p-4">
               <h2 className="text-sm font-semibold text-accent-foreground">لم يسجلوا حضور اليوم ({absentToday.length})</h2>
@@ -412,7 +423,7 @@ function MobilePortal() {
             <Button
               type="button"
               onClick={() => gpsEnabled.data && needsSelfie(gpsEnabled.data.method) ? setSelfieOpen(true) : punch.mutate(undefined)}
-              disabled={online !== true || !can("self:attendance") || !gpsEnabled.data || !methodAvailable(gpsEnabled.data) || punch.isPending || punchDone}
+              disabled={online === null || (online === false && gpsEnabled.data?.method !== "gps") || !can("self:attendance") || !gpsEnabled.data || !methodAvailable(gpsEnabled.data) || punch.isPending || punchDone}
               aria-label={todayRow?.check_in_at ? "تسجيل الانصراف بالبصمة" : "تسجيل الحضور بالبصمة"}
               className="press relative -mt-8 grid h-[70px] w-[70px] place-items-center rounded-full bg-teal-grad text-primary-foreground shadow-glow ring-4 ring-card disabled:opacity-70"
             >

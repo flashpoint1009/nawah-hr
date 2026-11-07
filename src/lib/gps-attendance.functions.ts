@@ -116,3 +116,43 @@ export const recordGpsPunch = createServerFn({ method: "POST" })
     const recorded = z.object({ kind: z.enum(["check_in", "check_out"]), date: z.string() }).parse(result.data);
     return { ...recorded, site: site.name };
   });
+
+/** Sends a punch captured on the phone while offline: real capture time and location, same checks as a live punch. GPS-only companies (a selfie needs a live connection). */
+export const recordOfflinePunch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({
+    at: z.string().datetime(), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180),
+    accuracy_m: z.number().min(0).max(100000).nullable(), device_id: z.string().uuid(),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: profile, error } = await context.supabase.from("profiles").select("tenant_id,is_active,hr_hidden,site_id").eq("id", context.userId).single();
+    if (error || !profile?.tenant_id || profile.is_active === false || profile.hr_hidden) throw new Error("حسابك غير مفعّل للحضور");
+    const [configResult, access, ceiling, feature, settingsResult] = await Promise.all([
+      context.supabase.rpc("mobile_attendance_config", { _tenant: profile.tenant_id }),
+      context.supabase.rpc("my_screen_access"), context.supabase.rpc("my_company_blocked_screens"),
+      context.supabase.rpc("tenant_has_feature", { _tenant: profile.tenant_id, _feature: "attendance" }),
+      context.supabase.from("payroll_settings").select("trusted_device_required").eq("tenant_id", profile.tenant_id).maybeSingle(),
+    ]);
+    if ([configResult, access, ceiling, feature, settingsResult].some(r => r.error) || !settingsResult.data) throw new Error("تعذر التحقق من صلاحيات الحضور");
+    const selected = Array.isArray(access.data) ? access.data.filter((v): v is string => typeof v === "string") : null;
+    const blocked = Array.isArray(ceiling.data) ? ceiling.data.filter((v): v is string => typeof v === "string") : [];
+    if (!feature.data || !screenAllowed("self:attendance", { roles: [], canApprove: false, blocked }, selected)) throw new Error("الحضور غير متاح لحسابك");
+    const config = parseAttendanceConfig(configResult.data);
+    if (!methodAvailable(config) || config.method !== "gps") throw new Error("البصمة بدون إنترنت متاحة لطريقة الموقع فقط");
+    if (!accuracyAcceptable(data.accuracy_m)) throw new Error("دقة الموقع المحفوظ لم تكن كافية");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [device, sites, rule] = await Promise.all([
+      supabaseAdmin.from("registered_devices").select("status").eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).eq("device_fingerprint", data.device_id).maybeSingle(),
+      supabaseAdmin.from("hr_sites").select("id,name,latitude,longitude,radius_meters,is_active").eq("tenant_id", profile.tenant_id).eq("is_active", true),
+      supabaseAdmin.from("hr_punch_rules").select("mode,site_id,zone_lat,zone_lng,zone_radius_m").eq("tenant_id", profile.tenant_id).eq("user_id", context.userId).maybeSingle(),
+    ]);
+    if (device.error || sites.error || rule.error) throw new Error("تعذر التحقق من البصمة المحفوظة");
+    if (!deviceAllowsPunch(settingsResult.data.trusted_device_required, device.data?.status ?? null)) throw new Error("الجهاز غير معتمد؛ راجع الإدارة لاعتماده");
+    if (rule.data?.mode === "exempt") throw new Error("أنت معفى من تسجيل الحضور");
+    const check = checkPunchLocation(assignedSiteRule(rule.data as PunchRule, profile.site_id, (sites.data ?? []) as GeoSite[]), data.lat, data.lng, (sites.data ?? []) as GeoSite[]);
+    if (!check.ok) throw new Error(`البصمة المحفوظة خارج النطاق: ${check.error}`);
+    const result = await supabaseAdmin.rpc("commit_mobile_punch_offline", { _tenant: profile.tenant_id, _user: context.userId, _method: "gps", _at: data.at, _lat: data.lat, _lng: data.lng });
+    if (result.error) throw new Error(result.error.message.includes("بالفعل") ? "سجلت حضورك وانصرافك بالفعل" : result.error.message.includes("وقت") ? result.error.message : "تعذر اعتماد البصمة المحفوظة؛ الفترة مقفولة أو الطريقة تغيرت");
+    const recorded = z.object({ kind: z.enum(["check_in", "check_out"]), date: z.string() }).parse(result.data);
+    return { ...recorded, site: check.place };
+  });

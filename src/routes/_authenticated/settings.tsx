@@ -25,7 +25,7 @@ import { useSubscription } from "@/hooks/use-subscription";
 import { DEFAULT_POLICY, validatePolicy, type CompanyPolicy } from "@/lib/company-policy";
 import { payrollCycle } from "@/lib/payroll-cycle";
 import { screenAllowed } from "@/lib/screen-access";
-import { TaskLimitsPanel } from "@/components/hr/settings/TaskLimitsPanel";
+import { ActivityAttendanceSetting, TaskLimitsPanel } from "@/components/hr/settings/TaskLimitsPanel";
 import { CompanyOnboardingWizard } from "@/components/hr/settings/CompanyOnboardingWizard";
 import { setupCanEdit } from "@/lib/company-setup";
 
@@ -126,7 +126,7 @@ function SettingsPage() {
         )}
         <TabsContent value="devices"><DevicesPanel /></TabsContent>
         <TabsContent value="access" className="space-y-8"><HrPermissionsPanel /><NotificationRulesPanel /></TabsContent>
-        {allowedTabs.includes("tasks") && <TabsContent value="tasks"><TaskLimitsPanel /></TabsContent>}
+        {allowedTabs.includes("tasks") && <TabsContent value="tasks"><TaskLimitsPanel /><ActivityAttendanceSetting /></TabsContent>}
         {me?.isMaster && <TabsContent value="master"><CompanyScreensPanel /></TabsContent>}
       </Tabs>
 

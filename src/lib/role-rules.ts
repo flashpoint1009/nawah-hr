@@ -27,8 +27,9 @@ export function canAccessApprovals(roles: readonly string[], hasDirectReports: b
   return hasDirectReports || roles.some((r) => HR_ACCESS_ROLES.some((hr) => hr === r));
 }
 
-export function canDecideClearance(isHr: boolean, isDirectReport: boolean, isSelf: boolean, stepKey: string): boolean {
-  return !isSelf && (isHr || (isDirectReport && stepKey === "manager"));
+export function canDecideClearance(isHr: boolean, isDirectReport: boolean, isSelf: boolean, stepKey: string, roles: readonly string[] = []): boolean {
+  return !isSelf && (isHr || (isDirectReport && stepKey === "manager")
+    || (stepKey === "sales" && roles.includes("manager")) || (stepKey === "fleet" && roles.includes("delivery_manager")));
 }
 
 export function isAssignableRole(r: string): r is AssignableRole {

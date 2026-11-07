@@ -15,6 +15,7 @@ import { employeeRowFilter } from "@/lib/report-filters";
 import { buildInstallments } from "@/lib/payroll-engine";
 import { advanceSummary } from "@/lib/hr-workspace";
 import { todayCairo } from "@/hooks/use-hr-data";
+import { OpeningAdvancesImport } from "@/components/hr/OpeningAdvancesImport";
 
 export const Route = createFileRoute("/_authenticated/advances")({
   staticData: { sitemap: false },
@@ -69,7 +70,7 @@ function Advances() {
       <PageHeader
         title="السلف والأقساط"
         pay
-        action={me?.isHr && <div className="flex items-center gap-2 text-sm">أول قسط <Input type="month" className="w-40" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} /></div>}
+        action={me?.isHr && <div className="flex flex-wrap items-center gap-2 text-sm">{!me.isMaster && <OpeningAdvancesImport />}أول قسط <Input type="month" className="w-40" value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} /></div>}
       />
       <ReportFiltersBar
         filters={filters}

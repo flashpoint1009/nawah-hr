@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useMe } from "@/hooks/use-me";
 import { distanceMeters, todayCairo, useEmployees, useSites } from "@/hooks/use-hr-data";
 import { AttendancePhoto } from "@/components/hr/AttendancePhoto";
+import { TeamDeviceStatus } from "@/components/hr/TeamDeviceStatus";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
   staticData: { sitemap: false },
@@ -121,6 +122,12 @@ function AttendancePage() {
           </div>
         }
       />
+      {me?.isHr && (emps?.length ?? 0) > 0 && (
+        <details className="mb-4">
+          <summary className="cursor-pointer text-sm font-medium text-primary">حالة موبايلات الموظفين الآن</summary>
+          <div className="mt-2"><TeamDeviceStatus title="حالة موبايلات الموظفين" ids={(emps ?? []).slice(0, 300).map(e => e.id)} nameOf={(id) => emps?.find(e => e.id === id)?.full_name ?? "—"} /></div>
+        </details>
+      )}
       <ReportFiltersBar
         filters={filters}
         onChange={setFilters}

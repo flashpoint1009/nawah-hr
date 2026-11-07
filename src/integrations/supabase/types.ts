@@ -505,6 +505,8 @@ export type Database = {
           disbursed_at: string | null
           id: string
           installments_count: number
+          opening_balance: boolean
+          reference: string | null
           status: string
           tenant_id: string
           total_amount: number
@@ -515,6 +517,8 @@ export type Database = {
           disbursed_at?: string | null
           id?: string
           installments_count: number
+          opening_balance?: boolean
+          reference?: string | null
           status?: string
           tenant_id?: string
           total_amount: number
@@ -525,6 +529,8 @@ export type Database = {
           disbursed_at?: string | null
           id?: string
           installments_count?: number
+          opening_balance?: boolean
+          reference?: string | null
           status?: string
           tenant_id?: string
           total_amount?: number
@@ -572,6 +578,7 @@ export type Database = {
           edited_by: string | null
           id: string
           late_minutes: number
+          offline_punch: boolean
           original_status: string | null
           overtime_minutes: number
           source: string
@@ -596,6 +603,7 @@ export type Database = {
           edited_by?: string | null
           id?: string
           late_minutes?: number
+          offline_punch?: boolean
           original_status?: string | null
           overtime_minutes?: number
           source?: string
@@ -620,6 +628,7 @@ export type Database = {
           edited_by?: string | null
           id?: string
           late_minutes?: number
+          offline_punch?: boolean
           original_status?: string | null
           overtime_minutes?: number
           source?: string
@@ -1033,6 +1042,55 @@ export type Database = {
             columns: ["work_policy_id"]
             isOneToOne: false
             referencedRelation: "hr_work_policies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_device_status: {
+        Row: {
+          app_visible: boolean
+          battery_pct: number | null
+          charging: boolean | null
+          last_seen: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          app_visible?: boolean
+          battery_pct?: number | null
+          charging?: boolean | null
+          last_seen?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          app_visible?: boolean
+          battery_pct?: number | null
+          charging?: boolean | null
+          last_seen?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_device_status_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_device_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hr_device_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_access"
             referencedColumns: ["id"]
           },
         ]
@@ -3410,6 +3468,7 @@ export type Database = {
       }
       payroll_settings: {
         Row: {
+          activity_attendance_min: number
           annual_borrow_limit: number
           annual_eligibility_months: number
           annual_max_days_per_request: number
@@ -3441,6 +3500,7 @@ export type Database = {
           work_hours_per_day: number
         }
         Insert: {
+          activity_attendance_min?: number
           annual_borrow_limit?: number
           annual_eligibility_months?: number
           annual_max_days_per_request?: number
@@ -3472,6 +3532,7 @@ export type Database = {
           work_hours_per_day?: number
         }
         Update: {
+          activity_attendance_min?: number
           annual_borrow_limit?: number
           annual_eligibility_months?: number
           annual_max_days_per_request?: number
@@ -4131,12 +4192,36 @@ export type Database = {
         }
         Returns: Json
       }
+      commit_mobile_punch_at_internal: {
+        Args: {
+          _at: string
+          _lat: number
+          _lng: number
+          _method: string
+          _offline: boolean
+          _photo: string
+          _tenant: string
+          _user: string
+        }
+        Returns: Json
+      }
       commit_mobile_punch_internal: {
         Args: {
           _lat: number
           _lng: number
           _method: string
           _photo: string
+          _tenant: string
+          _user: string
+        }
+        Returns: Json
+      }
+      commit_mobile_punch_offline: {
+        Args: {
+          _at: string
+          _lat?: number
+          _lng?: number
+          _method: string
           _tenant: string
           _user: string
         }
@@ -4185,6 +4270,7 @@ export type Database = {
       effective_settings: {
         Args: { _tenant: string; _user: string }
         Returns: {
+          activity_attendance_min: number
           annual_borrow_limit: number
           annual_eligibility_months: number
           annual_max_days_per_request: number
@@ -4231,10 +4317,28 @@ export type Database = {
         }
         Returns: boolean
       }
+      hr_activity_count: {
+        Args: { _day: string; _tenant: string; _user: string }
+        Returns: number
+      }
+      hr_activity_days: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          activity: number
+          day: string
+          required: number
+          user_id: string
+        }[]
+      }
+      hr_apply_activity_day: {
+        Args: { _day: string; _user: string }
+        Returns: string
+      }
       hr_finalize_payroll: {
         Args: { _due_month: string; _run: string }
         Returns: number
       }
+      hr_import_opening_advances: { Args: { _rows: Json }; Returns: number }
       hr_recompute_lateness: {
         Args: { _from: string; _to: string }
         Returns: number
@@ -4331,6 +4435,10 @@ export type Database = {
         Returns: boolean
       }
       relink_pending_punches: { Args: never; Returns: number }
+      report_device_status: {
+        Args: { _battery: number; _charging: boolean; _visible: boolean }
+        Returns: undefined
+      }
       save_company_screens: {
         Args: { _blocked: string[]; _tenant: string }
         Returns: boolean

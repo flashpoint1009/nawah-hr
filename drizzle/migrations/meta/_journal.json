@@ -540,6 +540,20 @@
       "when": 1794046214495,
       "tag": "0076_master_account_self_read",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794046813892,
+      "tag": "0077_offline_device_activity_clearance_opening_advances",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794046898822,
+      "tag": "0078_clearance_stage_managers_access",
+      "breakpoints": true
     }
   ]
 }
