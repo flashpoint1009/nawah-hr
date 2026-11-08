@@ -21,7 +21,7 @@ interface NewLeadEmailProps {
   contact_name?: string
   job_title?: string | null
   phone?: string
-  employee_count?: number
+  employee_count?: number | null
   city?: string | null
   challenge?: string | null
   source_label?: string | null
@@ -48,19 +48,19 @@ const NewLeadEmail = ({
 }: NewLeadEmailProps) => (
   <Html lang="ar" dir="rtl">
     <Head />
-    <Preview>طلب جديد: {company_name ?? 'شركة'}</Preview>
+    <Preview>طلب جديد: {company_name || contact_name || 'زائر'}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Text style={{ ...text, color: '#167f79', fontWeight: 'bold' }}>نواة | إدارة المنصة</Text>
-        <Heading style={h1}>طلب جديد: {company_name ?? 'شركة'}</Heading>
+        <Heading style={h1}>طلب جديد: {company_name || contact_name || 'زائر'}</Heading>
         <Text style={text}>
-          ملأ زائر فورم نواة وطلب عرضًا. البيانات كاملة هنا، والطلب مسجّل في منصة
+          ملأ زائر فورم نواة وطلب عرضًا. بيانات التواصل هنا، والطلب مسجّل في منصة
           master تحت «طلبات الديمو».
         </Text>
         <Section style={{ marginTop: '24px' }}>
           <Text style={row}>
             <span style={label}>اسم الشركة</span>
-            {company_name ?? '—'}
+            {company_name || 'لم يحدد بعد'}
           </Text>
           <Text style={row}>
             <span style={label}>اسم مقدّم الطلب</span>
@@ -73,7 +73,7 @@ const NewLeadEmail = ({
           </Text>
           <Text style={row}>
             <span style={label}>عدد الموظفين</span>
-            {employee_count ?? '—'}
+            {employee_count ?? 'لم يحدد بعد'}
           </Text>
           {city ? (
             <Text style={row}>
@@ -110,7 +110,7 @@ const NewLeadEmail = ({
 
 export const template = {
   component: NewLeadEmail,
-  subject: (data: Record<string, any>) => `طلب جديد في نواة: ${data["company_name"] ?? 'شركة'}`,
+  subject: (data: Record<string, any>) => `طلب جديد في نواة: ${data["company_name"] || data["contact_name"] || 'زائر'}`,
   displayName: 'إشعار مالك المنصة بطلب جديد',
   to: 'fpoint1009@gmail.com',
   previewData: {

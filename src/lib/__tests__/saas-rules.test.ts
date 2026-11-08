@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { campaignLeadSchema, canProvisionCompany, validCallback, sameCompany, buildCompanySchema, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
+import { campaignLeadSchema, quickCampaignLeadSchema, canProvisionCompany, validCallback, sameCompany, buildCompanySchema, companyAccountSchema, visibleMasterCompany } from "../saas-rules";
 
 const campaignLead = {
   contact_name: "أحمد محمد",
@@ -11,6 +11,15 @@ const campaignLead = {
   city: "القاهرة",
   source: "fb_payroll",
 };
+
+it("quick campaign requests accept only name and phone and preserve ad source", () => {
+  expect(quickCampaignLeadSchema.parse({ contact_name: "أحمد محمد", phone: "01012345678", source: "fb_payroll" })).toEqual({ contact_name: "أحمد محمد", phone: "01012345678", source: "fb_payroll" });
+  expect(quickCampaignLeadSchema.parse({ contact_name: "أحمد محمد", phone: "01012345678" }).source).toBe("start");
+});
+it("quick campaign requests still require a valid name and phone", () => {
+  expect(quickCampaignLeadSchema.safeParse({ contact_name: "", phone: "01012345678" }).success).toBe(false);
+  expect(quickCampaignLeadSchema.safeParse({ contact_name: "أحمد محمد", phone: "invalid" }).success).toBe(false);
+});
 
 it("campaign leads include the applicant job title", () => {
   expect(campaignLeadSchema.parse(campaignLead).job_title).toBe("مدير الموارد البشرية");

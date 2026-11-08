@@ -19,6 +19,8 @@ export const campaignLeadSchema = z.object({
   city: z.string().trim().min(2).max(60),
   source: z.string().trim().regex(/^[a-z0-9_-]{1,40}$/).catch("start"),
 });
+/** The campaign contact form deliberately collects only a name and phone. */
+export const quickCampaignLeadSchema = campaignLeadSchema.pick({ contact_name: true, phone: true, source: true });
 export function validCallback(value: string, now = Date.now()) {
   const time = Date.parse(value);
   return Number.isFinite(time) && time >= now && time <= now + 24 * 3600000;

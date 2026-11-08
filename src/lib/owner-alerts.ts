@@ -16,7 +16,7 @@ export interface LeadAlert {
   contact_name: string;
   company_name: string;
   phone: string;
-  employee_count: number;
+  employee_count: number | null;
   job_title?: string | null;
   challenge?: string | null;
   city?: string | null;
@@ -41,8 +41,8 @@ export function leadSourceLabel(source?: string | null): string {
 export function leadAlertCopy(lead: LeadAlert): LeadAlertCopy {
   const who = [lead.contact_name, lead.job_title].filter(Boolean).join(" · ");
   return {
-    title: `طلب جديد: ${lead.company_name}`,
-    body: `${who} · ${lead.employee_count} موظف · ${lead.phone}`,
+    title: `طلب جديد: ${lead.company_name || lead.contact_name}`,
+    body: [who, lead.employee_count === null ? null : `${lead.employee_count} موظف`, lead.phone].filter(Boolean).join(" · "),
     tag: "new-lead",
     url: OWNER_ALERT_URL,
     source_label: leadSourceLabel(lead.source),

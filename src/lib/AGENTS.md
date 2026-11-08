@@ -1,4 +1,5 @@
 # src/lib rules
+- Quick campaign contacts use a separate validated service-only RPC and `contact_only` marker; presentation omits legacy required-field placeholders. Why: minimize collected data without inventing company size or callback appointments, and preserve full demo forms.
 - Sales stock uses tenant-serialized inventory RPCs and order triggers: approval reserves, delivery issues, cancellation releases; old free-text orders remain unchanged. Why: concurrent orders cannot oversell or reinterpret historical items.
 - Engines were merged from the Nawah HR Suite and Sales Navigator Pro projects; port further logic the same way (copy pure file + its test). Why: keep the best-proven rules from both.
 - Web Push is implemented in `src/lib/web-push.ts` from Web Crypto and `fetch` only (RFC 8291 aes128gcm + RFC 8292 VAPID), and its payload must stay verified against an independent ECE reference before any change to the encryption or header layout. Why: the same code must run in the dev server and the published worker runtime, and a silent wire-format break would stop every phone alert with no visible error.

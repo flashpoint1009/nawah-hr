@@ -113,6 +113,7 @@ export type Database = {
           city: string | null
           company_name: string
           contact_name: string
+          contact_only: boolean
           created_at: string
           employee_count: number
           id: string
@@ -127,6 +128,7 @@ export type Database = {
           city?: string | null
           company_name: string
           contact_name: string
+          contact_only?: boolean
           created_at?: string
           employee_count: number
           id?: string
@@ -141,6 +143,7 @@ export type Database = {
           city?: string | null
           company_name?: string
           contact_name?: string
+          contact_only?: boolean
           created_at?: string
           employee_count?: number
           id?: string
@@ -4526,6 +4529,10 @@ export type Database = {
       store_pending_punches: {
         Args: { _file: string; _rows: Json }
         Returns: number
+      }
+      store_quick_campaign_lead: {
+        Args: { p_name: string; p_phone: string; p_source: string }
+        Returns: string
       }
       tenant_has_feature: {
         Args: { _feature: string; _tenant: string }

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canProvisionCompany, companyAccountSchema, demoSchema, campaignLeadSchema, validCallback, buildCompanySchema, visibleMasterCompany } from "./saas-rules";
+import { canProvisionCompany, companyAccountSchema, demoSchema, campaignLeadSchema, quickCampaignLeadSchema, validCallback, buildCompanySchema, visibleMasterCompany } from "./saas-rules";
 import { ALL_MODULES, type ModuleKey } from "./subscription-rules";
 import { adminLoginEmails, companyEmailDomain, normalizeDomain } from "./login-email";
 
@@ -31,6 +31,19 @@ export const submitCampaignLead = createServerFn({ method: "POST" })
     if (error) throw new Error("تعذّر إرسال الطلب؛ لو أرسلت طلبًا منذ قليل انتظر ربع ساعة.");
     const { notifyOwnerOfLead } = await import("./owner-alerts");
     await notifyOwnerOfLead({ ...data, id }, supabaseAdmin);
+    return { id };
+  });
+
+export const submitQuickCampaignLead = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => quickCampaignLeadSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: id, error } = await supabaseAdmin.rpc("store_quick_campaign_lead", {
+      p_name: data.contact_name, p_phone: data.phone, p_source: data.source,
+    });
+    if (error) throw new Error("تعذّر إرسال الطلب؛ لو أرسلت طلبًا منذ قليل انتظر ربع ساعة.");
+    const { notifyOwnerOfLead } = await import("./owner-alerts");
+    await notifyOwnerOfLead({ ...data, id, company_name: "", employee_count: null }, supabaseAdmin);
     return { id };
   });
 
