@@ -3,35 +3,13 @@ import { Bell, Smartphone, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { disablePush, enablePush, readPushState, type PushState } from "@/lib/push-client";
+import { playChime } from "@/lib/alert-sound";
 import { useMe } from "@/hooks/use-me";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type Notif = { id: string; title: string; body: string | null; is_read: boolean; created_at: string };
-
-function playChime() {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    [880, 1320].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.value = f;
-      const t = ctx.currentTime + i * 0.18;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-      o.connect(g).connect(ctx.destination);
-      o.start(t);
-      o.stop(t + 0.4);
-    });
-    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-  } catch {
-    /* sound blocked */
-  }
-}
 
 export function NotificationBell({ className }: { className?: string }) {
   const { data: me } = useMe();

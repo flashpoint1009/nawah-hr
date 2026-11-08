@@ -575,6 +575,13 @@
       "when": 1794078249675,
       "tag": "0081_unique_company_login_domains",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794147621083,
+      "tag": "0082_owner_lead_alerts",
+      "breakpoints": true
     }
   ]
 }

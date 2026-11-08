@@ -15,6 +15,8 @@ export const requestDemo = createServerFn({ method: "POST" })
       p_count: data.employee_count, p_callback: data.callback_at,
     });
     if (error) throw new Error("تعذّر إرسال الطلب؛ تحقق من البيانات أو انتظر إذا أرسلت طلبًا حديثًا.");
+    const { notifyOwnerOfLead } = await import("./owner-alerts");
+    await notifyOwnerOfLead({ ...data, id, source: "site" }, supabaseAdmin);
     return { id };
   });
 
@@ -27,6 +29,8 @@ export const submitCampaignLead = createServerFn({ method: "POST" })
       p_count: data.employee_count, p_challenge: data.challenge, p_city: data.city, p_source: data.source,
     });
     if (error) throw new Error("تعذّر إرسال الطلب؛ لو أرسلت طلبًا منذ قليل انتظر ربع ساعة.");
+    const { notifyOwnerOfLead } = await import("./owner-alerts");
+    await notifyOwnerOfLead({ ...data, id }, supabaseAdmin);
     return { id };
   });
 

@@ -11,6 +11,7 @@ import { ALL_FEATURES, ALL_MODULES, FEATURE_LABELS, MODULE_LABELS, type ModuleKe
 import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/hooks/use-me";
 import { PlatformRadar } from "@/components/hr/platform/PlatformRadar";
+import { LeadAlertsPanel } from "@/components/hr/platform/LeadAlertsPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, StatusBadge } from "@/components/hr/AppShell";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ function CompaniesPage() {
   return <div>
     <PageHeader title="الشركات وطلبات الديمو" action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setContractFor("")}><FileText />عقد لشركة جديدة</Button><Button asChild><Link to="/companies/new"><Plus />بناء شركة جديدة</Link></Button></div>} />
     <ContractDialog open={contractFor !== null} onOpenChange={v=>{ if(!v) setContractFor(null); }} companyName={contractFor ?? ""} />
+    <LeadAlertsPanel />
     <div className="mb-6 flex flex-wrap gap-2 border-b pb-3">
       <Button variant={tab==="radar"?"default":"ghost"} onClick={()=>setTab("radar")}>رادار المنصة</Button>
       <Button variant={tab==="demos"?"default":"ghost"} onClick={()=>setTab("demos")}>طلبات الديمو ({data.demos.filter(d=>d.status==="pending").length})</Button>
