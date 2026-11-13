@@ -135,13 +135,13 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId }:
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent dir="rtl" side={isMobile ? "bottom" : "left"} className={isMobile ? "flex h-[88dvh] flex-col gap-0 rounded-t-3xl p-0" : "flex w-full flex-col gap-0 p-0 sm:max-w-md"}>
-        <SheetHeader className="flex-row items-center gap-3 space-y-0 border-b px-4 py-3 text-start">
+        <SheetHeader className="flex-row items-center gap-3 space-y-0 border-b py-3 pe-4 ps-12 text-start">
           <AssistantOrb state={busy ? "thinking" : "idle"} className="h-10 w-10 shrink-0" />
           <div className="min-w-0 flex-1">
             <SheetTitle className="text-base">مساعد نواة</SheetTitle>
             <SheetDescription className="text-xs">{audience === "hr" ? "يقرأ بيانات شركتك حسب صلاحياتك" : "يقرأ بيانات فريقك المباشر فقط"} · للقراءة فقط</SheetDescription>
           </div>
-          <Button variant="ghost" size="sm" className="me-8 gap-1.5 text-xs" onClick={clear} disabled={busy || messages.length === 0}><RotateCcw className="h-3.5 w-3.5" /> محادثة جديدة</Button>
+          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={clear} disabled={busy || messages.length === 0}><RotateCcw className="h-3.5 w-3.5" /> محادثة جديدة</Button>
         </SheetHeader>
 
         <Conversation className="min-h-0 flex-1">
