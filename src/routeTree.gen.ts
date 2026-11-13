@@ -49,6 +49,7 @@ import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSitesRouteImport } from './routes/_authenticated/sites'
 import { Route as AuthenticatedStatutoryRouteImport } from './routes/_authenticated/statutory'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
+import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as AuthenticatedCompaniesNewRouteImport } from './routes/_authenticated/companies_.new'
 import { Route as AuthenticatedEmployeesIdRouteImport } from './routes/_authenticated/employees_.$id'
 import { Route as AuthenticatedPayslipIdRouteImport } from './routes/_authenticated/payslip.$id'
@@ -263,6 +264,11 @@ const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiAssistantRoute = ApiAssistantRouteImport.update({
+  id: '/api/assistant',
+  path: '/api/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCompaniesNewRoute =
   AuthenticatedCompaniesNewRouteImport.update({
     id: '/companies_/new',
@@ -342,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/sites': typeof AuthenticatedSitesRoute
   '/statutory': typeof AuthenticatedStatutoryRoute
   '/tasks': typeof AuthenticatedTasksRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/companies/new': typeof AuthenticatedCompaniesNewRoute
   '/employees/$id': typeof AuthenticatedEmployeesIdRoute
   '/payslip/$id': typeof AuthenticatedPayslipIdRoute
@@ -390,6 +397,7 @@ export interface FileRoutesByTo {
   '/sites': typeof AuthenticatedSitesRoute
   '/statutory': typeof AuthenticatedStatutoryRoute
   '/tasks': typeof AuthenticatedTasksRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/companies/new': typeof AuthenticatedCompaniesNewRoute
   '/employees/$id': typeof AuthenticatedEmployeesIdRoute
   '/payslip/$id': typeof AuthenticatedPayslipIdRoute
@@ -440,6 +448,7 @@ export interface FileRoutesById {
   '/_authenticated/sites': typeof AuthenticatedSitesRoute
   '/_authenticated/statutory': typeof AuthenticatedStatutoryRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/_authenticated/companies_/new': typeof AuthenticatedCompaniesNewRoute
   '/_authenticated/employees_/$id': typeof AuthenticatedEmployeesIdRoute
   '/_authenticated/payslip/$id': typeof AuthenticatedPayslipIdRoute
@@ -490,6 +499,7 @@ export interface FileRouteTypes {
     | '/sites'
     | '/statutory'
     | '/tasks'
+    | '/api/assistant'
     | '/companies/new'
     | '/employees/$id'
     | '/payslip/$id'
@@ -538,6 +548,7 @@ export interface FileRouteTypes {
     | '/sites'
     | '/statutory'
     | '/tasks'
+    | '/api/assistant'
     | '/companies/new'
     | '/employees/$id'
     | '/payslip/$id'
@@ -587,6 +598,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sites'
     | '/_authenticated/statutory'
     | '/_authenticated/tasks'
+    | '/api/assistant'
     | '/_authenticated/companies_/new'
     | '/_authenticated/employees_/$id'
     | '/_authenticated/payslip/$id'
@@ -607,6 +619,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StartRoute: typeof StartRoute
   TermsRoute: typeof TermsRoute
+  ApiAssistantRoute: typeof ApiAssistantRoute
   ApiPublicPushDispatchRoute: typeof ApiPublicPushDispatchRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -895,6 +908,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTasksRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/assistant': {
+      id: '/api/assistant'
+      path: '/api/assistant'
+      fullPath: '/api/assistant'
+      preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/companies_/new': {
       id: '/_authenticated/companies_/new'
       path: '/companies/new'
@@ -1033,6 +1053,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StartRoute: StartRoute,
   TermsRoute: TermsRoute,
+  ApiAssistantRoute: ApiAssistantRoute,
   ApiPublicPushDispatchRoute: ApiPublicPushDispatchRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
