@@ -16,11 +16,13 @@ const projectDir = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   vite: {
     resolve: {
-      alias: {
-        "entities/lib/decode.js": path.resolve(projectDir, "node_modules/entities/lib/decode.js"),
-        "entities/lib/encode.js": path.resolve(projectDir, "node_modules/entities/lib/encode.js"),
-        "entities": path.resolve(projectDir, "node_modules/entities"),
-      },
+      // Pin only the old `entities` entry points; newer subpaths (entities/escape, entities/decode)
+      // must resolve to each package's own nested copy, or the chat markdown renderer fails to load.
+      alias: [
+        { find: /^entities\/lib\/decode\.js$/, replacement: path.resolve(projectDir, "node_modules/entities/lib/decode.js") },
+        { find: /^entities\/lib\/encode\.js$/, replacement: path.resolve(projectDir, "node_modules/entities/lib/encode.js") },
+        { find: /^entities$/, replacement: path.resolve(projectDir, "node_modules/entities") },
+      ],
     },
   },
   tanstackStart: {
