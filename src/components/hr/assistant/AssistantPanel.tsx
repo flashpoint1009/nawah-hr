@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Clock, Inbox, RotateCcw, Search, Users, Plane } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowUpLeft, Zap, CalendarCheck, Clock, Inbox, RotateCcw, Search, Users, Plane } from "lucide-react";
 import type { ChatStatus } from "ai";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,9 +16,11 @@ import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import { ASSISTANT_SUGGESTIONS, type AssistantAudience } from "@/lib/assistant-rules";
 import { AssistantOrb } from "./AssistantOrb";
+import { matchQuickLinks, QUICK_LINKS, type QuickLink } from "@/lib/quick-router";
 
 type ToolPart = { type: "tool"; id: string; name: string; label: string; state: "input-available" | "output-available" | "output-error"; input: Record<string, unknown>; summary?: string; error?: string };
-type Part = { type: "text"; text: string } | ToolPart;
+type LinksPart = { type: "links"; links: QuickLink[] };
+type Part = { type: "text"; text: string } | ToolPart | LinksPart;
 type ChatMessage = { id: string; role: "user" | "assistant"; parts: Part[] };
 
 const TOOL_ICONS: Record<string, typeof Clock> = { attendance_day: CalendarCheck, lateness_ranking: Clock, pending_requests: Inbox, leave_overview: Plane, find_employee: Search, team_overview: Users };
@@ -37,7 +40,7 @@ function useHistory(userId: string) {
   });
 }
 
-export default function AssistantPanel({ open, onOpenChange, audience, userId }: { open: boolean; onOpenChange: (v: boolean) => void; audience: AssistantAudience; userId: string }) {
+export default function AssistantPanel({ open, onOpenChange, audience, userId, links }: { open: boolean; onOpenChange: (v: boolean) => void; audience: AssistantAudience; userId: string; links: string[] }) {
   const isMobile = useIsMobile();
   const qc = useQueryClient();
   const history = useHistory(userId);
@@ -45,6 +48,8 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId }:
   const [status, setStatus] = useState<ChatStatus>("ready");
   const abortRef = useRef<AbortController | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const allowedLinks = new Set(links);
+  const shortcuts = QUICK_LINKS.filter((l) => allowedLinks.has(l.screen)).slice(0, 4);
   const messages = [...(history.data ?? []), ...live];
   const busy = status === "submitted" || status === "streaming";
 
@@ -54,6 +59,13 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId }:
   const send = useCallback(async (text: string) => {
     const question = text.trim();
     if (!question || busy) return;
+    // Quick Router: navigation questions are answered locally, with no AI call or credit use.
+    const quick = matchQuickLinks(question, allowedLinks);
+    if (quick.length) {
+      const now = Date.now();
+      setLive((l) => [...l, { id: `live-u-${now}`, role: "user", parts: [{ type: "text", text: question }] }, { id: `live-q-${now}`, role: "assistant", parts: [{ type: "links", links: quick }] }]);
+      return;
+    }
     const assistantId = `live-a-${Date.now()}`;
     setLive((l) => [...l, { id: `live-u-${Date.now()}`, role: "user", parts: [{ type: "text", text: question }] }, { id: assistantId, role: "assistant", parts: [] }]);
     setStatus("submitted");
@@ -160,6 +172,8 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId }:
                   <MessageContent>
                     {m.parts.map((p, i) => p.type === "text" ? (
                       m.role === "assistant" ? <MessageResponse key={i} className="leading-7">{p.text}</MessageResponse> : <p key={i} className="whitespace-pre-wrap">{p.text}</p>
+                    ) : p.type === "links" ? (
+                      <QuickLinks key={i} links={p.links} onGo={() => onOpenChange(false)} />
                     ) : (
                       <ToolCard key={p.id} part={p} />
                     ))}
@@ -175,6 +189,7 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId }:
         <div ref={boxRef} className="space-y-2 border-t bg-background/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
           {messages.length === 0 && (
             <Suggestions>
+              {shortcuts.map((l) => <Suggestion key={l.screen} suggestion={l.title} onClick={() => void send(`افتح ${l.title}`)} disabled={busy} className="gap-1 rounded-full border-primary/40 text-xs"><Zap className="h-3 w-3 text-primary" />{l.title}</Suggestion>)}
               {ASSISTANT_SUGGESTIONS[audience].map((s) => <Suggestion key={s} suggestion={s} onClick={(q) => void send(q)} disabled={busy} className="rounded-full text-xs" />)}
             </Suggestions>
           )}
@@ -203,6 +218,20 @@ function ToolCard({ part }: { part: ToolPart }) {
         </ToolContent>
       </Tool>
       {part.summary && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="h-3.5 w-3.5 text-primary" /> {part.summary}</p>}
+    </div>
+  );
+}
+
+function QuickLinks({ links, onGo }: { links: QuickLink[]; onGo: () => void }) {
+  return (
+    <div className="w-full space-y-2">
+      <p className="flex items-center gap-1 text-xs text-muted-foreground"><Zap className="h-3 w-3 text-primary" /> رابط سريع — بدون استهلاك رصيد</p>
+      {links.map((l) => (
+        <Link key={l.screen} to={l.to} search={l.search as never} onClick={onGo} className="flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-primary hover:bg-accent">
+          <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{l.title}</p><p className="text-xs text-muted-foreground">{l.hint}</p></div>
+          <ArrowUpLeft className="h-4 w-4 shrink-0 text-primary" />
+        </Link>
+      ))}
     </div>
   );
 }

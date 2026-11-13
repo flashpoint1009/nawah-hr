@@ -19,7 +19,7 @@ export function AssistantLauncher({ eligible, userId }: { eligible: boolean; use
       const { data } = await supabase.auth.getSession();
       const res = await fetch("/api/assistant", { headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
       if (!res.ok) return null;
-      return (await res.json()) as { audience: AssistantAudience; tools: string[] };
+      return (await res.json()) as { audience: AssistantAudience; tools: string[]; links?: string[] };
     },
   });
   if (!eligible || !access.data) return null;
@@ -35,7 +35,7 @@ export function AssistantLauncher({ eligible, userId }: { eligible: boolean; use
       </button>
       {open && (
         <Suspense fallback={null}>
-          <AssistantPanel open={open} onOpenChange={setOpen} audience={access.data.audience} userId={userId} />
+          <AssistantPanel open={open} onOpenChange={setOpen} audience={access.data.audience} links={access.data.links ?? []} userId={userId} />
         </Suspense>
       )}
     </ClientOnly>

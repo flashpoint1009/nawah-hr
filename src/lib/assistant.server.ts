@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { canAccessApprovals } from "./role-rules";
 import { screenAllowed, SCREEN_CHOICES } from "./screen-access";
+import { QUICK_LINKS } from "./quick-router";
 import { routeFeature, type Entitlement } from "./subscription-rules";
 import {
   allowedTools, assistantAudience, ASSISTANT_DAILY_LIMIT, ASSISTANT_HISTORY_TURNS, ASSISTANT_TOOLS, clampRange,
@@ -41,7 +42,7 @@ function userClient(token: string): Db {
 }
 
 type Actor = {
-  db: Db; userId: string; tenantId: string; audience: AssistantAudience; tools: AssistantToolName[];
+  db: Db; userId: string; tenantId: string; audience: AssistantAudience; tools: AssistantToolName[]; links: string[];
   firstName: string; companyName: string;
 };
 
@@ -80,7 +81,7 @@ async function resolveActor(request: Request): Promise<Actor | Response> {
   // Plan features touched by the assistant's screens, checked once.
   const needed = new Set<Entitlement>();
   for (const t of Object.values(ASSISTANT_TOOLS)) {
-    for (const key of [t.hrScreen, "self:team"]) {
+    for (const key of [t.hrScreen, "self:team", ...QUICK_LINKS.map((l) => l.screen)]) {
       const choice = SCREEN_CHOICES.find((c) => c.key === key);
       const f = choice?.feature ?? (key.startsWith("/") ? routeFeature(key) : undefined);
       if (f) needed.add(f);
@@ -91,11 +92,13 @@ async function resolveActor(request: Request): Promise<Actor | Response> {
     const { data } = await db.rpc("tenant_has_feature", { _feature: f, _tenant: tenantId });
     featureMap.set(f, data === true);
   }));
-  const tools = allowedTools(audience, (screen) => screenAllowed(screen, ctx, screens, (f) => featureMap.get(f) === true));
+  const can = (screen: string) => screenAllowed(screen, ctx, screens, (f) => featureMap.get(f) === true);
+  const tools = allowedTools(audience, can);
+  const links = [...new Set(QUICK_LINKS.map((l) => l.screen))].filter((k) => (k === "self:team" ? audience === "manager" : audience === "hr") && can(k));
   if (!tools.length) return Response.json({ error: "لا توجد شاشات مسموحة لك يعتمد عليها المساعد" }, { status: 403 });
 
   const { data: tenant } = await db.from("tenants").select("name").eq("id", tenantId).maybeSingle();
-  return { db, userId, tenantId, audience, tools, firstName: (me.data?.full_name ?? "").split(" ")[0] ?? "", companyName: tenant?.name ?? "" };
+  return { db, userId, tenantId, audience, tools, links, firstName: (me.data?.full_name ?? "").split(" ")[0] ?? "", companyName: tenant?.name ?? "" };
 }
 
 type Emp = Person & { code: string | null; job: string | null; department: string | null; manager_id: string | null; hire_date: string | null; phone: string | null };
@@ -326,5 +329,5 @@ export async function handleAssistantRequest(request: Request): Promise<Response
 export async function assistantAccess(request: Request): Promise<Response> {
   const actor = await resolveActor(request);
   if (actor instanceof Response) return actor;
-  return Response.json({ audience: actor.audience, tools: actor.tools }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ audience: actor.audience, tools: actor.tools, links: actor.links }, { headers: { "cache-control": "no-store" } });
 }
