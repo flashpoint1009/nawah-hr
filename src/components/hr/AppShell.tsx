@@ -21,6 +21,7 @@ import { MasterCompanySelector } from "./settings/MasterCompanySelector";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { BackButton } from "./BackButton";
+import { AssistantLauncher } from "./assistant/AssistantLauncher";
 import { FirstPasswordGate } from "./FirstPasswordGate";
 import { CompanySetupPrompt } from "./CompanySetupPrompt";
 
@@ -236,6 +237,7 @@ export function AppShell() {
             <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
           ) : <><FirstPasswordGate /><CompanySetupPrompt /><WorkspaceNav /><Outlet /></>}
         </main>
+        {me && !me.isMaster && !me.suspension && <AssistantLauncher userId={me.user.id} eligible={me.isHr || me.canApprove} />}
         {!isPortal && (
           <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
             <div className="flex">
