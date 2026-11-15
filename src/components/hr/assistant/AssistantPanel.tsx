@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpLeft, Zap, CalendarCheck, Clock, Inbox, RotateCcw, Search, Users, Plane } from "lucide-react";
+import { ArrowUpLeft, Zap, CalendarCheck, Clock, Inbox, RotateCcw, Search, X, Users, Plane } from "lucide-react";
 import type { ChatStatus } from "ai";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
@@ -145,25 +144,28 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId, l
   const waiting = status === "submitted" && lastAssistant?.role === "assistant" && lastAssistant.parts.length === 0;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent dir="rtl" side={isMobile ? "bottom" : "left"} className={isMobile ? "flex h-[88dvh] flex-col gap-0 rounded-t-3xl p-0" : "flex w-full flex-col gap-0 p-0 sm:max-w-md"}>
-        <SheetHeader className="flex-row items-center gap-3 space-y-0 border-b py-3 pe-4 ps-12 text-start">
-          <AssistantOrb state={busy ? "thinking" : "idle"} className="h-10 w-10 shrink-0" />
+    <div role="dialog" aria-label="مساعد نواة" dir="rtl" onKeyDown={(e) => { if (e.key === "Escape") onOpenChange(false); }}
+      className={(isMobile ? "inset-x-3 bottom-24 h-[70dvh]" : "bottom-24 left-6 h-[min(560px,calc(100dvh-8rem))] w-[370px]") + " fixed z-50 flex flex-col overflow-hidden rounded-3xl border bg-background shadow-2xl animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-200 print:hidden"}>
+        <div className="flex items-center gap-2.5 bg-gradient-to-l from-primary/15 to-transparent px-3 py-2.5">
+          <AssistantOrb state={busy ? "thinking" : "idle"} wave={false} className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1">
-            <SheetTitle className="text-base">مساعد نواة</SheetTitle>
-            <SheetDescription className="text-xs">{audience === "hr" ? "يقرأ بيانات شركتك حسب صلاحياتك" : "يقرأ بيانات فريقك المباشر فقط"} · للقراءة فقط</SheetDescription>
+            <p className="text-sm font-bold leading-tight">مساعد نواة</p>
+            <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{busy ? "بيراجع البيانات…" : audience === "hr" ? "متصل · بيانات شركتك" : "متصل · فريقك المباشر"}</p>
           </div>
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={clear} disabled={busy || messages.length === 0}><RotateCcw className="h-3.5 w-3.5" /> محادثة جديدة</Button>
-        </SheetHeader>
+          <Button variant="ghost" size="icon-sm" title="محادثة جديدة" aria-label="محادثة جديدة" onClick={clear} disabled={busy || messages.length === 0}><RotateCcw className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="إغلاق" onClick={() => onOpenChange(false)}><X className="h-4 w-4" /></Button>
+        </div>
 
         <Conversation className="min-h-0 flex-1">
           <ConversationContent className="gap-5 px-4 py-4">
             {messages.length === 0 && !history.isPending ? (
-              <ConversationEmptyState className="gap-4 py-10" title="" description="">
-                <AssistantOrb className="h-20 w-20" />
-                <div className="space-y-1 text-center">
-                  <p className="font-semibold">أهلاً، اسألني عن {audience === "hr" ? "شركتك" : "فريقك"}</p>
-                  <p className="text-xs text-muted-foreground">الحضور والتأخير، الطلبات المعلقة، الإجازات، وبيانات الموظفين.</p>
+              <ConversationEmptyState className="gap-3 py-4" title="" description="">
+                <AssistantOrb className="h-16 w-16" />
+                <div className="rounded-2xl rounded-tr-sm bg-muted px-3 py-2 text-start text-sm">أهلاً 👋 أنا مساعدك. اسألني عن {audience === "hr" ? "شركتك" : "فريقك"} أو اختار من تحت.</div>
+                <div className="grid w-full grid-cols-2 gap-2">
+                  {ASSISTANT_SUGGESTIONS[audience].slice(0, 4).map((q) => (
+                    <button key={q} type="button" disabled={busy} onClick={() => void send(q)} className="rounded-xl border bg-card p-2.5 text-start text-xs font-medium leading-5 transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-accent active:scale-95 disabled:opacity-50">{q}</button>
+                  ))}
                 </div>
               </ConversationEmptyState>
             ) : (
@@ -189,20 +191,18 @@ export default function AssistantPanel({ open, onOpenChange, audience, userId, l
         <div ref={boxRef} className="space-y-2 border-t bg-background/80 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
           {messages.length === 0 && (
             <Suggestions>
-              {shortcuts.map((l) => <Suggestion key={l.screen} suggestion={l.title} onClick={() => void send(`افتح ${l.title}`)} disabled={busy} className="gap-1 rounded-full border-primary/40 text-xs"><Zap className="h-3 w-3 text-primary" />{l.title}</Suggestion>)}
-              {ASSISTANT_SUGGESTIONS[audience].map((s) => <Suggestion key={s} suggestion={s} onClick={(q) => void send(q)} disabled={busy} className="rounded-full text-xs" />)}
+              {shortcuts.map((l) => <Suggestion key={l.screen} suggestion={l.title} onClick={() => void send(`افتح ${l.title}`)} disabled={busy} className="gap-1 rounded-full border-primary/40 bg-primary/5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"><Zap className="h-3 w-3 text-primary" />{l.title}</Suggestion>)}
             </Suggestions>
           )}
           <PromptInput onSubmit={onSubmit} className="rounded-2xl">
-            <PromptInputTextarea placeholder="اسأل مثلًا: مين اتأخر النهارده؟" maxLength={1500} disabled={busy} className="min-h-12 text-sm" />
+            <PromptInputTextarea placeholder="اكتب سؤالك…" maxLength={1500} disabled={busy} className="min-h-10 py-2 text-sm" />
             <PromptInputFooter className="justify-end">
               <PromptInputSubmit status={status} onStop={stop} aria-label={busy ? "إيقاف" : "إرسال"} />
             </PromptInputFooter>
           </PromptInput>
           <p className="text-center text-[10px] text-muted-foreground">المساعد قد يخطئ — راجع الشاشة قبل أي قرار.</p>
         </div>
-      </SheetContent>
-    </Sheet>
+    </div>
   );
 }
 

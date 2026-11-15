@@ -533,11 +533,21 @@ span.pv-ico.pv-muted { background: var(--landing-canvas); }
   @page { size: A4; margin: 10mm; }
 }
 
-/* «مساعد نواة» identity: breathing glass core (navy → teal, coral glint). */
-.nawah-orb { position: relative; display: inline-block; border-radius: 9999px; background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--primary-foreground) 90%, transparent) 0 7%, transparent 24%), radial-gradient(circle at 72% 76%, color-mix(in oklab, var(--gold) 75%, transparent) 0, transparent 40%), linear-gradient(150deg, var(--primary) 0%, color-mix(in oklab, var(--primary) 45%, var(--foreground)) 55%, var(--foreground) 100%); box-shadow: inset 0 1px 2px color-mix(in oklab, var(--primary-foreground) 45%, transparent), 0 10px 28px -8px color-mix(in oklab, var(--primary) 70%, transparent); animation: orb-breathe 4.5s ease-in-out infinite; }
-.nawah-orb::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid color-mix(in oklab, var(--primary) 45%, transparent); animation: orb-halo 4.5s ease-out infinite; pointer-events: none; }
-.nawah-orb-core { position: absolute; inset: 22%; border-radius: inherit; background: radial-gradient(circle, color-mix(in oklab, var(--primary-foreground) 35%, transparent), transparent 70%); filter: blur(1px); }
-.nawah-orb[data-state="thinking"], .nawah-orb[data-state="thinking"]::after { animation-duration: 1.3s; }
-@keyframes orb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-@keyframes orb-halo { 0% { transform: scale(0.92); opacity: .7; } 100% { transform: scale(1.35); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .nawah-orb, .nawah-orb::after { animation: none; } }
+/* «مساعد نواة» identity: friendly robot (navy head, teal eyes, coral antenna). */
+.nawah-bot { display: inline-block; animation: bot-float 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 14px color-mix(in oklab, var(--primary) 40%, transparent)); }
+.nawah-bot .nb-head { fill: var(--foreground); }
+.nawah-bot .nb-body { fill: color-mix(in oklab, var(--foreground) 82%, var(--primary)); }
+.nawah-bot .nb-screen { fill: color-mix(in oklab, var(--foreground) 55%, black); }
+.nawah-bot .nb-eye { fill: var(--primary); transform-box: fill-box; transform-origin: center; animation: bot-blink 4s infinite; }
+.nawah-bot .nb-smile { stroke: var(--primary); }
+.nawah-bot .nb-stroke { stroke: color-mix(in oklab, var(--foreground) 82%, var(--primary)); }
+.nawah-bot .nb-antenna { fill: var(--gold); animation: bot-glow 2s ease-in-out infinite; }
+.nawah-bot .nb-wave { transform-box: fill-box; transform-origin: 50% 100%; animation: bot-wave 2.6s ease-in-out infinite; }
+.nawah-bot[data-state="thinking"] .nb-eye { animation: bot-scan 0.9s ease-in-out infinite; }
+.nawah-bot[data-state="thinking"] .nb-antenna { animation-duration: .6s; }
+@keyframes bot-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes bot-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes bot-glow { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes bot-wave { 0%,55%,100% { transform: rotate(0); } 62% { transform: rotate(-28deg); } 70% { transform: rotate(8deg); } 78% { transform: rotate(-24deg); } 86% { transform: rotate(4deg); } }
+@keyframes bot-scan { 0%,100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+@media (prefers-reduced-motion: reduce) { .nawah-bot, .nawah-bot * { animation: none !important; } }

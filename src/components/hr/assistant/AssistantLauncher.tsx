@@ -27,11 +27,12 @@ export function AssistantLauncher({ eligible, userId }: { eligible: boolean; use
     <ClientOnly>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((v) => !v)}
         aria-label="افتح مساعد نواة"
-        className="fixed bottom-24 left-4 z-40 grid h-14 w-14 place-items-center rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring md:bottom-6 md:left-6 print:hidden"
+        className="fixed bottom-24 left-4 z-40 grid h-14 w-14 place-items-center group rounded-full outline-none transition-transform hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring md:bottom-6 md:left-6 print:hidden"
       >
-        <AssistantOrb className="h-14 w-14" />
+        <AssistantOrb state="idle" wave={!open} className="h-14 w-14" />
+        {!open && <span className="pointer-events-none absolute bottom-full left-0 mb-1 whitespace-nowrap rounded-full rounded-bl-sm bg-foreground px-2.5 py-1 text-[11px] font-semibold text-background shadow-lg">محتاج مساعدة؟</span>}
       </button>
       {open && (
         <Suspense fallback={null}>
