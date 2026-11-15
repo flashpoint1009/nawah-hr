@@ -533,21 +533,11 @@ span.pv-ico.pv-muted { background: var(--landing-canvas); }
   @page { size: A4; margin: 10mm; }
 }
 
-/* «مساعد نواة» identity: friendly robot (navy head, teal eyes, coral antenna). */
-.nawah-bot { display: inline-block; animation: bot-float 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 14px color-mix(in oklab, var(--primary) 40%, transparent)); }
-.nawah-bot .nb-head { fill: var(--foreground); }
-.nawah-bot .nb-body { fill: color-mix(in oklab, var(--foreground) 82%, var(--primary)); }
-.nawah-bot .nb-screen { fill: color-mix(in oklab, var(--foreground) 55%, black); }
-.nawah-bot .nb-eye { fill: var(--primary); transform-box: fill-box; transform-origin: center; animation: bot-blink 4s infinite; }
-.nawah-bot .nb-smile { stroke: var(--primary); }
-.nawah-bot .nb-stroke { stroke: color-mix(in oklab, var(--foreground) 82%, var(--primary)); }
-.nawah-bot .nb-antenna { fill: var(--gold); animation: bot-glow 2s ease-in-out infinite; }
-.nawah-bot .nb-wave { transform-box: fill-box; transform-origin: 50% 100%; animation: bot-wave 2.6s ease-in-out infinite; }
-.nawah-bot[data-state="thinking"] .nb-eye { animation: bot-scan 0.9s ease-in-out infinite; }
-.nawah-bot[data-state="thinking"] .nb-antenna { animation-duration: .6s; }
-@keyframes bot-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes bot-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-@keyframes bot-glow { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
-@keyframes bot-wave { 0%,55%,100% { transform: rotate(0); } 62% { transform: rotate(-28deg); } 70% { transform: rotate(8deg); } 78% { transform: rotate(-24deg); } 86% { transform: rotate(4deg); } }
-@keyframes bot-scan { 0%,100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+/* «مساعد نواة» identity: robot mascot image with float + wave sway. */
+.nawah-bot { display: inline-block; transform-origin: 50% 90%; animation: bot-float 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 12px color-mix(in oklab, var(--primary) 35%, transparent)); }
+.nawah-bot[data-wave="true"] { animation: bot-float 3.2s ease-in-out infinite, bot-wave 3.6s ease-in-out infinite; }
+.nawah-bot[data-state="thinking"] { animation: bot-bounce .7s ease-in-out infinite; }
+@keyframes bot-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes bot-wave { 0%,50%,100% { rotate: 0deg; } 58% { rotate: -9deg; } 66% { rotate: 6deg; } 74% { rotate: -7deg; } 82% { rotate: 3deg; } }
+@keyframes bot-bounce { 0%,100% { translate: 0 0; scale: 1; } 50% { translate: 0 -3px; scale: 1.04; } }
 @media (prefers-reduced-motion: reduce) { .nawah-bot, .nawah-bot * { animation: none !important; } }
