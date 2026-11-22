@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_POLICY, validatePolicy, validateTiers, type CompanyPolicy } from "../company-policy";
-import { chargeableLateness, dayLateness, tierDaysFor } from "../lateness-policy";
+import { capDayMinutes, chargeableLateness, dayLateness, shiftDurationMinutes, tierDaysFor } from "../lateness-policy";
 import { computePayrollEntry } from "../payroll-engine";
 import { validateAnnualRequest } from "../leave-rules";
 
@@ -68,5 +68,42 @@ describe("annual leave request rules", () => {
   });
   it("max below min cannot be saved", () => {
     expect(validatePolicy({ ...DEFAULT_POLICY, annual_min_days_per_request: 3, annual_max_days_per_request: 2 }).length).toBeGreaterThan(0);
+  });
+});
+
+
+describe("lateness caps (impossible-values fix)", () => {
+  it("a day never carries more late minutes than the shift length: 21:13 on a 09:00–17:00 shift caps at 480, not 733", () => {
+    expect(dayLateness("21:13", null, shift, "none").late).toBe(480);
+    expect(dayLateness("21:13", null, shift, "daily").late).toBe(465); // 480 − 15 shift grace
+  });
+
+  it("overnight shifts measure their wrapped length (22:00–06:00 = 480) and still count lateness", () => {
+    const night = { start_time: "22:00", end_time: "06:00", grace_minutes: 0, is_overnight: true };
+    expect(shiftDurationMinutes(night)).toBe(480);
+    expect(dayLateness("23:30", null, night, "none").late).toBe(90);
+    expect(dayLateness("23:30", null, night, "none").early).toBe(0); // overnight: no early-leave from raw times
+  });
+
+  it("early leave is capped at the shift length too", () => {
+    expect(dayLateness("09:00", "05:00", shift, "none").early).toBe(480); // not 720
+    expect(dayLateness("09:00", "16:30", shift, "none").early).toBe(30); // normal case unchanged
+  });
+
+  it("capDayMinutes bounds corrupt stored rows to the working day and floors negatives at 0, without mutating the input", () => {
+    const rows = [
+      { date: "2026-11-05", late_minutes: 733 },
+      { date: "2026-11-06", late_minutes: 45, early_leave_minutes: 900 },
+      { date: "2026-11-07", late_minutes: -20 },
+    ];
+    const capped = capDayMinutes(rows, 480);
+    expect(capped.map((r) => r.late_minutes)).toEqual([480, 45, 0]);
+    expect(capped[1]!.early_leave_minutes).toBe(480);
+    expect(rows[0]!.late_minutes).toBe(733);
+  });
+
+  it("the payroll charge never exceeds one working day per corrupt day: 733 and 734 stored minutes charge as 480 + 480", () => {
+    const policy = p({ late_grace_mode: "none" });
+    expect(chargeableLateness(capDayMinutes(days([733, 734]), 480), policy).minutes).toBe(960);
   });
 });

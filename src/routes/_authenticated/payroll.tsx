@@ -17,7 +17,7 @@ import { todayCairo, useDepartments, useEmployees, usePayPlans } from "@/hooks/u
 import { fetchAll } from "@/hooks/fetch-all";
 import { computePayrollEntry, planMedicalInsurance, restDayOvertimeMinutes } from "@/lib/payroll-engine";
 import { planItemTotals, type PayPlanItem } from "@/lib/pay-plan-rules";
-import { chargeableLateness } from "@/lib/lateness-policy";
+import { capDayMinutes, chargeableLateness } from "@/lib/lateness-policy";
 import { useCompanyPolicy } from "@/hooks/use-company-policy";
 import { usePolicyFor } from "@/hooks/use-plan-policy";
 import { attendancePaidDays, daysLeftInCycle, payrollCycle, payrollMonthOf, withoutHolidays } from "@/lib/payroll-cycle";
@@ -149,7 +149,8 @@ function Payroll() {
           approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
         });
         const unpaid = byAttendance ? (pol.unrecorded_day_unpaid ? days.unrecordedDays : 0) + days.beforeHireDays : 0;
-        const charged = withoutHolidays(a, holidays);
+        // Rule: a stored day can never charge more late/early minutes than one working day — corrupt punches are capped, not passed to money.
+        const charged = capDayMinutes(withoutHolidays(a, holidays), (policy.work_hours_per_day || 8) * 60);
         const lateMinutes = charged.reduce((s, r) => s + r.late_minutes, 0);
         const earlyMinutes = charged.reduce((s, r) => s + (r.early_leave_minutes ?? 0), 0);
         const overtimeMinutes = a.reduce((s, r) => s + r.overtime_minutes, 0);
