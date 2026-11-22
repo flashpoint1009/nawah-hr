@@ -553,7 +553,7 @@ function Payroll() {
                       <td className={`${td} bg-primary/5 font-semibold text-destructive`}>{money(c.deductions)}</td>
                       <td className={`${td} font-bold ${c.net < 0 ? "text-destructive" : "text-success"}`}>{money(c.net)}</td>
                       <td className={td} dir="ltr">{unlocked ? e?.bank_account || "—" : e?.bank_account ? "••••" : "—"}</td>
-                      <td className={td}>{Number(r.worked_days)}{Number(r.unpaid_days) > 0 && <span className="ms-1 text-destructive" title="أيام بلا تسجيل">(−{Number(r.unpaid_days)})</span>}</td>
+                      <td className={td}>{Number(r.worked_days)}{Number(r.unpaid_days) > 0 && <span className="ms-1 text-destructive" title="أيام بلا تسجيل تُخصم من الراتب">(خصم {Number(r.unpaid_days)})</span>}</td>
                       <td className={td}>{Number(r.late_minutes) + Number(r.early_leave_minutes)}</td>
                       <td className={td}>{Number(r.leave_days)}</td>
                       <td className={td}>{money(Number(r.social_insurance_comp))}</td>
