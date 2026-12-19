@@ -63,7 +63,7 @@ function SettingsPage() {
       if (errors.length) throw new Error(errors[0]);
       if (!me?.tenantId) throw new Error("سجل الدخول");
       const { error } = await supabase.from("payroll_settings").upsert({
-        tenant_id: me.tenantId, ...draft, late_tiers: draft.late_tiers as unknown as Json,
+        tenant_id: me.tenantId, ...draft, late_tiers: draft.late_tiers as unknown as NonNullable<Json>,
         updated_by: me.user.id, updated_at: new Date().toISOString(),
       });
       if (error) throw error;

@@ -3611,6 +3611,7 @@ export type Database = {
           annual_monthly_accrual: number
           annual_monthly_limit: number
           annual_notice_days: number
+          attendance_start_date: string | null
           casual_auto_approve: boolean
           casual_max_consecutive: number
           casual_max_per_year: number
@@ -3644,6 +3645,7 @@ export type Database = {
           annual_monthly_accrual?: number
           annual_monthly_limit?: number
           annual_notice_days?: number
+          attendance_start_date?: string | null
           casual_auto_approve?: boolean
           casual_max_consecutive?: number
           casual_max_per_year?: number
@@ -3676,6 +3678,7 @@ export type Database = {
           annual_monthly_accrual?: number
           annual_monthly_limit?: number
           annual_notice_days?: number
+          attendance_start_date?: string | null
           casual_auto_approve?: boolean
           casual_max_consecutive?: number
           casual_max_per_year?: number
@@ -4425,6 +4428,7 @@ export type Database = {
           annual_monthly_accrual: number
           annual_monthly_limit: number
           annual_notice_days: number
+          attendance_start_date: string | null
           casual_auto_approve: boolean
           casual_max_consecutive: number
           casual_max_per_year: number

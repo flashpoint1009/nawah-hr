@@ -610,6 +610,13 @@
       "when": 1795362043203,
       "tag": "0086_cap_lateness_to_shift_length",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797669820250,
+      "tag": "0087_attendance_start_date",
+      "breakpoints": true
     }
   ]
 }
