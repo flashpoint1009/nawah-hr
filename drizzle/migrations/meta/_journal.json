@@ -617,6 +617,13 @@
       "when": 1797669820250,
       "tag": "0087_attendance_start_date",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797670625497,
+      "tag": "0088_fix_request_notification_record_kind",
+      "breakpoints": true
     }
   ]
 }
