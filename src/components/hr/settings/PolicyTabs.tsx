@@ -174,7 +174,7 @@ export function AttendanceTab({ draft, set, canEdit, policy, dirty, scope = "com
         </div>
       </Section>
 
-      <Section title="بداية احتساب الحضور والغياب" hint="الأيام قبل التاريخ ده مش بتتحسب غياب ولا بتتخصم. مفيدة لما الشركة تبدأ تسجيل البصمة في نص الشهر">
+      {!isNamed && <Section title="بداية احتساب الحضور والغياب" hint="الأيام قبل التاريخ ده مش بتتحسب غياب ولا بتتخصم. مفيدة لما الشركة تبدأ تسجيل البصمة في نص الشهر">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
             <Label className="text-sm">بداية الاحتساب</Label>
@@ -190,7 +190,7 @@ export function AttendanceTab({ draft, set, canEdit, policy, dirty, scope = "com
             ? "أي يوم قبل التاريخ ده مش هيتحسب غياب، ومش هيتخصم منه يوم، لا في الشاشة ولا في مسير الرواتب."
             : "من غير تاريخ: الاحتساب من تاريخ تعيين كل موظف. أي يوم بعده من غير بصمة بيتحسب غياب."}
         </p>
-      </Section>
+      </Section>}
 
       {!isNamed && <GpsAttendanceCard canEdit={canEdit} />}
       {canEdit && !isNamed && policy && <RecomputeCard policy={policy} dirty={!!dirty} />}
