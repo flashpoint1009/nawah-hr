@@ -145,7 +145,7 @@ function Payroll() {
         const byAttendance = e.pay_basis !== "monthly" && !plan?.attendance_exempt;
         const pol = policyFor(e);
         const days = attendancePaidDays({
-          cycle: { from: start, to: end }, today, hireDate: e.hire_date, rows: a, holidays, weekendDays: pol.weekend_days,
+          cycle: { from: start, to: end }, today, hireDate: e.hire_date, startDate: pol.attendance_start_date, rows: a, holidays, weekendDays: pol.weekend_days,
           approvedLeave: (cover.data ?? []).filter((l) => l.user_id === e.id).map((l) => ({ start: l.start_date, end: l.end_date })),
         });
         const unpaid = byAttendance ? (pol.unrecorded_day_unpaid ? days.unrecordedDays : 0) + days.beforeHireDays : 0;

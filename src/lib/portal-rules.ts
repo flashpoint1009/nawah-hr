@@ -58,6 +58,12 @@ export function monthHours(rows: PortalAttendance[], shiftMin: number, ym: strin
 
 export type MonthDays = { attended: number; elapsedWorkdays: number; pct: number };
 
+/** The later of the hire date and the company start date: the first day attendance is judged. */
+export function laterDate(a?: string | null, b?: string | null): string | null {
+  if (a && b) return a >= b ? a : b;
+  return a ?? b ?? null;
+}
+
 export type DailyAttendanceStatus = "present" | "late" | "absent" | "leave" | "mission" | "off" | "holiday" | "unrecorded" | "future";
 export type PortalPermission = { request_date: string; kind: string; status: string; minutes: number };
 export type PortalDay = {
@@ -74,10 +80,11 @@ export type PortalDay = {
 export function portalMonthReport(
   rows: PortalAttendance[], leaves: PortalLeave[], permissions: PortalPermission[],
   holidays: { holiday_date: string; name: string }[], ym: string, today: string,
-  weekendDays: readonly number[] = [5], hireDate?: string,
+  weekendDays: readonly number[] = [5], hireDate?: string, startDate?: string | null,
 ): PortalDay[] {
   const byDate = new Map(rows.map((row) => [row.date, row]));
-  return monthDays(ym).filter((date) => !hireDate || date >= hireDate).map((date) => {
+  const judgedFrom = laterDate(hireDate, startDate);
+  return monthDays(ym).filter((date) => !judgedFrom || date >= judgedFrom).map((date) => {
     const row = byDate.get(date);
     const leave = leaves.find((l) => l.status === "approved" && l.start_date <= date && l.end_date >= date);
     const holiday = holidays.find((h) => h.holiday_date === date);
@@ -102,8 +109,8 @@ export function portalMonthReport(
  * Month-attendance progress in days: days with an actual check-in punch vs
  * elapsed working days. Fridays (or the company's weekend days) don't count.
  */
-export function monthDaysPresent(rows: PortalAttendance[], ym: string, today: string, weekendDays: readonly number[] = [5]): MonthDays {
-  const elapsedWorkdays = monthDays(ym).filter((d) => d <= today && !isWeekend(d, weekendDays)).length;
+export function monthDaysPresent(rows: PortalAttendance[], ym: string, today: string, weekendDays: readonly number[] = [5], startDate?: string | null): MonthDays {
+  const elapsedWorkdays = monthDays(ym).filter((d) => d <= today && !isWeekend(d, weekendDays) && (!startDate || d >= startDate)).length;
   const attended = rows.filter((r) => r.date.startsWith(ym) && r.check_in_at).length;
   const pct = elapsedWorkdays > 0 ? Math.min(100, Math.round((attended / elapsedWorkdays) * 100)) : 0;
   return { attended, elapsedWorkdays, pct };

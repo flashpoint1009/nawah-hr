@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import {
   Settings2, PencilLine, ListChecks, ShoppingBag, FileText,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
-  Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
+  Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3, Lock,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
@@ -16,7 +16,7 @@ import logo from "@/assets/nawah-logo.png";
 import { NotificationBell } from "./NotificationBell";
 import { useSubscription } from "@/hooks/use-subscription";
 import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
-import { screenAllowed, screenForPath } from "@/lib/screen-access";
+import { SCREEN_CHOICES, screenAllowed, screenForPath } from "@/lib/screen-access";
 import { MasterCompanySelector } from "./settings/MasterCompanySelector";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { WorkspaceNav } from "./WorkspaceNav";
@@ -26,6 +26,8 @@ import { FirstPasswordGate } from "./FirstPasswordGate";
 import { CompanySetupPrompt } from "./CompanySetupPrompt";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
+/** A screen the company package does not include: still listed for HR, marked locked instead of disappearing. */
+type ShownItem = NavItem & { locked?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
 const MOBILE_TABS: NavItem[] = [
   { to: "/dashboard", label: "الرئيسية", icon: LayoutDashboard, mgr: true },
@@ -102,14 +104,18 @@ export function AppShell() {
   const { data: me } = useMe();
   const subscription = useSubscription();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const requiredFeature = routeFeature(path);
   const allowedPath = (p: string) => { const feature = routeFeature(p); return !feature || subscription.has(feature); };
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuLayout = useMyMenu();
-  const canSee = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, subscription.has));
-  const visible = menuLayout.sections.map(s => ({ title: s.title, id: s.id, icon: SECTIONS.find(original => original.items.some(i => s.items.includes(i.to)))?.icon ?? Menu, items: s.items.flatMap(key => SECTIONS.flatMap(original => original.items).filter(i => i.to === key && canSee(i))) })).filter(s => s.items.length);
+  // Role, company ceiling and ownership: the "not your role" boundary, independent of the company package.
+  const roleOk = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, () => true));
+  // Package boundary: screens the company did not buy stay listed (locked) for HR instead of vanishing without a word.
+  const planOk = (i: NavItem) => allowedPath(i.to) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, subscription.has));
+  const canSee = (i: NavItem) => roleOk(i) && planOk(i);
+  const sectionItems = (key: string): ShownItem[] => SECTIONS.flatMap(original => original.items).filter(i => i.to === key && (canSee(i) || (!!me?.isHr && roleOk(i)))).map(i => ({ ...i, locked: !canSee(i) }));
+  const visible: { title: string; id: string; icon: typeof Users; items: ShownItem[] }[] = menuLayout.sections.map(s => ({ title: s.title, id: s.id, icon: SECTIONS.find(original => original.items.some(i => s.items.includes(i.to)))?.icon ?? Menu, items: s.items.flatMap(sectionItems) })).filter(s => s.items.length);
   // Master owns the platform: their own console sidebar; company screens appear only while monitoring a company.
   const monitoring = !!me?.isMaster && !!me.tenantId && me.tenantId !== me.profile?.tenant_id;
   if (me?.isMaster) {
@@ -123,7 +129,9 @@ export function AppShell() {
     visible.splice(0, visible.length, platform, ...company);
   }
   const screenKey = screenForPath(path);
-  const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, subscription.has)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i))));
+  // The route's package feature: a route feature (e.g. payroll) or the screen's own feature (e.g. a settings tab).
+  const featureKey = routeFeature(path) ?? (screenKey ? SCREEN_CHOICES.find((c) => c.key === screenKey)?.feature : undefined);
+  const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, () => true)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !roleOk(i))));
   const employeeOnly = !!me && !me.isHr;
   useEffect(() => { if (employeeOnly && path === "/dashboard") navigate({ to: "/m", replace: true }); }, [employeeOnly, path, navigate]);
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.id;
@@ -151,9 +159,10 @@ export function AppShell() {
                 {s.items.map((n) => {
                   const on = isIn(path, n.to);
                   return (
-                    <Link key={n.to} to={n.to} className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-sidebar-foreground hover:bg-muted hover:text-foreground"}`}>
+                    <Link key={n.to} to={n.to} title={n.locked ? "غير مشمولة في باقة الشركة الحالية" : undefined} className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-sidebar-foreground hover:bg-muted hover:text-foreground"} ${n.locked ? "opacity-60" : ""}`}>
                       {on && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-sidebar-primary" />}
                       <n.icon className="h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110" /> <span className="truncate">{n.label}</span>
+                      {n.locked && <Lock className="ms-auto h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="غير مشمولة في الباقة" />}
                     </Link>
                   );
                 })}
@@ -190,9 +199,10 @@ export function AppShell() {
                         <AccordionContent className="pb-1">
                           {s.items.map((n) => (
                             <Link key={n.to} to={n.to} onClick={() => setMenuOpen(false)}
-                              className="flex items-center gap-3 rounded-lg py-2 pe-3 ps-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              className={`flex items-center gap-3 rounded-lg py-2 pe-3 ps-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${n.locked ? "opacity-60" : ""}`}
                               activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold" }}>
                               <n.icon className="h-4 w-4" /> {n.label}
+                              {n.locked && <Lock className="ms-auto h-3.5 w-3.5 shrink-0" aria-label="غير مشمولة في الباقة" />}
                             </Link>
                           ))}
                         </AccordionContent>
@@ -233,15 +243,15 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
-          {!me ? <p className="text-muted-foreground">جارٍ التحميل…</p> : blocked ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">هذه الصفحة غير متاحة لدورك</h1></div> : subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
-            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
+          {!me ? <p className="text-muted-foreground">جارٍ التحميل…</p> : blocked ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">هذه الصفحة غير متاحة لدورك</h1></div> : subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : featureKey && !subscription.has(featureKey) ? (
+            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[featureKey]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · الشاشة متاحة في باقة أعلى، ومدير النظام هو من يغيّر باقة الشركة.</p></div>
           ) : <><FirstPasswordGate /><CompanySetupPrompt /><WorkspaceNav /><Outlet /></>}
         </main>
         {me && !me.isMaster && !me.suspension && <AssistantLauncher userId={me.user.id} eligible={me.isHr || me.canApprove} />}
         {!isPortal && (
           <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
             <div className="flex">
-              {visible.flatMap(s => s.items).filter(i => MOBILE_TABS.some(t => t.to === i.to)).map((t) => (
+              {visible.flatMap(s => s.items).filter(i => !i.locked && MOBILE_TABS.some(t => t.to === i.to)).map((t) => (
                 <Link key={t.to} to={t.to}
                   className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
                   activeProps={{ className: "text-primary" }}>

@@ -16,6 +16,14 @@ describe("company policy", () => {
     expect(validatePolicy(p)).toEqual([]);
   });
 
+  it("attendance start date is optional and only accepts a real ISO date", () => {
+    expect(normalizePolicy(null).attendance_start_date).toBeNull();
+    expect(normalizePolicy({ attendance_start_date: "2026-12-19" }).attendance_start_date).toBe("2026-12-19");
+    expect(normalizePolicy({ attendance_start_date: "19/12/2026" }).attendance_start_date).toBeNull();
+    expect(normalizePolicy({ attendance_start_date: "" }).attendance_start_date).toBeNull();
+    expect(validatePolicy({ ...DEFAULT_POLICY, attendance_start_date: "2026-12-19" })).toEqual([]);
+  });
+
   it("third forgotten punch costs the penalty, first two are free", () => {
     expect(forgottenPunchPenalty(2, DEFAULT_POLICY)).toBe(0);
     expect(forgottenPunchPenalty(3, DEFAULT_POLICY)).toBe(1);

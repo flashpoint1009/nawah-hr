@@ -17,6 +17,18 @@ describe("portalMonthReport", () => {
     expect(report().find((d) => d.date === "2026-10-02")?.status).toBe("off");
     expect(report().find((d) => d.date === "2026-10-03")?.status).toBe("off");
   });
+  it("days before the company start date are not shown, so they never count as absence", () => {
+    const days = portalMonthReport([], [], [], [], "2026-12", "2026-12-19", [5], "2026-09-01", "2026-12-19");
+    expect(days[0]?.date).toBe("2026-12-19");
+    expect(days).toHaveLength(13);
+    expect(days.some((d) => d.status === "absent")).toBe(false);
+    const hired = portalMonthReport([], [], [], [], "2026-12", "2026-12-19", [5], "2026-12-10", "2026-12-01");
+    expect(hired[0]?.date).toBe("2026-12-10");
+  });
+  it("elapsed working days ignore the days before the start date", () => {
+    expect(monthDaysPresent([], "2026-12", "2026-12-19", [5], "2026-12-14").elapsedWorkdays).toBe(5);
+    expect(monthDaysPresent([], "2026-12", "2026-12-19", [5]).elapsedWorkdays).toBe(16);
+  });
   it("distinguishes approved leave from absence and ignores pending leave", () => {
     const leave = { user_id: "u", leave_type: "annual", days: 1, paid_days: 1, status: "approved", start_date: "2026-10-04", end_date: "2026-10-04" };
     expect(report([leave]).find((d) => d.date === "2026-10-04")?.status).toBe("leave");

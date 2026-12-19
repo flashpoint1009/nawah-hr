@@ -3547,6 +3547,7 @@ export type Database = {
         Row: {
           activity_attendance_min: number
           annual_borrow_limit: number
+          attendance_start_date: string | null
           annual_eligibility_months: number
           annual_max_days_per_request: number
           annual_min_days_per_request: number
@@ -3579,6 +3580,7 @@ export type Database = {
         Insert: {
           activity_attendance_min?: number
           annual_borrow_limit?: number
+          attendance_start_date?: string | null
           annual_eligibility_months?: number
           annual_max_days_per_request?: number
           annual_min_days_per_request?: number
@@ -3611,6 +3613,7 @@ export type Database = {
         Update: {
           activity_attendance_min?: number
           annual_borrow_limit?: number
+          attendance_start_date?: string | null
           annual_eligibility_months?: number
           annual_max_days_per_request?: number
           annual_min_days_per_request?: number

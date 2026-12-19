@@ -14,6 +14,7 @@ const policySchema = z.object({
   annual_min_days_per_request: z.number(), annual_max_days_per_request: z.number(), annual_notice_days: z.number(),
   casual_max_consecutive: z.number(), casual_max_per_year: z.number(), casual_auto_approve: z.boolean(),
   salary_day_divisor: z.number(), work_hours_per_day: z.number(),
+  attendance_start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
 }).superRefine((p, ctx) => validatePolicy(p).forEach(message => ctx.addIssue({ code: "custom", message })));
 
 export const setupSiteSchema = z.object({

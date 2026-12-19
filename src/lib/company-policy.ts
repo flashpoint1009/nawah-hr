@@ -15,6 +15,8 @@ export type CompanyPolicy = {
   weekend_days: number[];
   /** Attendance-based pay: a day with no record at all is deducted (one day value). */
   unrecorded_day_unpaid: boolean;
+  /** First day attendance and absence are judged (company «بداية الاحتساب»). Days before it are neither paid nor deducted; null = from each employee's hire date. */
+  attendance_start_date: string | null;
   late_grace_mode: LateGraceMode;
   late_monthly_grace_minutes: number;
   early_leave_mode: EarlyLeaveMode;
@@ -51,6 +53,7 @@ export const DEFAULT_POLICY: CompanyPolicy = {
   cycle_start_day: 1,
   weekend_days: [5],
   unrecorded_day_unpaid: true,
+  attendance_start_date: null,
   late_grace_mode: "daily_monthly",
   late_monthly_grace_minutes: 60,
   early_leave_mode: "with_late",
@@ -99,6 +102,8 @@ function normalizeTiers(v: unknown): LateTier[] {
 }
 
 /** Fill a (possibly partial / missing) settings row with defaults. */
+const isoDate = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
 export function normalizePolicy(row: Partial<Record<keyof CompanyPolicy, unknown>> | null | undefined): CompanyPolicy {
   const r = row ?? {};
   const D = DEFAULT_POLICY;
@@ -108,6 +113,7 @@ export function normalizePolicy(row: Partial<Record<keyof CompanyPolicy, unknown
     cycle_start_day: num(r.cycle_start_day, D.cycle_start_day),
     weekend_days: [...new Set(weekend)].sort(),
     unrecorded_day_unpaid: bool(r.unrecorded_day_unpaid, D.unrecorded_day_unpaid),
+    attendance_start_date: isoDate(r.attendance_start_date),
     late_grace_mode: pick(r.late_grace_mode, ["none", "daily", "monthly", "daily_monthly"] as const, D.late_grace_mode),
     late_monthly_grace_minutes: num(r.late_monthly_grace_minutes, D.late_monthly_grace_minutes),
     early_leave_mode: pick(r.early_leave_mode, ["with_late", "separate", "ignore"] as const, D.early_leave_mode),

@@ -42,6 +42,21 @@ describe("attendance-based paid days", () => {
     expect(r).toMatchObject({ beforeHireDays: 2, unrecordedDays: 2, paidDays: 1, leaveDays: 1, pendingDays: 2 });
   });
 
+  it("days before the company start date are neither absence nor an unpaid day", () => {
+    const r = attendancePaidDays({
+      cycle, today: "2026-10-31", startDate: "2026-10-05", holidays: [], rows: [], approvedLeave: [],
+    });
+    // 10-01..10-04 before the company start date; 10-05 unrecorded; 10-06,10-07 unrecorded
+    expect(r).toMatchObject({ cycleDays: 7, beforeStartDays: 4, unrecordedDays: 3, absentDays: 0, paidDays: 0 });
+  });
+
+  it("a hire date after the company start date still wins for that employee", () => {
+    const r = attendancePaidDays({
+      cycle, today: "2026-10-31", startDate: "2026-10-01", hireDate: "2026-10-06", holidays: [], rows: [], approvedLeave: [],
+    });
+    expect(r).toMatchObject({ beforeHireDays: 5, unrecordedDays: 2, beforeStartDays: 0 });
+  });
+
   it("each unpaid day deducts gross ÷ 30 with no penalty multiplier", () => {
     const e = computePayrollEntry({
       baseSalary: 6000, nonTaxableSalary: 0, insuranceWage: 0, absentDays: 0, unpaidLeaveDays: 0, penaltyDays: 0,

@@ -42,6 +42,11 @@ export const SCREEN_CHOICES: ScreenChoice[] = [
   { key: "/companies", label: "الشركات وطلبات الديمو", group: "إدارة النظام", boundary: "admin" },
 ];
 
+/** The company owner runs their own company: a per-user screen list never locks the owner out. */
+export function isCompanyOwner(roles: readonly string[]): boolean {
+  return roles.includes("company_admin");
+}
+
 export function canManageScreens(roles: readonly string[], isMaster = false): boolean {
   return isMaster && roles.includes("admin");
 }
@@ -83,7 +88,8 @@ export function screenAllowed(key: string, ctx: AccessContext, selected: readonl
   if (!ctx.isMaster && ctx.blocked?.includes(key)) return false;
   const feature = choice.feature ?? (key.startsWith("/") ? routeFeature(key) : null);
   if (feature && !hasFeature(feature)) return false;
-  if (selected !== null && !selected.includes(key)) return false;
+  // The company owner (مدير الشركة) is limited by role and company ceiling only, never by a per-user screen list.
+  if (selected !== null && !isCompanyOwner(ctx.roles) && !selected.includes(key)) return false;
   return !choice.parent || screenAllowed(choice.parent, ctx, selected, hasFeature);
 }
 
