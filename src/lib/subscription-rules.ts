@@ -59,3 +59,17 @@ export function routeFeature(path: string): Entitlement | undefined {
 export function canReceivePlanNotification(limit: number | null, roles: readonly string[]): boolean {
   return limit != null && (limit !== 25 || roles.includes("company_admin"));
 }
+/**
+ * What the app tells a company when a screen is blocked by its package rather than by the user's role:
+ * name the package it is on, say the feature is not included, and point at the existing pricing page.
+ */
+export function packageGateMessage(feature: Entitlement, planName: string | null | undefined) {
+  const label = ENTITLEMENT_LABELS[feature];
+  const plan = (planName ?? "").trim();
+  return {
+    title: plan ? `${label} غير مشمولة في باقة ${plan}` : `${label} غير مشمولة في باقتك الحالية`,
+    body: plan
+      ? "الباقة الحالية لا تشمل هذه الميزة. قارن الباقات واطلب الترقية، أو تواصل مع إدارة نواة لتفعيل باقة تشملها."
+      : "الشركة غير مرتبطة بباقة نشطة. قارن الباقات واطلب الترقية، أو تواصل مع إدارة نواة لتفعيل الباقة.",
+  };
+}
