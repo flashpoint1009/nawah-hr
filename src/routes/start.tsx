@@ -12,7 +12,7 @@ import { submitQuickCampaignLead } from "@/lib/saas.functions";
 import { quickCampaignLeadSchema } from "@/lib/saas-rules";
 
 const TITLE = "ابدأ مع نواة | عرض تجريبي لنظام الحضور والرواتب";
-const DESC = "اطلب عرضًا تجريبيًا لنواة: بصمة موبايل، رواتب متوافقة مع قانون العمل 14/2025، ومتابعة المندوبين. يبدأ من 30 جنيهًا للموظف شهريًا.";
+const DESC = "اطلب عرضًا تجريبيًا لنواة: بصمة موبايل، رواتب متوافقة مع قانون العمل 14/2025، ومتابعة المندوبين. باقات الشركة تبدأ من 299 جنيهًا شهريًا مع شهر تجربة لأول 10 شركات.";
 
 export const Route = createFileRoute("/start")({
   staticData: { sitemap: true },
@@ -48,7 +48,7 @@ function Start() {
     <div dir="rtl" lang="ar" className="min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
         <Link to="/"><img src={logo} alt="نواة" width={240} height={100} className="h-12 w-auto object-contain" /></Link>
-        <span className="text-end text-xs font-semibold text-gold">الحضور من 30 ج<br />للموظف في الشهر</span>
+        <span className="text-end text-xs font-semibold text-gold">تبدأ من 299 ج شهريًا للشركة<br />شهر تجربة لأول 10 شركات</span>
       </header>
       <main className="mx-auto grid max-w-5xl gap-6 px-5 pb-24 lg:grid-cols-2 lg:items-start">
         <section className="pt-2 lg:pt-10">

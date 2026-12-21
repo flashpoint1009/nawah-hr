@@ -1,21 +1,34 @@
 import { pageHead } from "@/lib/page-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft as ArrowBack, ArrowRight, CheckCircle2, ChevronDown, Fingerprint, Mail, MapPin, Menu, Route as RouteIcon, X } from "lucide-react";
+import { ArrowLeft as ArrowBack, ArrowRight, CheckCircle2, ChevronDown, Fingerprint, Mail, Menu, Route as RouteIcon, Wallet, X } from "lucide-react";
 import logo from "@/assets/nawah-logo.png";
 import { Button } from "@/components/ui/button";
 import { MarketingVideos } from "@/components/hr/MarketingVideos";
 import { DemoRequestForm } from "@/components/hr/DemoRequestForm";
-import { estimateMixedCost, MONTHLY_PRICES, PLAN_FEATURES, type PlanCounts } from "@/lib/pricing-rules";
+import {
+  ANNUAL_BILLABLE_MONTHS,
+  estimatePlanCost,
+  FIELD_REP_PRICE,
+  INCLUDED_FIELD_REPS,
+  PLAN_FEATURES,
+  PLAN_TIERS,
+  TRIAL_COMPANIES_LIMIT,
+  type PlanTierSize,
+  type PlanTrack,
+} from "@/lib/pricing-rules";
 import { LangToggle, useSiteLang } from "@/lib/site-lang";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+
+const HEAD_TITLE = "تسعير نواة | حضور فقط من 299 ج — حضور ومرتبات وطلبات من 500 ج شهريًا";
+const HEAD_DESC = "أسعار نواة شهريًا للشركة بالجنيه المصري: حضور فقط (299 / 599 / 1200) أو حضور ومرتبات وطلبات (500 / 1000 / 2000) حتى 20 و50 و150 موظف. أول 5 مناديب ميدان داخل الباقة، والسنوي 10 شهور بدل 12، وشهر تجربة لأول 10 شركات.";
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
   head: () => ({
-    ...pageHead("أسعار نواة | حضور 30، مواقع 50، إضافة ميدان 100 جنيه", "باقات نواة لكل موظف شهريًا: حضور وتقارير دون GPS بـ30 جنيهًا، مواقع ثابتة ورواتب بـ50، وإضافة ميدان بـ100 للموظف المحدد فقط. احسب تكلفة شركتك."),
+    ...pageHead(HEAD_TITLE, HEAD_DESC),
     meta: [
-      ...pageHead("أسعار نواة | حضور 30، مواقع 50، إضافة ميدان 100 جنيه", "باقات نواة لكل موظف شهريًا: حضور وتقارير دون GPS بـ30 جنيهًا، مواقع ثابتة ورواتب بـ50، وإضافة ميدان بـ100 للموظف المحدد فقط. احسب تكلفة شركتك.").meta,
+      ...pageHead(HEAD_TITLE, HEAD_DESC).meta,
       { property: "og:url", content: "https://nawah.storhup.com/pricing" },
     ],
     links: [{ rel: "canonical", href: "https://nawah.storhup.com/pricing" }],
@@ -24,33 +37,59 @@ export const Route = createFileRoute("/pricing")({
 
 type T = (ar: string, en: string) => string;
 const getFaqs = (t: T) => [
-  [t("هل الـ30 جنيه تشمل كل المنصة؟", "Does EGP 30 include the whole platform?"), t("لا. تشمل الحضور بجهاز ثابت أو سيلفي دون GPS وتقارير الحضور فقط. باقة 50 تضيف GPS للمواقع الثابتة والرواتب وطلبات الموظفين، وإضافة الميدان 100 جنيه للموظف المحدد فقط.", "No. It covers fixed-device or selfie attendance without GPS and attendance reports only. EGP 50 adds fixed-site GPS, payroll and employee requests. The field add-on is EGP 100 for selected employees only.")],
-  [t("ينفع موظفين الشركة يكونوا على باقات مختلفة؟", "Can employees have different plans?"), t("نعم، تختار لكل موظف حسب احتياجه: 30 أو 50 جنيهًا، ومن يحتاج الميدان يكون 50 + 100 = 150 جنيهًا شهريًا. لا تُضاف تكلفة الميدان لباقي الموظفين.", "Yes. Choose EGP 30 or 50 for each employee. Field employees cost 50 + 100 = EGP 150 monthly. Other employees are not charged for the field add-on.")],
+  [t("الأسعار للموظف ولا للشركة كلها؟", "Are prices per employee or per company?"), t("الأسعار بالجنيه شهريًا للشركة بالكامل حسب الشريحة: حتى 20 أو 50 أو 150 موظف. باقة «حضور فقط» تبدأ من 299 ج، وباقة «حضور ومرتبات وطلبات» تبدأ من 500 ج شهريًا للشركة.", "Prices are flat monthly totals per company in EGP by employee tier (up to 20, 50, or 150 employees). Attendance Only starts at EGP 299, and Attendance, Payroll & Requests starts at EGP 500 per company monthly.")],
+  [t("إزاي بتتحسب إضافة الميدان والمناديب؟", "How are field reps priced?"), t("أول 5 مناديب داخل الباقة بدون أي تكلفة إضافية. بعد أول 5 مناديب، يُضاف 30 جنيهًا شهريًا لكل مندوب إضافي فقط.", "The first 5 field reps are included in your plan at no extra cost. Each additional field rep beyond 5 is EGP 30 per month.")],
+  [t("إيه ميزة الاشتراك السنوي وعرض التجربة؟", "How do annual billing and the trial offer work?"), t("الاشتراك السنوي يُحسب على 10 شهور بدل 12 شهرًا (توفر شهرين كاملين). كما يتوفر شهر تجربة مجاني لأول 10 شركات.", "Annual billing charges for 10 months instead of 12 (two months free). We also offer a 1-month free trial for the first 10 companies.")],
   [t("هل السيلفي بصمة وجه؟ وهل التتبع شغال طوال اليوم؟", "Is a selfie biometric recognition? Is tracking always on?"), t("السيلفي إثبات بالصورة وليس مطابقة بيومترية للوجه. مشاركة الموقع الميداني تكون أثناء العمل مع فتح الشاشة وتفعيل المشاركة؛ لا نَعِد بتتبع دائم في الخلفية.", "A selfie is photo evidence, not biometric face matching. Field location is shared while on duty, with the screen open and sharing enabled; it is not always-on background tracking.")],
-  [t("إزاي بيتحسب عدد الموظفين؟", "How are employees counted?"), t("كل موظف مسجّل في الشركة بيدخل في الحساب، حتى لو مالوش حساب دخول على النظام.", "Every registered employee counts, even without a sign-in account.")],
+  [t("إزاي بيتحسب عدد الموظفين؟", "How are employees counted?"), t("كل موظف مسجّل في الشركة بيدخل ضمن شريحة الشركة، حتى لو مالوش حساب دخول على النظام.", "Every registered employee counts toward your company tier, even without a sign-in account.")],
 ];
 
 function Pricing() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [counts, setCounts] = useState<PlanCounts>({ attendance: 1, location: 0, field: 0 });
-  const cost = estimateMixedCost(counts);
+  const [track, setTrack] = useState<PlanTrack>("full");
+  const [tier, setTier] = useState<PlanTierSize>(20);
+  const [fieldReps, setFieldReps] = useState(0);
+  const [annual, setAnnual] = useState(false);
+  const cost = estimatePlanCost({ track, tier, fieldReps });
   const { lang, t, dir } = useSiteLang();
   const ArrowLeft = lang === "en" ? ArrowRight : ArrowBack;
   const fmt = (n: number) => n.toLocaleString(lang === "en" ? "en-US" : "ar-EG");
   const faqs = getFaqs(t);
   const plans = [
-    { id: "attendance" as const, Icon: Fingerprint, title: t("الحضور والتقارير", "Attendance & reports"), price: MONTHLY_PRICES.attendance, description: t("حضور بسيط، دون طلب الموقع.", "Simple attendance, without GPS."), notes: [t("بصمة جهاز ثابت بالمقر واستيراد سجلاته", "Fixed-site device attendance and log import"), t("سيلفي من خارج الموقع دون GPS", "Off-site selfie without GPS"), t("تقارير حضور وانصراف وتصدير Excel", "Attendance reports and Excel export"), t("لا تشمل الرواتب أو طلبات الموظفين", "Payroll and employee requests not included")] },
-    { id: "location" as const, Icon: MapPin, title: t("المواقع والموارد", "Locations & HR"), price: MONTHLY_PRICES.location, description: t("للموظف الذي يحتاج موقعًا ثابتًا ورواتب.", "For fixed-site attendance and payroll."), notes: [t("كل مزايا الحضور والتقارير", "All attendance and reporting features"), t("بصمة GPS داخل نطاق المواقع الثابتة", "GPS check-in within fixed-site boundaries"), t("سيلفي من المواقع الخارجية حسب سياسة الشركة", "External-site selfies under company policy"), t("الرواتب والتأمينات وطلبات الإجازات والأذونات", "Payroll, insurance, leave and permission requests")] },
-    { id: "field" as const, Icon: RouteIcon, title: t("إضافة الميدان", "Field add-on"), price: MONTHLY_PRICES.fieldAddOn, description: t("فقط للمندوب أو الموظف الذي يتحرك ميدانيًا.", "Only for employees working in the field."), notes: [t("تُضاف لباقة الـ50 للموظف المحدد فقط", "Added only to selected EGP 50 employees"), t("مشاركة الموقع أثناء العمل والشاشة مفتوحة", "On-duty location sharing with the screen open"), t("خطوط سير وزيارات وإثبات الوصول", "Routes, visits and proof of arrival"), t("مبيعات أو توصيل وتوقيع وعمولات حسب النشاط", "Sales or delivery, signatures and commissions")] },
+    {
+      id: "attendance" as const,
+      Icon: Fingerprint,
+      title: t("حضور فقط", "Attendance only"),
+      description: t("تسجيل حضور وانصراف وتقارير جاهزة لشركتك.", "Attendance tracking and ready-to-export reports."),
+      tiers: PLAN_TIERS.attendance,
+      notes: [
+        t("بصمة موبايل داخل الموقع أو سيلفي، واستيراد جهاز البصمة", "Mobile GPS or selfie check-in plus biometric device import"),
+        t("تقارير حضور وتأخير وغياب وتصدير Excel", "Attendance, lateness and absence reports with Excel export"),
+        t(`أول ${INCLUDED_FIELD_REPS} مناديب ميدان داخل الباقة`, `First ${INCLUDED_FIELD_REPS} field reps included`),
+      ],
+    },
+    {
+      id: "full" as const,
+      Icon: Wallet,
+      title: t("حضور ومرتبات وطلبات", "Attendance, payroll & requests"),
+      description: t("المنظومة المتكاملة للحضور والرواتب وطلبات الموظفين.", "Complete attendance, payroll, and employee requests suite."),
+      tiers: PLAN_TIERS.full,
+      notes: [
+        t("كل مزايا باقة حضور فقط", "Everything in Attendance only"),
+        t("كشف الرواتب والتأمينات وقسائم الراتب والخصومات", "Payroll runs, social insurance, payslips and deductions"),
+        t("طلبات الإجازات والأذونات والمأموريات والموافقات", "Leave, permission, mission requests and approvals"),
+        t(`أول ${INCLUDED_FIELD_REPS} مناديب ميدان داخل الباقة`, `First ${INCLUDED_FIELD_REPS} field reps included`),
+      ],
+    },
   ];
   const comparison: { label: string; feature: keyof typeof PLAN_FEATURES.attendance }[] = [
-    { label: t("جهاز ثابت أو سيلفي دون GPS", "Fixed device or selfie without GPS"), feature: "selfie" },
-    { label: t("تقارير الحضور وتصديرها", "Attendance reports and export"), feature: "attendanceReports" },
+    { label: t("جهاز بصمة أو سيلفي", "Biometric device or selfie"), feature: "selfie" },
     { label: t("GPS للمواقع الثابتة", "Fixed-site GPS"), feature: "fixedGps" },
+    { label: t("تقارير الحضور وتصديرها", "Attendance reports and export"), feature: "attendanceReports" },
+    { label: t(`أول ${INCLUDED_FIELD_REPS} مناديب ميدان داخل الباقة`, `First ${INCLUDED_FIELD_REPS} field reps included`), feature: "includedField" },
     { label: t("الرواتب والتأمينات", "Payroll and insurance"), feature: "payroll" },
     { label: t("طلبات الإجازات والأذونات", "Leave and permission requests"), feature: "employeeRequests" },
-    { label: t("الميدان والمبيعات أو التوصيل", "Field, sales or delivery"), feature: "field" },
   ];
   useEffect(() => {
     function openFromLink() { if (window.location.hash !== "#demo") return; setDemoOpen(true); window.history.replaceState(null, "", window.location.pathname + window.location.search); }
@@ -60,34 +99,82 @@ function Pricing() {
     <header className="landing-header"><div className="landing-container landing-header-inner"><Link to="/" aria-label={t("نواة — الرئيسية", "Nawah — Home")} className="landing-logo"><img src={logo} alt={t("نواة", "Nawah")} width={240} height={100} /></Link><nav className="landing-desktop-nav" aria-label={t("التنقل الرئيسي", "Main navigation")}><Link to="/">{t("الرئيسية", "Home")}</Link></nav><div className="landing-header-actions"><LangToggle /><Button asChild variant="ghost" className="landing-login"><Link to="/auth">{t("تسجيل الدخول", "Sign in")}<ArrowLeft /></Link></Button><Button onClick={() => setDemoOpen(true)} className="landing-cta header-demo">{t("اطلب ديمو الآن", "Request a demo")}<ArrowLeft /></Button><Button variant="ghost" size="icon" className="landing-menu-button" aria-label={menuOpen ? t("إغلاق القائمة", "Close menu") : t("فتح القائمة", "Open menu")} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button></div></div>{menuOpen && <nav className="landing-mobile-nav" aria-label={t("قائمة الهاتف", "Mobile menu")}><Link to="/" onClick={() => setMenuOpen(false)}>{t("الرئيسية", "Home")}</Link><Link to="/auth">{t("تسجيل الدخول", "Sign in")}</Link></nav>}</header>
     <main>
       <section className="pricing-hero"><div className="landing-container">
-        <span className="section-kicker">{t("ابدأ بـ30 جنيه للموظف في الشهر.", "Start at EGP 30 per employee per month.")}</span>
-        <h1>{t("باقات نواة", "Nawah plans")}<br /><span>{t("حسب احتياج كل موظف.", "For each employee’s needs.")}</span></h1>
-        <p>{t("حضور وتقارير بـ30، مواقع ورواتب بـ50، وإضافة ميدان بـ100 للموظف المعني فقط. اجمع الباقات داخل شركتك دون دفع تكلفة الميدان للجميع.", "Attendance and reports at EGP 30, locations and payroll at EGP 50, plus EGP 100 for selected field employees only. Mix plans within your company.")}</p>
+        <span className="section-kicker">{t(`شهر تجربة لأول ${TRIAL_COMPANIES_LIMIT} شركات`, `1-month free trial for the first ${TRIAL_COMPANIES_LIMIT} companies`)}</span>
+        <h1>{t("تسعير نواة", "Nawah pricing")}<br /><span>{t("واضح وشهريًا للشركة.", "Simple monthly company plans.")}</span></h1>
+        <p>{t("اختر باقة «حضور فقط» أو «حضور ومرتبات وطلبات» حسب عدد موظفي شركتك. الأسعار بالجنيه شهريًا للشركة.", "Choose Attendance Only or Attendance, Payroll & Requests by your company size. All prices are in EGP per company per month.")}</p>
       </div></section>
 
-      <section className="landing-section landing-container pricing-plans"><div className="pricing-grid">
-        {plans.map(({ id, Icon, title, price, description, notes }) => <article className={`pricing-card pricing-plan-${id}`} key={id}>
-          <Icon className="pricing-plan-icon" aria-hidden="true" /><h2>{title}</h2><p className="pricing-plan-description">{description}</p>
-          <div className="pricing-amount"><strong dir="ltr">{id === "field" ? "+" : ""}{price}</strong><span>{t("جنيه / موظف / شهر", "EGP / employee / month")}</span></div>
-          <div className="pricing-monthly">{id === "field" ? t("50 + 100 = 150 جنيهًا إجماليًا", "50 + 100 = EGP 150 total") : id === "attendance" ? t("ما يعادل جنيهًا واحدًا في اليوم", "Equivalent to EGP 1 per day") : t("GPS ثابت، دون تتبع ميداني", "Fixed-site GPS, without field tracking")}</div>
-          <ul className="pricing-notes">{notes.map(note => <li key={note}><CheckCircle2 /><span>{note}</span></li>)}</ul>
-          <Button className="landing-cta pricing-cta" onClick={() => setDemoOpen(true)}>{id === "field" ? t("اطلب إضافة الميدان", "Request field add-on") : t("اطلب هذه الباقة", "Request this plan")}<ArrowLeft /></Button>
-        </article>)}
-      </div></section>
+      <section className="landing-section landing-container pricing-plans">
+        <div className="pricing-grid pricing-grid-two">
+          {plans.map(({ id, Icon, title, description, tiers, notes }) => <article className={`pricing-card pricing-tier-card pricing-tier-${id}`} key={id}>
+            <div className="pricing-tier-head">
+              <Icon className="pricing-plan-icon" aria-hidden="true" />
+              <div>
+                <h2>{title}</h2>
+                <p className="pricing-plan-description">{description}</p>
+              </div>
+            </div>
+            <ul className="pricing-tier-list" aria-label={title}>
+              {tiers.map(row => <li key={row.maxEmployees}>
+                <span>{t(`حتى ${row.maxEmployees} موظف`, `Up to ${row.maxEmployees} employees`)}</span>
+                <strong dir="ltr">{fmt(row.monthly)} <small>{t("ج/شهر", "EGP/mo")}</small></strong>
+              </li>)}
+            </ul>
+            <ul className="pricing-notes">{notes.map(note => <li key={note}><CheckCircle2 /><span>{note}</span></li>)}</ul>
+            <Button className="landing-cta pricing-cta" onClick={() => setDemoOpen(true)}>{t("اطلب هذه الباقة", "Request this plan")}<ArrowLeft /></Button>
+          </article>)}
+        </div>
+        <div className="pricing-footer-note">
+          <p className="pricing-field-callout"><RouteIcon aria-hidden="true" />{t(`الميدان ${FIELD_REP_PRICE} جنيه للمندوب، وأول ${INCLUDED_FIELD_REPS} مناديب داخل الباقة`, `Field add-on: EGP ${FIELD_REP_PRICE} per rep, first ${INCLUDED_FIELD_REPS} reps included`)}</p>
+          <p className="pricing-annual-note">{t(`السنوي ${ANNUAL_BILLABLE_MONTHS} شهور بدل 12، الأسعار بالجنيه شهريًا للشركة`, `Annual plan: ${ANNUAL_BILLABLE_MONTHS} months instead of 12 · Prices in EGP per company monthly`)}</p>
+        </div>
+      </section>
 
       <section className="pricing-calculator-band"><div className="landing-container">
-        <h2>{t("احسب اشتراك شركتك", "Estimate your company subscription")}</h2><p>{t("كل موظف في فئة واحدة فقط؛ موظفو الميدان محسوبون بسعر 150 شامل باقة الـ50 والإضافة.", "Count each employee once. Field employees are EGP 150 including the EGP 50 plan and add-on.")}</p>
-        <div className="pricing-counts">{plans.map(plan => <div className="pricing-count" key={plan.id}>
-          <label htmlFor={`count-${plan.id}`}>{plan.title}<span>{plan.id === "field" ? "150" : plan.price} {t("ج / شهر", "EGP / month")}</span></label>
-          <input id={`count-${plan.id}`} type="number" min={0} step={1} value={counts[plan.id]} onChange={e => setCounts(previous => ({ ...previous, [plan.id]: Math.max(0, Math.floor(Number(e.target.value) || 0)) }))} />
-          <span>{fmt(cost.breakdown[plan.id])} {t("جنيه شهريًا", "EGP monthly")}</span>
-        </div>)}</div>
-        <div className="pricing-total" aria-live="polite"><span>{t("الإجمالي الشهري", "Monthly total")}<small>{fmt(cost.employees)} {t("موظفًا — دون تكرار", "employees — counted once")}</small></span><strong data-testid="monthly-total">{fmt(cost.monthly)} <small>{t("جنيه", "EGP")}</small></strong></div>
+        <h2>{t("احسب اشتراك شركتك", "Estimate your company subscription")}</h2>
+        <p>{t("اختر نوع الباقة وشريحة الموظفين وعدد مناديب الميدان إن وجدوا.", "Choose your plan, employee tier, and optional field reps.")}</p>
+        <div className="pricing-counts">
+          <div className="pricing-count">
+            <label>{t("الباقة", "Plan")}</label>
+            <div className="pricing-toggle-group" role="group" aria-label={t("الباقة", "Plan")}>
+              <button type="button" aria-pressed={track === "attendance"} className={track === "attendance" ? "active" : ""} onClick={() => setTrack("attendance")}>{t("حضور فقط", "Attendance only")}</button>
+              <button type="button" aria-pressed={track === "full"} className={track === "full" ? "active" : ""} onClick={() => setTrack("full")}>{t("حضور ومرتبات وطلبات", "Attendance & payroll")}</button>
+            </div>
+          </div>
+          <div className="pricing-count">
+            <label>{t("شريحة الموظفين", "Company size")}</label>
+            <div className="pricing-toggle-group" role="group" aria-label={t("شريحة الموظفين", "Company size")}>
+              {([20, 50, 150] as const).map(size => <button key={size} type="button" aria-pressed={tier === size} className={tier === size ? "active" : ""} onClick={() => setTier(size)}>{t(`حتى ${size}`, `Up to ${size}`)}</button>)}
+            </div>
+          </div>
+          <div className="pricing-count">
+            <label htmlFor="count-field-reps">{t("مناديب الميدان", "Field reps")}<span>{t(`أول ${INCLUDED_FIELD_REPS} داخل الباقة · +${FIELD_REP_PRICE} ج للمندوب`, `First ${INCLUDED_FIELD_REPS} free · +${FIELD_REP_PRICE} EGP/rep`)}</span></label>
+            <input id="count-field-reps" type="number" min={0} step={1} value={fieldReps} onChange={e => setFieldReps(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
+            <span>{cost.billableFieldReps > 0 ? t(`${fmt(cost.billableFieldReps)} إضافي × ${FIELD_REP_PRICE} = ${fmt(cost.fieldMonthly)} جنيه شهريًا`, `${fmt(cost.billableFieldReps)} extra × ${FIELD_REP_PRICE} = ${fmt(cost.fieldMonthly)} EGP/mo`) : t("مشمول داخل الباقة (0 جنيه إضافي)", "Included in plan (EGP 0 extra)")}</span>
+          </div>
+        </div>
+        <div className="pricing-billing-row">
+          <div className="pricing-toggle-group" role="group" aria-label={t("دورة السداد", "Billing cycle")}>
+            <button type="button" aria-pressed={!annual} className={!annual ? "active" : ""} onClick={() => setAnnual(false)}>{t("شهري", "Monthly")}</button>
+            <button type="button" aria-pressed={annual} className={annual ? "active" : ""} onClick={() => setAnnual(true)}>{t(`سنوي (${ANNUAL_BILLABLE_MONTHS} شهور بدل 12)`, `Annual (${ANNUAL_BILLABLE_MONTHS} months for 12)`)}</button>
+          </div>
+        </div>
+        <div className="pricing-total" aria-live="polite">
+          <span>
+            {annual ? t("الإجمالي السنوي", "Annual total") : t("الإجمالي الشهري", "Monthly total")}
+            <small>
+              {annual
+                ? t(`10 شهور بدل 12 — توفر ${fmt(cost.yearlySavings)} جنيه سنويًا`, `10 months instead of 12 — save EGP ${fmt(cost.yearlySavings)} yearly`)
+                : t(`الباقة ${fmt(cost.baseMonthly)} ج + الميدان ${fmt(cost.fieldMonthly)} ج`, `Plan EGP ${fmt(cost.baseMonthly)} + Field EGP ${fmt(cost.fieldMonthly)}`)}
+            </small>
+          </span>
+          <strong data-testid="monthly-total">{fmt(annual ? cost.yearly : cost.monthly)} <small>{annual ? t("جنيه / سنة", "EGP / year") : t("جنيه / شهر", "EGP / month")}</small></strong>
+        </div>
         <Button className="landing-cta" onClick={() => setDemoOpen(true)}>{t("ناقش اشتراكك معنا", "Discuss your subscription")}<ArrowLeft /></Button>
       </div></section>
 
       <section className="landing-section landing-container pricing-comparison"><h2>{t("قارن الباقات", "Compare plans")}</h2>
-        <div className="pricing-table-scroll" tabIndex={0} role="region" aria-label={t("مقارنة الباقات", "Plan comparison")}><table><thead><tr><th scope="col">{t("الميزة", "Feature")}</th>{plans.map(plan => <th scope="col" key={plan.id}>{plan.title}<span>{plan.id === "field" ? "150" : plan.price} {t("ج / شهر", "EGP / month")}</span></th>)}</tr></thead><tbody>{comparison.map(row => <tr key={row.feature}><th scope="row">{row.label}</th>{plans.map(plan => <td key={plan.id}>{PLAN_FEATURES[plan.id][row.feature] ? <><CheckCircle2 aria-hidden="true" /><span className="sr-only">{t("متاح", "Included")}</span></> : <><span aria-hidden="true">—</span><span className="sr-only">{t("غير متاح", "Not included")}</span></>}</td>)}</tr>)}</tbody></table></div>
+        <div className="pricing-table-scroll" tabIndex={0} role="region" aria-label={t("مقارنة الباقات", "Plan comparison")}><table><thead><tr><th scope="col">{t("الميزة", "Feature")}</th>{plans.map(plan => <th scope="col" key={plan.id}>{plan.title}<span>{t(`من ${fmt(plan.tiers[0]!.monthly)} ج / شهر`, `From EGP ${fmt(plan.tiers[0]!.monthly)} / mo`)}</span></th>)}</tr></thead><tbody>{comparison.map(row => <tr key={row.feature}><th scope="row">{row.label}</th>{plans.map(plan => <td key={plan.id}>{PLAN_FEATURES[plan.id][row.feature] ? <><CheckCircle2 aria-hidden="true" /><span className="sr-only">{t("متاح", "Included")}</span></> : <><span aria-hidden="true">—</span><span className="sr-only">{t("غير متاح", "Not included")}</span></>}</td>)}</tr>)}</tbody></table></div>
       </section>
 
 

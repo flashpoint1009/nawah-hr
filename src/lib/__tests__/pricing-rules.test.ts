@@ -1,34 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { estimateCost, estimateMixedCost, PLAN_FEATURES } from "../pricing-rules";
+import {
+  ANNUAL_BILLABLE_MONTHS,
+  estimatePlanCost,
+  FIELD_REP_PRICE,
+  INCLUDED_FIELD_REPS,
+  PLAN_TIERS,
+  TRIAL_COMPANIES_LIMIT,
+} from "../pricing-rules";
 
-describe("estimateCost", () => {
-  it("charges 1 EGP per employee per day = 30/month", () => {
-    expect(estimateCost(50)).toEqual({ employees: 50, daily: 50, monthly: 1500, yearly: 18000 });
+describe("tiered company pricing", () => {
+  it("matches the attendance-only tiers (299 / 599 / 1200)", () => {
+    expect(PLAN_TIERS.attendance).toEqual([
+      { maxEmployees: 20, monthly: 299 },
+      { maxEmployees: 50, monthly: 599 },
+      { maxEmployees: 150, monthly: 1200 },
+    ]);
+    expect(estimatePlanCost({ track: "attendance", tier: 20, fieldReps: 0 }).monthly).toBe(299);
+    expect(estimatePlanCost({ track: "attendance", tier: 50, fieldReps: 0 }).monthly).toBe(599);
+    expect(estimatePlanCost({ track: "attendance", tier: 150, fieldReps: 0 }).monthly).toBe(1200);
   });
-  it("ignores negative and fractional input", () => {
-    expect(estimateCost(-3).monthly).toBe(0);
-    expect(estimateCost(10.7).monthly).toBe(300);
-  });
-});
 
-describe("approved mixed employee pricing", () => {
-  it("charges attendance-only employees 30 EGP without GPS or payroll", () => {
-    expect(estimateMixedCost({ attendance: 1, location: 0, field: 0 }).monthly).toBe(30);
-    expect(PLAN_FEATURES.attendance).toEqual({ attendanceReports: true, selfie: true, fixedGps: false, payroll: false, employeeRequests: false, field: false });
+  it("matches the attendance + payroll + requests tiers (500 / 1000 / 2000)", () => {
+    expect(PLAN_TIERS.full).toEqual([
+      { maxEmployees: 20, monthly: 500 },
+      { maxEmployees: 50, monthly: 1000 },
+      { maxEmployees: 150, monthly: 2000 },
+    ]);
+    expect(estimatePlanCost({ track: "full", tier: 20, fieldReps: 0 }).monthly).toBe(500);
+    expect(estimatePlanCost({ track: "full", tier: 50, fieldReps: 0 }).monthly).toBe(1000);
+    expect(estimatePlanCost({ track: "full", tier: 150, fieldReps: 0 }).monthly).toBe(2000);
   });
-  it("charges fixed-location employees 50 EGP with payroll and requests", () => {
-    expect(estimateMixedCost({ attendance: 0, location: 1, field: 0 }).monthly).toBe(50);
-    expect(PLAN_FEATURES.location).toEqual({ attendanceReports: true, selfie: true, fixedGps: true, payroll: true, employeeRequests: true, field: false });
+
+  it("includes the first 5 field reps free and charges 30 EGP per additional rep", () => {
+    expect(INCLUDED_FIELD_REPS).toBe(5);
+    expect(FIELD_REP_PRICE).toBe(30);
+    const withinIncluded = estimatePlanCost({ track: "full", tier: 50, fieldReps: 5 });
+    expect(withinIncluded.billableFieldReps).toBe(0);
+    expect(withinIncluded.fieldMonthly).toBe(0);
+    expect(withinIncluded.monthly).toBe(1000);
+
+    const extraReps = estimatePlanCost({ track: "full", tier: 50, fieldReps: 12 });
+    expect(extraReps.includedFieldReps).toBe(5);
+    expect(extraReps.billableFieldReps).toBe(7);
+    expect(extraReps.fieldMonthly).toBe(210);
+    expect(extraReps.monthly).toBe(1210);
   });
-  it("adds 100 only to selected field employees on the 50 EGP plan", () => {
-    const result = estimateMixedCost({ attendance: 5, location: 15, field: 5 });
-    expect(result.breakdown).toEqual({ attendance: 150, location: 750, field: 750 });
-    expect(result.employees).toBe(25);
-    expect(result.monthly).toBe(1650);
-    expect(PLAN_FEATURES.field.field).toBe(true);
+
+  it("charges 10 months for annual billing instead of 12 and offers trial for first 10 companies", () => {
+    expect(ANNUAL_BILLABLE_MONTHS).toBe(10);
+    expect(TRIAL_COMPANIES_LIMIT).toBe(10);
+    const r = estimatePlanCost({ track: "attendance", tier: 50, fieldReps: 8 });
+    // 599 + (8 - 5) * 30 = 689/mo -> 6890/yr, saving 1378
+    expect(r.monthly).toBe(689);
+    expect(r.yearly).toBe(6890);
+    expect(r.yearlySavings).toBe(1378);
   });
-  it("normalizes invalid inputs and supports an empty estimate", () => {
-    expect(estimateMixedCost({ attendance: -2, location: NaN, field: Infinity }).monthly).toBe(0);
-    expect(estimateMixedCost({ attendance: 2.8, location: 1.9, field: 0 }).monthly).toBe(110);
+
+  it("normalizes negative, NaN, and fractional field rep inputs", () => {
+    expect(estimatePlanCost({ track: "attendance", tier: 20, fieldReps: -4 }).fieldReps).toBe(0);
+    expect(estimatePlanCost({ track: "attendance", tier: 20, fieldReps: NaN }).fieldReps).toBe(0);
+    expect(estimatePlanCost({ track: "attendance", tier: 20, fieldReps: 7.9 }).billableFieldReps).toBe(2);
   });
 });

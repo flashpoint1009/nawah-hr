@@ -1,29 +1,56 @@
-export const PRICE_PER_EMPLOYEE_DAY = 1;
-export const DAYS_PER_MONTH = 30;
-export const MONTHLY_PRICES = { attendance: 30, location: 50, fieldAddOn: 100 } as const;
+export type PlanTrack = "attendance" | "full";
+export type PlanTierSize = 20 | 50 | 150;
 
-export const PLAN_FEATURES = {
-  attendance: { attendanceReports: true, selfie: true, fixedGps: false, payroll: false, employeeRequests: false, field: false },
-  location: { attendanceReports: true, selfie: true, fixedGps: true, payroll: true, employeeRequests: true, field: false },
-  field: { attendanceReports: true, selfie: true, fixedGps: true, payroll: true, employeeRequests: true, field: true },
+export const TRIAL_COMPANIES_LIMIT = 10;
+export const INCLUDED_FIELD_REPS = 5;
+export const FIELD_REP_PRICE = 30;
+export const ANNUAL_BILLABLE_MONTHS = 10;
+
+export const PLAN_TIERS: Record<PlanTrack, readonly { maxEmployees: PlanTierSize; monthly: number }[]> = {
+  attendance: [
+    { maxEmployees: 20, monthly: 299 },
+    { maxEmployees: 50, monthly: 599 },
+    { maxEmployees: 150, monthly: 1200 },
+  ],
+  full: [
+    { maxEmployees: 20, monthly: 500 },
+    { maxEmployees: 50, monthly: 1000 },
+    { maxEmployees: 150, monthly: 2000 },
+  ],
 } as const;
 
-export type PlanCounts = { attendance: number; location: number; field: number };
-const count = (value: number) => Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
+export const PLAN_FEATURES = {
+  attendance: { attendanceReports: true, selfie: true, fixedGps: true, payroll: false, employeeRequests: false, includedField: true },
+  full: { attendanceReports: true, selfie: true, fixedGps: true, payroll: true, employeeRequests: true, includedField: true },
+} as const;
 
-// Public estimate only: categories are mutually exclusive, not subscription entitlements.
-export function estimateMixedCost(input: PlanCounts) {
-  const counts = { attendance: count(input.attendance), location: count(input.location), field: count(input.field) };
-  const breakdown = {
-    attendance: counts.attendance * MONTHLY_PRICES.attendance,
-    location: counts.location * MONTHLY_PRICES.location,
-    field: counts.field * (MONTHLY_PRICES.location + MONTHLY_PRICES.fieldAddOn),
-  };
-  return { counts, breakdown, employees: counts.attendance + counts.location + counts.field, monthly: breakdown.attendance + breakdown.location + breakdown.field };
+export type PlanEstimateInput = { track: PlanTrack; tier: PlanTierSize; fieldReps: number };
+const whole = (value: number) => Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
+
+export function getTierMonthlyPrice(track: PlanTrack, tier: PlanTierSize): number {
+  const match = PLAN_TIERS[track].find((t) => t.maxEmployees === tier);
+  return match ? match.monthly : PLAN_TIERS[track][0]!.monthly;
 }
 
-export function estimateCost(employees: number) {
-  const n = Math.max(0, Math.floor(Number.isFinite(employees) ? employees : 0));
-  const monthly = n * PRICE_PER_EMPLOYEE_DAY * DAYS_PER_MONTH;
-  return { employees: n, daily: n * PRICE_PER_EMPLOYEE_DAY, monthly, yearly: monthly * 12 };
+/** Public company-level estimate: base tier + 30 EGP per field rep beyond the first 5 included. */
+export function estimatePlanCost(input: PlanEstimateInput) {
+  const baseMonthly = getTierMonthlyPrice(input.track, input.tier);
+  const fieldReps = whole(input.fieldReps);
+  const billableFieldReps = Math.max(0, fieldReps - INCLUDED_FIELD_REPS);
+  const fieldMonthly = billableFieldReps * FIELD_REP_PRICE;
+  const monthly = baseMonthly + fieldMonthly;
+  const yearly = monthly * ANNUAL_BILLABLE_MONTHS;
+  const yearlySavings = monthly * (12 - ANNUAL_BILLABLE_MONTHS);
+  return {
+    track: input.track,
+    tier: input.tier,
+    baseMonthly,
+    fieldReps,
+    includedFieldReps: Math.min(fieldReps, INCLUDED_FIELD_REPS),
+    billableFieldReps,
+    fieldMonthly,
+    monthly,
+    yearly,
+    yearlySavings,
+  };
 }
