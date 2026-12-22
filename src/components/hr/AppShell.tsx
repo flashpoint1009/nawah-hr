@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import {
   Settings2, PencilLine, ListChecks, ShoppingBag, FileText,
   Building2, CalendarDays, Calculator, FileUp, Inbox, LayoutDashboard, LogOut,
-  Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3,
+  Network, ShieldCheck, Smartphone, Database, Users, Wallet, HandCoins, GitBranch, Fingerprint, Truck, PackageCheck, BarChart3, Lock,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
@@ -15,8 +15,8 @@ import { PayLockProvider, PayLockToggle } from "./PayLock";
 import logo from "@/assets/nawah-logo.png";
 import { NotificationBell } from "./NotificationBell";
 import { useSubscription } from "@/hooks/use-subscription";
-import { routeFeature, ENTITLEMENT_LABELS, canReceivePlanNotification } from "@/lib/subscription-rules";
-import { screenAllowed, screenForPath } from "@/lib/screen-access";
+import { routeFeature, canReceivePlanNotification, packageGateMessage } from "@/lib/subscription-rules";
+import { screenForPath, screenGateReason } from "@/lib/screen-access";
 import { MasterCompanySelector } from "./settings/MasterCompanySelector";
 import { useMyMenu } from "@/hooks/use-menu-layout";
 import { WorkspaceNav } from "./WorkspaceNav";
@@ -24,6 +24,7 @@ import { BackButton } from "./BackButton";
 import { AssistantLauncher } from "./assistant/AssistantLauncher";
 import { FirstPasswordGate } from "./FirstPasswordGate";
 import { CompanySetupPrompt } from "./CompanySetupPrompt";
+import { Button } from "@/components/ui/button";
 
 type NavItem = { to: string; label: string; icon: typeof Users; hr?: boolean; admin?: boolean; dispatch?: boolean; courier?: boolean; mgr?: boolean; approvals?: boolean };
 type NavSection = { title: string; icon: typeof Users; items: NavItem[] };
@@ -103,12 +104,17 @@ export function AppShell() {
   const subscription = useSubscription();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const requiredFeature = routeFeature(path);
-  const allowedPath = (p: string) => { const feature = routeFeature(p); return !feature || subscription.has(feature); };
   const navigate = useNavigate();
   const isPortal = path === "/m";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuLayout = useMyMenu();
-  const canSee = (i: NavItem) => (!i.approvals || me?.canApprove) && (!i.hr || me?.isHr) && (!i.mgr || me?.isHr) && (!i.admin || me?.roles.includes("admin")) && (!i.dispatch || me?.isDispatcher) && (!i.courier || me?.isCourier) && allowedPath(i.to) && (i.to === "/m" || !!me && screenAllowed(i.to, me, me.screens, subscription.has));
+  // One gate for the menu and the route: role boundary first, then the company package, then the screen granted to this user.
+  const gateOf = (to: string) => (to === "/m" || !me ? { allowed: true, reason: "allowed" as const } : screenGateReason(to, me, me.screens, subscription.has));
+  const flagOk = (i: NavItem) => (!i.approvals || !!me?.canApprove) && (!i.hr || !!me?.isHr) && (!i.mgr || !!me?.isHr) && (!i.admin || !!me?.roles.includes("admin")) && (!i.dispatch || !!me?.isDispatcher) && (!i.courier || !!me?.isCourier);
+  const reasonOf = (i: NavItem) => (flagOk(i) ? gateOf(i.to).reason : "role");
+  // A package gap stays in the menu as a locked item so the customer can find the way to upgrade; a role gap stays hidden.
+  const canSee = (i: NavItem) => reasonOf(i) === "allowed" || reasonOf(i) === "plan";
+  const locked = (i: NavItem) => reasonOf(i) === "plan";
   const visible = menuLayout.sections.map(s => ({ title: s.title, id: s.id, icon: SECTIONS.find(original => original.items.some(i => s.items.includes(i.to)))?.icon ?? Menu, items: s.items.flatMap(key => SECTIONS.flatMap(original => original.items).filter(i => i.to === key && canSee(i))) })).filter(s => s.items.length);
   // Master owns the platform: their own console sidebar; company screens appear only while monitoring a company.
   const monitoring = !!me?.isMaster && !!me.tenantId && me.tenantId !== me.profile?.tenant_id;
@@ -123,7 +129,12 @@ export function AppShell() {
     visible.splice(0, visible.length, platform, ...company);
   }
   const screenKey = screenForPath(path);
-  const blocked = !!me && ((!!screenKey && !screenAllowed(screenKey, me, me.screens, subscription.has)) || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && !canSee(i))));
+  const pathGate = !me ? null : screenKey ? gateOf(screenKey) : requiredFeature && !subscription.has(requiredFeature) ? { allowed: false, reason: "plan" as const, feature: requiredFeature } : { allowed: true, reason: "allowed" as const };
+  // Only a role, ceiling, granted-screen or parent gap is a permissions answer; a package gap gets its own message.
+  const roleDenied = (i: NavItem) => { const r = reasonOf(i); return r === "role" || r === "selection" || r === "parent"; };
+  const blocked = !!me && ((!!pathGate && !pathGate.allowed && pathGate.reason !== "plan") || SECTIONS.some((s) => s.items.some((i) => isIn(path, i.to) && roleDenied(i))));
+  const packageFeature = pathGate && !pathGate.allowed && pathGate.reason === "plan" ? (pathGate.feature ?? requiredFeature ?? null) : null;
+  const packageNotice = packageFeature ? packageGateMessage(packageFeature, subscription.data?.name) : null;
   const employeeOnly = !!me && !me.isHr;
   useEffect(() => { if (employeeOnly && path === "/dashboard") navigate({ to: "/m", replace: true }); }, [employeeOnly, path, navigate]);
   const activeSection = visible.find((s) => s.items.some((i) => isIn(path, i.to)))?.id;
@@ -150,10 +161,12 @@ export function AppShell() {
                 <div className="px-3 pb-1.5 text-[11px] font-semibold text-muted-foreground/80">{s.title}</div>
                 {s.items.map((n) => {
                   const on = isIn(path, n.to);
+                  const isLocked = locked(n);
                   return (
-                    <Link key={n.to} to={n.to} className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-sidebar-foreground hover:bg-muted hover:text-foreground"}`}>
+                    <Link key={n.to} to={n.to} aria-label={isLocked ? `${n.label} — غير مشمولة في باقتك` : n.label} title={isLocked ? "غير مشمولة في باقتك الحالية — اضغط لمعرفة الترقية" : undefined} className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${on ? "bg-sidebar-accent font-semibold text-sidebar-primary" : "text-sidebar-foreground hover:bg-muted hover:text-foreground"} ${isLocked ? "opacity-70" : ""}`}>
                       {on && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-sidebar-primary" />}
                       <n.icon className="h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110" /> <span className="truncate">{n.label}</span>
+                      {isLocked && <Lock className="ms-auto h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     </Link>
                   );
                 })}
@@ -190,9 +203,11 @@ export function AppShell() {
                         <AccordionContent className="pb-1">
                           {s.items.map((n) => (
                             <Link key={n.to} to={n.to} onClick={() => setMenuOpen(false)}
+                              aria-label={locked(n) ? `${n.label} — غير مشمولة في باقتك` : n.label}
                               className="flex items-center gap-3 rounded-lg py-2 pe-3 ps-9 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               activeProps={{ className: "bg-sidebar-accent text-sidebar-primary font-semibold" }}>
                               <n.icon className="h-4 w-4" /> {n.label}
+                              {locked(n) && <Lock className="ms-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             </Link>
                           ))}
                         </AccordionContent>
@@ -233,15 +248,15 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
-          {!me ? <p className="text-muted-foreground">جارٍ التحميل…</p> : blocked ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">هذه الصفحة غير متاحة لدورك</h1></div> : subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : requiredFeature && !subscription.has(requiredFeature) ? (
-            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{ENTITLEMENT_LABELS[requiredFeature]} غير مشمولة في باقتك</h1><p className="mt-3 text-sm text-muted-foreground">{subscription.data?.name ?? "الشركة غير مرتبطة بباقة نشطة"} · تواصل مع مدير النظام لتغيير الباقة.</p></div>
+          {!me ? <p className="text-muted-foreground">جارٍ التحميل…</p> : blocked ? <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">هذه الصفحة غير متاحة لدورك</h1></div> : subscription.isPending ? <p className="text-muted-foreground">جارٍ التحميل…</p> : packageNotice ? (
+            <div className="py-16 text-center"><ShieldCheck className="mx-auto mb-4 h-10 w-10 text-gold" /><h1 className="text-xl font-semibold">{packageNotice.title}</h1><p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">{packageNotice.body}</p><Button asChild className="mt-6"><Link to="/pricing">قارن الباقات واطلب الترقية</Link></Button></div>
           ) : <><FirstPasswordGate /><CompanySetupPrompt /><WorkspaceNav /><Outlet /></>}
         </main>
         {me && !me.isMaster && !me.suspension && <AssistantLauncher userId={me.user.id} eligible={me.isHr || me.canApprove} />}
         {!isPortal && (
           <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden print:hidden">
             <div className="flex">
-              {visible.flatMap(s => s.items).filter(i => MOBILE_TABS.some(t => t.to === i.to)).map((t) => (
+              {visible.flatMap(s => s.items).filter(i => !locked(i) && MOBILE_TABS.some(t => t.to === i.to)).map((t) => (
                 <Link key={t.to} to={t.to}
                   className="flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
                   activeProps={{ className: "text-primary" }}>

@@ -77,14 +77,32 @@ export function withinRole(choice: ScreenChoice, ctx: AccessContext): boolean {
   }
 }
 
-export function screenAllowed(key: string, ctx: AccessContext, selected: readonly string[] | null, hasFeature: (f: Entitlement) => boolean = () => true): boolean {
+/** Why a screen is or is not reachable, in the order the app explains it: role boundary, then the company package, then the screen granted to this user, then the parent screen. */
+export type ScreenGateReason = "allowed" | "role" | "plan" | "selection" | "parent";
+export type ScreenGate = { allowed: boolean; reason: ScreenGateReason; feature?: Entitlement };
+
+/**
+ * Separates a package gap from a permission gap: a company whose package lacks a feature gets
+ * reason "plan" (with the missing entitlement), while a user whose role or granted screens
+ * exclude the screen gets "role" or "selection". The route guard reads this so a package gap
+ * never reads as a permissions problem.
+ */
+export function screenGateReason(key: string, ctx: AccessContext, selected: readonly string[] | null, hasFeature: (f: Entitlement) => boolean = () => true): ScreenGate {
   const choice = SCREEN_CHOICES.find((c) => c.key === key);
-  if (!choice || !withinRole(choice, ctx)) return false;
-  if (!ctx.isMaster && ctx.blocked?.includes(key)) return false;
+  if (!choice || !withinRole(choice, ctx)) return { allowed: false, reason: "role" };
+  if (!ctx.isMaster && ctx.blocked?.includes(key)) return { allowed: false, reason: "role" };
   const feature = choice.feature ?? (key.startsWith("/") ? routeFeature(key) : null);
-  if (feature && !hasFeature(feature)) return false;
-  if (selected !== null && !selected.includes(key)) return false;
-  return !choice.parent || screenAllowed(choice.parent, ctx, selected, hasFeature);
+  if (feature && !hasFeature(feature)) return { allowed: false, reason: "plan", feature };
+  if (selected !== null && !selected.includes(key)) return { allowed: false, reason: "selection" };
+  if (choice.parent) {
+    const parent = screenGateReason(choice.parent, ctx, selected, hasFeature);
+    if (!parent.allowed) return parent.reason === "plan" ? parent : { allowed: false, reason: "parent" };
+  }
+  return { allowed: true, reason: "allowed" };
+}
+
+export function screenAllowed(key: string, ctx: AccessContext, selected: readonly string[] | null, hasFeature: (f: Entitlement) => boolean = () => true): boolean {
+  return screenGateReason(key, ctx, selected, hasFeature).allowed;
 }
 
 export function screenForPath(path: string): string | null {
