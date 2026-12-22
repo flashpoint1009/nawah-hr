@@ -108,19 +108,20 @@ function MobilePortal() {
     enabled: !!uid,
     queryFn: async () => {
       if (!uid) throw new Error("سجل الدخول لعرض حضورك");
-      const [att, leaves, reqs, team, teamAtt, teamLeaves, teamReqs, holidays] = await Promise.all([
+      const [att, leaves, reqs, advances, team, teamAtt, teamLeaves, teamReqs, holidays] = await Promise.all([
         supabase.from("hr_attendance").select("*").eq("user_id", uid).gte("date", ym + "-01").lte("date", monthRange(ym).to),
         supabase.from("hr_leave_requests").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
         supabase.from("hr_requests").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
+        supabase.from("hr_advances").select("id,total_amount,installments_count,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }),
         supabase.from("profiles_access").select("*").eq("manager_id", uid),
         supabase.from("hr_attendance").select("*").eq("date", today),
         supabase.from("hr_leave_requests").select("*").eq("status", "pending"),
         supabase.from("hr_requests").select("*").eq("status", "pending"),
         supabase.from("hr_official_holidays").select("holiday_date,name").gte("holiday_date", ym + "-01").lte("holiday_date", monthRange(ym).to),
       ]);
-      for (const result of [att, leaves, reqs, holidays, team, teamAtt, teamLeaves, teamReqs]) if (result.error) throw result.error;
+      for (const result of [att, leaves, reqs, advances, holidays, team, teamAtt, teamLeaves, teamReqs]) if (result.error) throw result.error;
       return {
-        att: att.data ?? [], leaves: leaves.data ?? [], reqs: reqs.data ?? [],
+        att: att.data ?? [], leaves: leaves.data ?? [], reqs: reqs.data ?? [], advances: advances.data ?? [],
         team: team.data ?? [], teamAtt: teamAtt.data ?? [],
         teamLeaves: teamLeaves.data ?? [], teamReqs: teamReqs.data ?? [],
         holidays: holidays.data ?? [],
@@ -168,8 +169,8 @@ function MobilePortal() {
   });
 
   const d = portal.data;
-  const reportDays = useMemo(() => portalMonthReport(d?.att ?? [], d?.leaves ?? [], d?.reqs ?? [], d?.holidays ?? [], ym, today, policy.weekend_days, me?.profile?.hire_date), [d, ym, today, policy.weekend_days, me?.profile?.hire_date]);
-  const days = useMemo(() => monthDaysPresent(d?.att ?? [], ym, today, policy.weekend_days), [d, ym, today, policy.weekend_days]);
+  const reportDays = useMemo(() => portalMonthReport(d?.att ?? [], d?.leaves ?? [], d?.reqs ?? [], d?.holidays ?? [], ym, today, policy.weekend_days, me?.profile?.hire_date, policy.attendance_start_date), [d, ym, today, policy.weekend_days, me?.profile?.hire_date, policy.attendance_start_date]);
+  const days = useMemo(() => monthDaysPresent(d?.att ?? [], ym, today, policy.weekend_days, policy.attendance_start_date), [d, ym, today, policy.weekend_days, policy.attendance_start_date]);
   const todayRow = d?.att.find((a) => a.date === today);
   const teamIds = (d?.team ?? []).map((t) => t.id).filter((id): id is string => typeof id === "string");
   const isManager = teamIds.length > 0;
@@ -214,7 +215,7 @@ function MobilePortal() {
 
   const past = reportDays.filter((x) => x.date <= today);
   const stats = {
-    absent: past.filter((x) => x.status === "absent" || (x.status === "unrecorded" && x.date < today)).length,
+    absent: past.filter((x) => x.status === "absent" || (policy.unrecorded_day_unpaid && x.status === "unrecorded" && x.date < today)).length,
     lateDays: past.filter((x) => x.status === "late").length,
     lateMin: (d?.att ?? []).reduce((s, a) => s + (a.late_minutes ?? 0), 0),
     permMin: reportDays.reduce((s, x) => s + x.permissionMinutes, 0),
@@ -319,6 +320,11 @@ function MobilePortal() {
             title: r.kind === "overtime" ? "عمل إضافي" : "إذن",
             detail: `${r.request_date} · ${r.minutes} دقيقة`,
             status: r.status,
+          })), ...(d?.advances ?? []).map((a) => ({
+            key: "a" + a.id,
+            title: "سلفة",
+            detail: `${Number(a.total_amount).toLocaleString("ar-EG")} ج.م · ${a.installments_count} أقساط`,
+            status: a.status,
           }))].map((i) => (
             <div key={i.key} className="flex items-center justify-between rounded-2xl border bg-card p-4 shadow-card">
               <div>
@@ -328,7 +334,7 @@ function MobilePortal() {
               <StatusBadge status={i.status} />
             </div>
           ))}
-          {(d?.leaves.length ?? 0) + (d?.reqs.length ?? 0) === 0 && (
+          {(d?.leaves.length ?? 0) + (d?.reqs.length ?? 0) + (d?.advances.length ?? 0) === 0 && (
             <p className="py-10 text-center text-sm text-muted-foreground">لم تقدم أي طلب بعد — اضغط + لطلب جديد.</p>
           )}
         </div>
@@ -457,8 +463,18 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
       if (!subscription.has(requestFeature(kind))) throw new Error("نوع الطلب غير مشمول في الباقة");
       const uid = me?.user.id;
       const tenant_id = me?.profile?.tenant_id;
+      if (!uid || !tenant_id) throw new Error("راجع بيانات الطلب");
+      if (kind === "advance") {
+        const amount = Number(f["amount"]);
+        const count = Number(f["installments"] || 1);
+        if (!(amount > 0)) throw new Error("اكتب مبلغ السلفة المطلوب");
+        if (!Number.isInteger(count) || count < 1 || count > 12) throw new Error("عدد الأقساط من 1 إلى 12");
+        const adv = await supabase.from("hr_advances").insert({ user_id: uid, tenant_id, total_amount: amount, installments_count: count });
+        if (adv.error) throw adv.error;
+        return;
+      }
       const start = f['start'];
-      if (!uid || !tenant_id || !start) throw new Error("راجع بيانات الطلب");
+      if (!start) throw new Error("راجع بيانات الطلب");
       const res = ["annual", "casual", "sick", "mission"].includes(kind)
         ? await supabase.from("hr_leave_requests").insert({ user_id: uid, tenant_id, leave_type: kind, start_date: start, end_date: f["end"] || start, reason: f["reason"] ?? null })
         : await supabase.from("hr_requests").insert({ user_id: uid, tenant_id, kind, request_date: start, minutes: Number(f["minutes"]), reason: f["reason"] ?? null });
@@ -472,6 +488,7 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
   });
 
   const isLeave = ["annual", "casual", "sick", "mission"].includes(kind);
+  const isAdvance = kind === "advance";
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -483,19 +500,33 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
           <div className="space-y-1.5">
             <Label>نوع الطلب</Label>
             <select className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm" value={kind} onChange={(e) => setKind(e.target.value)}>
-              {subscription.has("leaves") && <><option value="annual">إجازة اعتيادية</option><option value="casual">إجازة عارضة</option><option value="sick">إجازة مرضية</option></>}
+              {subscription.has("leaves") ? <><option value="annual">إجازة اعتيادية</option><option value="casual">إجازة عارضة</option><option value="sick">إجازة مرضية</option></> : <option value="annual" disabled>إجازة اعتيادية (غير مشمولة في باقة الشركة)</option>}
               {subscription.has("missions") && <option value="mission">مأمورية</option>}
               {subscription.has("overtime") && <option value="overtime">عمل إضافي</option>}
               <option value="permission">إذن</option>
+              {subscription.has("advances") ? <option value="advance">سلفة من الراتب</option> : <option value="advance" disabled>سلفة من الراتب (غير مشمولة في باقة الشركة)</option>}
             </select>
+            {!subscription.has("leaves") && <p className="text-xs text-muted-foreground">الإجازات غير مشمولة في باقة شركتك الحالية، اطلب من الإدارة تفعيلها.</p>}
           </div>
+          {isAdvance && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>المبلغ (ج.م)</Label>
+                <Input type="number" min={1} step="0.01" required value={f["amount"] ?? ""} onChange={set("amount")} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>عدد الأقساط</Label>
+                <Input type="number" min={1} max={12} required value={f["installments"] ?? ""} onChange={set("installments")} className="rounded-xl" />
+              </div>
+            </div>
+          )}
           {isLeave && (
             <div className="space-y-1.5">
               <Label>الفترة (من – إلى)</Label>
               <DateRangePicker presets={false} align="center" className="w-full rounded-xl" value={f["start"] ? { from: f["start"], to: f["end"] || f["start"] } : null} onChange={(r) => setF((p) => ({ ...p, start: r.from, end: r.to }))} />
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          {!isAdvance && <div className="grid grid-cols-2 gap-3">
             {!isLeave && (
               <div className="space-y-1.5">
                 <Label>التاريخ</Label>
@@ -508,7 +539,7 @@ function QuickRequest({ open, onClose }: { open: boolean; onClose: () => void })
                 <Input type="number" min={1} required value={f["minutes"] ?? ""} onChange={set("minutes")} className="rounded-xl" />
               </div>
             )}
-          </div>
+          </div>}
           <div className="space-y-1.5">
             <Label>السبب</Label>
             <Input value={f["reason"] ?? ""} onChange={set("reason")} className="rounded-xl" />

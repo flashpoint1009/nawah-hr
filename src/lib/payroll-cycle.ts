@@ -28,6 +28,8 @@ export type PaidDaysInput = {
   /** Days after this are not judged yet (payroll generated before the cycle ends). */
   today: string;
   hireDate?: string | null;
+  /** Company «بداية الاحتساب»: days before it are not judged (no absence, no unpaid day). */
+  startDate?: string | null;
   rows: { date: string; status: string }[];
   /** Approved leave / mission requests covering days with no attendance row. */
   approvedLeave: { start: string; end: string }[];
@@ -51,6 +53,8 @@ export type PaidDaysResult = {
   unrecordedDays: number;
   /** Days before hire — not employed yet, unpaid. */
   beforeHireDays: number;
+  /** Days before the company attendance start date — not judged, neither paid nor deducted. */
+  beforeStartDays: number;
   /** Days after `today` — not judged. */
   pendingDays: number;
 };
@@ -61,10 +65,12 @@ export function attendancePaidDays(i: PaidDaysInput): PaidDaysResult {
   const holidays = new Set(i.holidays);
   const byDate = new Map(i.rows.map((r) => [r.date, r.status]));
   const coveredByLeave = (d: string) => i.approvedLeave.some((l) => d >= l.start && d <= l.end);
-  const out: PaidDaysResult = { cycleDays: 0, paidDays: 0, workedDays: 0, leaveDays: 0, absentDays: 0, holidayDays: 0, unrecordedDays: 0, beforeHireDays: 0, pendingDays: 0 };
+  const out: PaidDaysResult = { cycleDays: 0, paidDays: 0, workedDays: 0, leaveDays: 0, absentDays: 0, holidayDays: 0, unrecordedDays: 0, beforeHireDays: 0, beforeStartDays: 0, pendingDays: 0 };
   for (const d of rangeDays(i.cycle)) {
     out.cycleDays++;
     if (i.hireDate && d < i.hireDate) { out.beforeHireDays++; continue; }
+    // Before the company's start date the system was not tracking attendance: never an absence, never a deduction.
+    if (i.startDate && d < i.startDate) { out.beforeStartDays++; continue; }
     const status = byDate.get(d);
     // Rule: an approved official holiday is a paid day off — never absence, never unpaid.
     if (holidays.has(d) && (!status || status === "absent" || status === "holiday" || status === "off")) { out.paidDays++; out.holidayDays++; continue; }

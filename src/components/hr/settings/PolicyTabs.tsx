@@ -174,6 +174,24 @@ export function AttendanceTab({ draft, set, canEdit, policy, dirty, scope = "com
         </div>
       </Section>
 
+      {!isNamed && <Section title="بداية احتساب الحضور والغياب" hint="الأيام قبل التاريخ ده مش بتتحسب غياب ولا بتتخصم. مفيدة لما الشركة تبدأ تسجيل البصمة في نص الشهر">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label className="text-sm">بداية الاحتساب</Label>
+            <Input type="date" dir="ltr" className="num w-44" value={draft.attendance_start_date ?? ""} disabled={!canEdit}
+              onChange={(e) => set("attendance_start_date", e.target.value || null)} />
+          </div>
+          {draft.attendance_start_date && canEdit && (
+            <Button variant="outline" onClick={() => set("attendance_start_date", null)}>امسح التاريخ</Button>
+          )}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {draft.attendance_start_date
+            ? "أي يوم قبل التاريخ ده مش هيتحسب غياب، ومش هيتخصم منه يوم، لا في الشاشة ولا في مسير الرواتب."
+            : "من غير تاريخ: الاحتساب من تاريخ تعيين كل موظف. أي يوم بعده من غير بصمة بيتحسب غياب."}
+        </p>
+      </Section>}
+
       {!isNamed && <GpsAttendanceCard canEdit={canEdit} />}
       {canEdit && !isNamed && policy && <RecomputeCard policy={policy} dirty={!!dirty} />}
     </div>

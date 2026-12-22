@@ -33,6 +33,15 @@ describe("employee screen choices stay inside role boundaries", () => {
     expect(screenAllowed("self:pay", employee, null, () => false)).toBe(false);
     expect(screenAllowed("/courier", { roles: ["courier"], canApprove: false }, ["/courier"], () => false)).toBe(false);
   });
+  it("the company owner is never locked out by a per-user screen list, but staff still are", () => {
+    const owner = { roles: ["company_admin"], canApprove: true };
+    expect(screenAllowed("/payroll", owner, ["/dashboard", "/employees"])).toBe(true);
+    expect(screenAllowed("/payroll", owner, [])).toBe(true);
+    expect(screenAllowed("/payroll", hr, [])).toBe(false);
+    // The company ceiling and the role boundary still apply to the owner.
+    expect(screenAllowed("/payroll", { ...owner, blocked: ["/payroll"] }, null)).toBe(false);
+    expect(screenAllowed("/companies", owner, null)).toBe(false);
+  });
   it("null inherits role defaults while an empty custom selection denies everything", () => {
     expect(screenAllowed("/employees", hr, null)).toBe(true);
     expect(screenAllowed("/employees", hr, [])).toBe(false);
